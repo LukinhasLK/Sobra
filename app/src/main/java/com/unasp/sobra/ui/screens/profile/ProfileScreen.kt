@@ -53,7 +53,7 @@ private val UserName = manrope(18, FontWeight.W700)
 private val UserEmail = manrope(13, FontWeight.W400)
 private val RowText = manrope(15, FontWeight.W500)
 
-/** 19 Perfil. Rolável: os 897 do frame do Figma são o conteúdo crescendo. */
+/** 19 Perfil (+ atalhos "Cartão ideal" e "Onde investir", que não estão no Figma). Rolável: os 897 do frame do Figma são o conteúdo crescendo. */
 @Composable
 fun ProfileScreen(
     initials: String,
@@ -61,6 +61,8 @@ fun ProfileScreen(
     email: String,
     notificationsEnabled: Boolean,
     onNotificationsChange: (Boolean) -> Unit,
+    onCardAdvisorClick: () -> Unit,
+    onInvestClick: () -> Unit,
     onPersonalDataClick: () -> Unit,
     onSecurityClick: () -> Unit,
     onAboutClick: () -> Unit,
@@ -100,13 +102,27 @@ fun ProfileScreen(
                 }
             }
 
-            // Três cards com gap 16.
+            // Cards com gap 16.
             Column(
                 modifier = Modifier.padding(
                     start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.Space24,
                 ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
             ) {
+                // Fora do Figma: atalhos para "Cartão ideal" e "Onde investir".
+                SettingsCard {
+                    SettingsRow(
+                        text = stringResource(R.string.profile_card_advisor),
+                        onClick = onCardAdvisorClick,
+                        textColor = SobraColors.Teal,
+                    )
+                    SettingsRow(
+                        text = stringResource(R.string.profile_invest_advisor),
+                        onClick = onInvestClick,
+                        textColor = SobraColors.Teal,
+                        showDivider = false,
+                    )
+                }
                 SettingsCard {
                     SettingsRow(stringResource(R.string.profile_personal_data), onPersonalDataClick)
                     SettingsRow(stringResource(R.string.profile_security), onSecurityClick)
@@ -192,7 +208,7 @@ private fun ProfileScreenPreview() {
     SobraTheme {
         ProfileScreen(
             initials = DemoData.USER_INITIALS, name = DemoData.USER_FULL_NAME, email = DemoData.USER_EMAIL,
-            notificationsEnabled = true, onNotificationsChange = {},
+            notificationsEnabled = true, onNotificationsChange = {}, onCardAdvisorClick = {}, onInvestClick = {},
             onPersonalDataClick = {}, onSecurityClick = {}, onAboutClick = {}, onTermsClick = {},
             onLogout = {}, onTabSelected = {},
         )

@@ -45,6 +45,32 @@ object SobraColors {
     val SplashLogoShadow = Color.Black.copy(alpha = ALPHA_SPLASH_LOGO_SHADOW)
     val ChartNoYield = TextSecondary.copy(alpha = ALPHA_CHART_NO_YIELD)     // série "Sem rendimento"
 
+    // ---- Cartões de crédito (tela "Cartão ideal") ----
+    // Aproximação das cores de cada cartão real, usada enquanto a imagem oficial não é adicionada.
+    val CardC6Start = Color(0xFF5A5F66)
+    val CardC6End = Color(0xFF26292D)
+    val CardInterStart = Color(0xFFFF8A00)
+    val CardInterEnd = Color(0xFFFF5A00)
+    val CardLatamStart = Color(0xFF3A2D8F)
+    val CardLatamEnd = Color(0xFF1B0F5C)
+    val CardBlackStart = Color(0xFF3A3A3C)
+    val CardBlackEnd = Color(0xFF0B0B0C)
+    val CardMercadoPagoStart = Color(0xFF00B1EA)
+    val CardMercadoPagoEnd = Color(0xFF0077C8)
+    val CardNavyStart = Color(0xFF233B6E)   // Amazon Prime, BTG
+    val CardNavyEnd = Color(0xFF0E1A36)
+    val CardAzulStart = Color(0xFF2F6FD6)
+    val CardAzulEnd = Color(0xFF13348A)
+    val CardVioletStart = Color(0xFF3B1F5E) // Nubank Ultravioleta
+    val CardVioletEnd = Color(0xFF120A1F)
+    val CardVioletAccent = Color(0xFFB98CFF)
+    val CardSantanderRed = Color(0xFFEC0000)
+    val CardGold = Color(0xFFD4AF37)        // chip e detalhes dourados
+    val CardSilver = Color(0xFFC9CCD1)      // detalhes prateados
+    val CardOnDark = Color(0xFFFFFFFF)      // texto sobre o cartão
+    val MastercardRed = Color(0xFFEB001B)
+    val MastercardYellow = Color(0xFFF79E1B)
+
     /** Fundo da caixa do ícone de categoria: a cor da própria categoria com alpha 21/255. */
     fun categoryIconBackground(categoryColor: Color): Color =
         categoryColor.copy(alpha = ALPHA_CATEGORY_ICON_BG)

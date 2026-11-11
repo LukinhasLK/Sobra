@@ -69,3 +69,6 @@ fun LocalDate.toShortMonthDate(): String {
 /** "Março 2028". */
 fun YearMonth.toMonthYear(): String =
     month.getDisplayName(TextStyle.FULL, PT_BR).capitalizeFirst() + " " + year
+
+/** "15,00%" — taxas em % (o valor já vem em %, ex.: 15.00). */
+fun BigDecimal.toPercent(): String = decimalFormat("#,##0.00").format(this) + "%"

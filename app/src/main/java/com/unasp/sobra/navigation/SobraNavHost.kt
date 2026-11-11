@@ -1,10 +1,12 @@
 package com.unasp.sobra.navigation
 
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -21,10 +24,17 @@ import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.unasp.sobra.R
+import com.unasp.sobra.data.CreditCardCatalog
 import com.unasp.sobra.data.DemoData
+import com.unasp.sobra.data.MarketRatesRepository
+import com.unasp.sobra.data.UserPreferences
 import com.unasp.sobra.domain.SimulationResult
 import com.unasp.sobra.domain.simulate
 import com.unasp.sobra.ui.components.BottomTab
+import com.unasp.sobra.ui.screens.cards.CardAdvisorScreen
+import com.unasp.sobra.ui.screens.cards.CardTab
+import com.unasp.sobra.ui.screens.invest.InvestScreen
+import com.unasp.sobra.ui.screens.invest.RatesState
 import com.unasp.sobra.ui.model.Category
 import com.unasp.sobra.ui.screens.auth.LoginScreen
 import com.unasp.sobra.ui.screens.auth.RecoverPasswordScreen
@@ -49,9 +59,12 @@ import com.unasp.sobra.ui.screens.states.ConfirmationModal
 import com.unasp.sobra.ui.screens.states.ErrorScreen
 import com.unasp.sobra.ui.screens.states.HomeSkeletonScreen
 import com.unasp.sobra.ui.screens.states.SessionExpiredScreen
+import java.io.IOException
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.delay
+import org.json.JSONException
 
 /** Uma rota por tela do Figma (24 no total). */
 object Routes {
@@ -81,6 +94,8 @@ object Routes {
     const val ERROR = "error"                           // 22
     const val CONFIRMATION = "confirmation"             // 23
     const val SESSION_EXPIRED = "session_expired"       // 24
+    const val CARD_ADVISOR = "profile/card_advisor"     // fora do Figma: cartão ideal
+    const val INVEST = "profile/invest"                 // fora do Figma: onde investir
 
     fun goalDetail(goalId: Long) = "goals/$goalId"
 }
@@ -88,6 +103,11 @@ object Routes {
 // Tempo da tela de marca antes de seguir para o onboarding.
 // TODO: tempo de exibição e transição da Splash não definidos no Figma.
 private const val SPLASH_DURATION_MS = 1200L
+
+private const val LOG_TAG = "Sobra"
+
+// Valor inicial da tela "Onde investir".
+private val DEFAULT_INVEST_AMOUNT = BigDecimal("1000.00")
 
 private val onboardingRoutes = listOf(Routes.ONBOARDING_1, Routes.ONBOARDING_2, Routes.ONBOARDING_3)
 
@@ -133,6 +153,11 @@ private fun NavHostController.navigateClearingStack(route: String) {
 fun SobraNavHost(modifier: Modifier = Modifier) {
     val nav = rememberNavController()
     val onTab: (BottomTab) -> Unit = { nav.navigateToTab(it) }
+
+    // Renda guardada no aparelho: preenche o cadastro e a tela de cartões.
+    val context = LocalContext.current
+    val userPreferences = remember { UserPreferences(context.applicationContext) }
+    val savedIncome by userPreferences.income.collectAsState()
 
     // Último resultado calculado em "Simular", lido pela tela de resultado.
     var simulationResult by remember { mutableStateOf<SimulationResult?>(null) }
@@ -216,11 +241,16 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
 
         // ---- 08 Renda mensal ----
         composable(Routes.INCOME) {
-            var income by rememberSaveable { mutableStateOf(DemoData.setupIncome) }
+            // null = o usuário ainda não digitou nesta tela: mostra a renda salva (ou a do mockup).
+            var typed by rememberSaveable { mutableStateOf<BigDecimal?>(null) }
+            val income = typed ?: savedIncome ?: DemoData.setupIncome
             IncomeScreen(
-                income = income, onIncomeChange = { income = it },
+                income = income, onIncomeChange = { typed = it },
                 onBack = { nav.popBackStack() },
-                onContinue = { nav.navigate(Routes.CATEGORIES) }, // TODO(back end): salvar a renda
+                onContinue = {
+                    userPreferences.saveIncome(income) // TODO(back end): enviar a renda ao servidor
+                    nav.navigate(Routes.CATEGORIES)
+                },
             )
         }
 
@@ -375,12 +405,62 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 email = DemoData.USER_EMAIL,
                 notificationsEnabled = notifications,
                 onNotificationsChange = { notifications = it },
+                onCardAdvisorClick = { nav.navigate(Routes.CARD_ADVISOR) },
+                onInvestClick = { nav.navigate(Routes.INVEST) },
                 onPersonalDataClick = { /* TODO: tela não existe no Figma */ },
                 onSecurityClick = { /* TODO: tela não existe no Figma */ },
                 onAboutClick = { /* TODO: tela não existe no Figma */ },
                 onTermsClick = { /* TODO: tela não existe no Figma */ },
                 onLogout = { nav.navigateClearingStack(Routes.LOGIN) }, // TODO(back end): encerrar a sessão
                 onTabSelected = onTab,
+            )
+        }
+
+        // ---- Cartão ideal (fora do Figma) ----
+        composable(Routes.CARD_ADVISOR) {
+            var typed by rememberSaveable { mutableStateOf<BigDecimal?>(null) }
+            val income = typed ?: savedIncome ?: DemoData.setupIncome
+            // Renda usada na última indicação; null = o usuário ainda não pediu.
+            var recommendedFor by rememberSaveable { mutableStateOf<BigDecimal?>(null) }
+            var tab by rememberSaveable { mutableStateOf(CardTab.ForYou) }
+            CardAdvisorScreen(
+                income = income, onIncomeChange = { typed = it },
+                recommendation = recommendedFor?.let { CreditCardCatalog.recommend(it) },
+                tab = tab, onTabChange = { tab = it },
+                // Ao pedir a indicação, volta para a aba "Para você" para mostrar o resultado.
+                onRecommend = {
+                    userPreferences.saveIncome(income)
+                    recommendedFor = income
+                    tab = CardTab.ForYou
+                },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        // ---- Onde investir (fora do Figma) ----
+        composable(Routes.INVEST) {
+            var amount by rememberSaveable { mutableStateOf(DEFAULT_INVEST_AMOUNT) }
+            var ratesState by remember { mutableStateOf<RatesState>(RatesState.Loading) }
+            // Mudar a chave faz o LaunchedEffect rodar de novo: é assim que o "Tentar novamente" funciona.
+            var attempt by remember { mutableIntStateOf(0) }
+            val repository = remember { MarketRatesRepository() }
+            LaunchedEffect(attempt) {
+                ratesState = RatesState.Loading
+                ratesState = try {
+                    RatesState.Success(repository.fetchRates())
+                } catch (e: IOException) {
+                    Log.w(LOG_TAG, "Falha ao buscar taxas do Banco Central", e) // aparece no Logcat
+                    RatesState.Error
+                } catch (e: JSONException) {
+                    Log.w(LOG_TAG, "Resposta inesperada do Banco Central", e)
+                    RatesState.Error
+                }
+            }
+            InvestScreen(
+                amount = amount, onAmountChange = { amount = it },
+                ratesState = ratesState,
+                onRetry = { attempt++ },
+                onBack = { nav.popBackStack() },
             )
         }
 
