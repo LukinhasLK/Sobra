@@ -24,7 +24,7 @@ data class CategoryStatus(
     /** Nome para mostrar ("Alimentação"), vindo da API. */
     val name: String,
     val spent: BigDecimal,
-    /** Valor estimado por mês; null quando a categoria está sem valor (inativa). */
+    /** Valor estimado por mês; null (ou zero) quando a categoria está sem valor (inativa). */
     val estimate: BigDecimal?,
 )
 
