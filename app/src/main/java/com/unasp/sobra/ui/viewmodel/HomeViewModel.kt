@@ -59,6 +59,8 @@ class HomeViewModel : ViewModel() {
                             null
                         } catch (e: JSONException) {
                             null
+                        } catch (e: NumberFormatException) {
+                            null
                         }
                     }
                     HomeUi(summary.await(), goals.await(), estimates.await())

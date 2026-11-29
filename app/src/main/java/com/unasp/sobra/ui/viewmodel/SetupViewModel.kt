@@ -7,10 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unasp.sobra.data.CATEGORY_ORDER
 import com.unasp.sobra.data.Graph
+import com.unasp.sobra.data.remote.ApiException
+import com.unasp.sobra.data.categoryToCode
 import com.unasp.sobra.ui.model.Category
 import com.unasp.sobra.ui.model.CategoryBudget
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
+import org.json.JSONException
 
 /**
  * Configuração inicial (telas 08 e 09). Fica no escopo do app (criado no NavHost) para os dois
@@ -51,6 +54,31 @@ class SetupViewModel : ViewModel() {
     }
 
     fun saveCategories() = submit({ categoriesSaved.send(Unit) }) { Graph.setup.saveCategories(budgets) }
+
+    /**
+     * Abre a configuração já com os valores atuais da pessoa (usado pelo Perdidinho em
+     * "Informar renda"). Sem isso, concluir as categorias mandaria as 7 vazias e apagaria
+     * as estimativas que ela já tinha.
+     */
+    fun loadCurrent() {
+        reset()
+        loading = true
+        viewModelScope.launch {
+            try {
+                val (currentIncome, estimates) = Graph.setup.current()
+                if (currentIncome != null) income = currentIncome.setScale(2)
+                budgets = CATEGORY_ORDER.map { CategoryBudget(it, estimates.values[categoryToCode(it)]) }
+            } catch (e: ApiException) {
+                error = "Não foi possível carregar seus valores atuais. Confira antes de concluir."
+            } catch (e: JSONException) {
+                error = "Não foi possível carregar seus valores atuais. Confira antes de concluir."
+            } catch (e: NumberFormatException) {
+                error = "Não foi possível carregar seus valores atuais. Confira antes de concluir."
+            } finally {
+                loading = false
+            }
+        }
+    }
 
     fun reset() {
         income = BigDecimal.ZERO.setScale(2)

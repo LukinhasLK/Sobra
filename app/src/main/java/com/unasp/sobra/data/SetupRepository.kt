@@ -16,8 +16,20 @@ class SetupRepository(private val api: ApiClient) {
      * OP-06: estimativa mensal de cada categoria (código → valor; null = categoria sem valor)
      * e o nome de cada uma. Usado pelo Perdidinho para comparar gasto x estimado.
      */
-    suspend fun estimates(): CategoryEstimates {
-        val array = api.get("/configuracao").getJSONArray("categorias")
+    suspend fun estimates(): CategoryEstimates = parseEstimates(api.get("/configuracao"))
+
+    /**
+     * OP-06 completo: renda do mês (null se não informada) e as estimativas. Usado para abrir a
+     * configuração já preenchida quando a pessoa quer corrigir a renda depois.
+     */
+    suspend fun current(): Pair<BigDecimal?, CategoryEstimates> {
+        val json = api.get("/configuracao")
+        val income = if (json.isNull("renda_mensal")) null else BigDecimal(json.getString("renda_mensal"))
+        return income to parseEstimates(json)
+    }
+
+    private fun parseEstimates(json: JSONObject): CategoryEstimates {
+        val array = json.getJSONArray("categorias")
         val items = (0 until array.length()).map { array.getJSONObject(it) }
         return CategoryEstimates(
             values = items.associate { item ->

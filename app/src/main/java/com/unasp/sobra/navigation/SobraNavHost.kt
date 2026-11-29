@@ -219,7 +219,6 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     val resetSession: (String) -> Unit = { route ->
         setup.reset()
         simulation.reset()
-        perdidinho.resetForNewAccount()
         nav.startSession(route)
     }
 
@@ -241,7 +240,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             is PerdidinhoAction.OpenGoal -> nav.navigate(Routes.goalDetail(action.goalId))
             PerdidinhoAction.OpenSimulate -> onTab(BottomTab.Simulate)
             // Reaproveita a configuração inicial: renda e depois categorias (também serve para corrigir).
-            PerdidinhoAction.OpenIncome -> nav.navigate(Routes.INCOME)
+            PerdidinhoAction.OpenIncome -> {
+                setup.loadCurrent() // já preenchida: não apaga as estimativas ao concluir
+                nav.navigate(Routes.INCOME)
+            }
         }
     }
 
@@ -336,7 +338,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 onGoToLogin = { nav.popBackStack(Routes.LOGIN, inclusive = false) },
             )
             // Limpa a pilha: "voltar" na Renda não deve reabrir o cadastro de uma conta que já existe.
-            OnEvent(auth.registered) { resetSession(Routes.INCOME) }
+            OnEvent(auth.registered) {
+                perdidinho.resetForNewAccount() // conta nova: boas-vindas do Perdidinho de novo
+                resetSession(Routes.INCOME)
+            }
         }
 
         // ---- 07 Recuperar senha ----
@@ -663,6 +668,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     onSecondary = {
                         dialog = null
                         Graph.auth.logout()
+                        // Saiu de propósito: a próxima pessoa ganha as boas-vindas. (Sessão expirada
+                        // não zera: costuma ser a mesma pessoa entrando de novo.)
+                        perdidinho.resetForNewAccount()
                         resetSession(Routes.LOGIN)
                     },
                 ) { DialogBody(stringResource(R.string.profile_logout_body)) }
