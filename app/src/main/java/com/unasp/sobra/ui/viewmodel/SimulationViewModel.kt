@@ -43,7 +43,13 @@ class SimulationViewModel : ViewModel() {
         this.months = months
     }
 
-    fun calculate(onDone: () -> Unit) {
+    /** Cálculo pronto (abre o Resultado). */
+    val calculated = Event<Unit>()
+
+    /** Simulação salva (abre a lista de salvas). */
+    val saved = Event<Unit>()
+
+    fun calculate() {
         if (loading) return
         loading = true
         error = null
@@ -51,13 +57,13 @@ class SimulationViewModel : ViewModel() {
             val loaded = loadResult { Graph.simulation.calculate(initial, monthly, months) }
             loading = false
             when (loaded) {
-                is Load.Success -> { result = loaded.data; onDone() }
+                is Load.Success -> { result = loaded.data; calculated.send(Unit) }
                 else -> error = "Não foi possível calcular a simulação. Verifique os valores e a conexão."
             }
         }
     }
 
-    fun save(onDone: () -> Unit) {
+    fun save() {
         val current = result ?: return
         if (loading) return
         loading = true
@@ -65,7 +71,7 @@ class SimulationViewModel : ViewModel() {
         viewModelScope.launch {
             val message = runSubmit { Graph.simulation.save(current.initial, current.monthlyContribution, current.months) }
             loading = false
-            if (message == null) onDone() else error = message
+            if (message == null) saved.send(Unit) else error = message
         }
     }
 

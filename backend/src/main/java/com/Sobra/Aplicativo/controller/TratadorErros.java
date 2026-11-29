@@ -52,6 +52,7 @@ public class TratadorErros {
         RESTRICOES.put("ck_objetivo_nome", campo("nome", "OBRIGATORIO"));
         RESTRICOES.put("ck_objetivo_valor_meta", campo("valor_meta", "DEVE_SER_POSITIVO"));
         RESTRICOES.put("ck_objetivo_prazo", campo("prazo_meses", "FORA_DO_LIMITE"));
+        RESTRICOES.put("ck_objetivo_aporte_mensal", campo("valor_meta", "FORA_DO_LIMITE"));
         RESTRICOES.put("ck_aporte_tipo", campo("tipo", "FORMATO_INVALIDO"));
         RESTRICOES.put("ck_aporte_valor", campo("valor", "DEVE_SER_POSITIVO"));
         RESTRICOES.put("ck_aporte_data", campo("data", "DATA_INVALIDA"));

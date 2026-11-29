@@ -131,6 +131,11 @@ class ObjetivosApiTest extends ApiTeste {
                 "nome", "OBRIGATORIO");
         erroDeCampo(post("/api/v1/objetivos", "{\"nome\": \"X\", \"valor_meta\": \"10.00\", \"prazo_meses\": 2.5}", token),
                 "prazo_meses", "FORMATO_INVALIDO");
+        // Meta pequena para o prazo: o aporte sugerido arredondaria para R$ 0,00 (antes dava 500).
+        erroDeCampo(post("/api/v1/objetivos", "{\"nome\": \"X\", \"valor_meta\": \"1.00\", \"prazo_meses\": 360}", token),
+                "valor_meta", "FORA_DO_LIMITE");
+        // No limite: 1,80 ÷ 360 = 0,005 → arredonda para 0,01 e é aceito.
+        assertEquals(201, post("/api/v1/objetivos", "{\"nome\": \"Limite\", \"valor_meta\": \"1.80\", \"prazo_meses\": 360}", token).status());
 
         String id = post("/api/v1/objetivos", "{\"nome\": \"Ok\", \"valor_meta\": \"100.00\", \"prazo_meses\": 5}", token).texto("id");
         erroDeCampo(post("/api/v1/objetivos/" + id + "/aportes", "{\"tipo\": \"X\", \"valor\": \"1.00\", \"data\": \"2026-09-01\"}", token),

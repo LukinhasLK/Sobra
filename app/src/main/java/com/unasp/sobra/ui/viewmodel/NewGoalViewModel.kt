@@ -27,7 +27,10 @@ class NewGoalViewModel : ViewModel() {
     fun changeTarget(value: BigDecimal) { target = value }
     fun changeMonths(value: Int) { months = value }
 
-    fun create(onDone: () -> Unit) {
+    /** Objetivo criado (a tela volta para a lista). */
+    val created = Event<Unit>()
+
+    fun create() {
         if (loading) return
         if (name.isBlank()) {
             error = "Dê um nome ao objetivo."
@@ -42,7 +45,7 @@ class NewGoalViewModel : ViewModel() {
         viewModelScope.launch {
             val message = runSubmit { Graph.goals.create(name, target, months) }
             loading = false
-            if (message == null) onDone() else error = message
+            if (message == null) created.send(Unit) else error = message
         }
     }
 

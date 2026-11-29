@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -82,7 +82,9 @@ fun SoftField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(SoftFieldHeight)
+                // Altura mínima (não fixa): com a fonte do sistema ampliada, a caixa cresce em vez
+                // de cortar o texto digitado. Com fonte em 100% o tamanho é o mesmo do Figma.
+                .heightIn(min = SoftFieldHeight)
                 .clip(RoundedCornerShape(Dimens.Radius25))
                 .background(SobraColors.Soft)
                 .padding(horizontal = Dimens.Space20),
@@ -137,10 +139,13 @@ fun WhiteField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(WhiteFieldHeight)
+                // Altura mínima + padding vertical pequeno: com fonte ampliada a caixa cresce.
+                // Antes: altura fixa 48 − 2×14 de padding = 20dp, menos que os 20,5dp do texto
+                // 15sp em Manrope, e a partir de 115% de fonte o texto era cortado.
+                .heightIn(min = WhiteFieldHeight)
                 .sobraCard(Dimens.Radius25)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = Dimens.Space20, vertical = Dimens.Space14),
+                .padding(horizontal = Dimens.Space20, vertical = Dimens.Space4),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )

@@ -47,16 +47,21 @@ class AuthViewModel : ViewModel() {
         }
     }
 
-    /** @param onDone recebe `true` se a configuração inicial já foi feita (vai direto à Home). */
-    fun login(email: String, password: String, onDone: (setupDone: Boolean) -> Unit) {
+    /** Login concluído; o valor é `true` se a configuração inicial já foi feita (vai direto à Home). */
+    val loggedIn = Event<Boolean>()
+
+    /** Cadastro concluído (segue para a configuração inicial). */
+    val registered = Event<Unit>()
+
+    fun login(email: String, password: String) {
         if (email.isBlank() || password.isEmpty()) {
             error = "Informe o e-mail e a senha."
             return
         }
-        submit(onDone) { Graph.auth.login(email, password) }
+        submit({ loggedIn.send(it) }) { Graph.auth.login(email, password) }
     }
 
-    fun register(name: String, email: String, password: String, confirmation: String, onDone: () -> Unit) {
+    fun register(name: String, email: String, password: String, confirmation: String) {
         if (name.isBlank() || email.isBlank() || password.isEmpty()) {
             error = "Preencha todos os campos."
             return
@@ -65,7 +70,7 @@ class AuthViewModel : ViewModel() {
             error = "As senhas não são iguais."
             return
         }
-        submit({ onDone() }) { Graph.auth.register(name, email, password, confirmation) }
+        submit({ registered.send(Unit) }) { Graph.auth.register(name, email, password, confirmation) }
     }
 
     private fun submit(onDone: (Boolean) -> Unit, action: suspend () -> Boolean) {

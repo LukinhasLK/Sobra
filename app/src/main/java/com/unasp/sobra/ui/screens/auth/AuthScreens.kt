@@ -26,6 +26,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import com.unasp.sobra.R
 import com.unasp.sobra.ui.components.AuthHeader
+import com.unasp.sobra.ui.components.ErrorText
+import com.unasp.sobra.ui.components.InfoText
 import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.FormScreen
 import com.unasp.sobra.ui.components.PrimaryButton
@@ -34,7 +36,6 @@ import com.unasp.sobra.ui.components.SoftField
 import com.unasp.sobra.ui.components.TextLink
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
-import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.theme.SobraTheme
 import com.unasp.sobra.ui.theme.manrope
 
@@ -63,14 +64,6 @@ private fun AuthForm(content: @Composable () -> Unit) {
             .padding(horizontal = Dimens.ScreenMargin),
         verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
     ) { content() }
-}
-
-/** Mensagem de erro do formulário (credenciais erradas, e-mail repetido...). Some quando é null. */
-@Composable
-private fun FormError(message: String?) {
-    if (message != null) {
-        Text(text = message, style = SobraType.FormLabel, color = SobraColors.Red)
-    }
 }
 
 /** 05 Login. Tela sem estado: tudo que muda chega por parâmetro e sai por callback. */
@@ -138,7 +131,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.End,
             )
-            FormError(errorMessage)
+            ErrorText(errorMessage)
         }
     }
 }
@@ -244,7 +237,7 @@ fun RegisterScreen(
                 visualTransformation = passwordTransformation,
                 contentType = ContentType.NewPassword,
             )
-            FormError(errorMessage)
+            ErrorText(errorMessage)
         }
     }
 }
@@ -293,11 +286,9 @@ fun RecoverPasswordScreen(
                 keyboardActions = KeyboardActions(onDone = { onSend() }),
                 contentType = ContentType.EmailAddress,
             )
-            FormError(errorMessage)
-            // Confirmação do envio, em Teal (o design não define o estado pós-envio).
-            if (infoMessage != null) {
-                Text(text = infoMessage, style = SobraType.FormLabel, color = SobraColors.TealDark)
-            }
+            ErrorText(errorMessage)
+            // Confirmação do envio (o design não define o estado pós-envio).
+            InfoText(infoMessage)
         }
     }
 }

@@ -36,15 +36,21 @@ class SetupViewModel : ViewModel() {
         budgets = budgets.map { if (it.category == category) it.copy(amount = amount) else it }
     }
 
-    fun saveIncome(onDone: () -> Unit) {
+    /** Renda gravada (segue para as categorias). */
+    val incomeSaved = Event<Unit>()
+
+    /** Categorias gravadas (configuração concluída, segue para a Home). */
+    val categoriesSaved = Event<Unit>()
+
+    fun saveIncome() {
         if (income.signum() <= 0) {
             error = "Informe sua renda mensal."
             return
         }
-        submit(onDone) { Graph.setup.saveIncome(income) }
+        submit({ incomeSaved.send(Unit) }) { Graph.setup.saveIncome(income) }
     }
 
-    fun saveCategories(onDone: () -> Unit) = submit(onDone) { Graph.setup.saveCategories(budgets) }
+    fun saveCategories() = submit({ categoriesSaved.send(Unit) }) { Graph.setup.saveCategories(budgets) }
 
     fun reset() {
         income = BigDecimal.ZERO.setScale(2)

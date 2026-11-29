@@ -24,6 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import com.unasp.sobra.R
@@ -253,11 +256,33 @@ private fun TypeTile(type: ContributionType, selected: Boolean, onClick: () -> U
     }
 }
 
-/** Mensagem de erro de formulário em vermelho; não ocupa espaço quando é null. */
+/**
+ * Mensagem de erro de formulário em vermelho; não ocupa espaço quando é null.
+ * `liveRegion`: o leitor de tela (TalkBack) anuncia a mensagem assim que ela aparece; sem isso,
+ * quem não enxerga a tela erra a senha e não recebe nenhum retorno.
+ */
 @Composable
 fun ErrorText(message: String?, modifier: Modifier = Modifier) {
     if (message != null) {
-        Text(text = message, style = SobraType.FormLabel, color = SobraColors.Red, modifier = modifier)
+        Text(
+            text = message,
+            style = SobraType.FormLabel,
+            color = SobraColors.Red,
+            modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+/** Mensagem de sucesso (ex.: "link enviado") em Teal escuro, também anunciada pelo leitor de tela. */
+@Composable
+fun InfoText(message: String?, modifier: Modifier = Modifier) {
+    if (message != null) {
+        Text(
+            text = message,
+            style = SobraType.FormLabel,
+            color = SobraColors.TealDark,
+            modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 

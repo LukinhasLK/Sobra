@@ -27,6 +27,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.unasp.sobra.R
 import com.unasp.sobra.data.Graph
+import org.json.JSONException
+import com.unasp.sobra.ui.viewmodel.OnEvent
+import com.unasp.sobra.data.remote.ApiException
 import com.unasp.sobra.ui.components.BottomTab
 import com.unasp.sobra.ui.components.AddContributionDialog
 import com.unasp.sobra.ui.components.CategoryAmountDialog
@@ -137,6 +140,33 @@ private fun NavHostController.navigateClearingStack(route: String) {
     }
 }
 
+/** Abas cujo estado a Navigation guarda ao trocar de aba (`saveState`/`restoreState`). */
+private val tabRoutes = listOf(Routes.EXPENSES, Routes.GOALS, Routes.SIMULATE, Routes.PROFILE)
+
+/**
+ * Começa do zero ao trocar de conta (login, cadastro, sair, sessão expirada).
+ * Sem isso, a Navigation devolveria as abas salvas da conta anterior, com o ViewModel dela:
+ * no Perfil, o nome e o e-mail de outra pessoa continuariam na tela.
+ */
+private fun NavHostController.startSession(route: String) {
+    tabRoutes.forEach { clearBackStack(it) }
+    navigateClearingStack(route)
+}
+
+/**
+ * Com sessão salva, para onde a Splash leva: Home se a configuração inicial está completa,
+ * Renda se não está (ex.: a pessoa criou a conta e fechou o app antes de terminar).
+ * Devolve null se a sessão venceu: o coletor de sessão expirada já abre a tela 24.
+ * Sem conexão, segue para a Home, que mostra o erro com "Tentar novamente".
+ */
+private suspend fun routeForSavedSession(): String? = try {
+    if (Graph.setup.isComplete()) Routes.HOME else Routes.INCOME
+} catch (e: ApiException) {
+    if (e.isSessionExpired) null else Routes.HOME
+} catch (e: JSONException) {
+    Routes.HOME
+}
+
 // TODO: duração e tipo das transições entre telas não definidos no design (hoje: padrão
 //  do Navigation Compose).
 
@@ -158,10 +188,30 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     // Renda e categorias da configuração inicial: um só estado para os dois passos.
     val setup: SetupViewModel = viewModel()
 
+    val activity = LocalActivity.current
+
+    // "Voltar" seguro: volta se houver tela anterior; se esta for a única da pilha (ex.: Login
+    // depois de sair, ou Renda depois do cadastro), fecha o app em vez de deixar a tela em branco.
+    val back: () -> Unit = {
+        if (nav.previousBackStackEntry != null) nav.popBackStack() else activity?.finish()
+    }
+
+    // Troca de conta: zera os estados compartilhados e o estado salvo das abas.
+    val resetSession: (String) -> Unit = { route ->
+        setup.reset()
+        simulation.reset()
+        nav.startSession(route)
+    }
+
     // Quando a API diz que a sessão venceu (qualquer tela), abre a tela 24 e limpa a pilha.
     LaunchedEffect(Unit) {
-        Graph.session.expired.collect { nav.navigateClearingStack(Routes.SESSION_EXPIRED) }
+        Graph.session.expired.collect { resetSession(Routes.SESSION_EXPIRED) }
     }
+
+    // Eventos da simulação (ViewModel compartilhado): quem navega é a tela atual, mesmo
+    // depois de girar o aparelho no meio do cálculo.
+    OnEvent(simulation.calculated) { nav.navigate(Routes.SIMULATION_RESULT) }
+    OnEvent(simulation.saved) { nav.navigate(Routes.SAVED_SIMULATIONS) }
 
     NavHost(navController = nav, startDestination = Routes.SPLASH, modifier = modifier) {
 
@@ -170,10 +220,15 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             LightStatusBarIcons()
             // LaunchedEffect(Unit) roda uma única vez quando a tela entra; delay não trava a UI.
             LaunchedEffect(Unit) {
-                delay(SPLASH_DURATION_MS)
-                // Com token salvo, pula onboarding e login (se o token estiver vencido, a Home
-                // recebe SESSAO_EXPIRADA e abre a tela 24).
-                val next = if (Graph.session.token != null) Routes.HOME else Routes.ONBOARDING_1
+                val started = System.currentTimeMillis()
+                // Com token salvo, pula onboarding e login, mas confere se a configuração inicial
+                // foi concluída (a consulta corre enquanto a marca está na tela).
+                val next = if (Graph.session.token == null) {
+                    Routes.ONBOARDING_1
+                } else {
+                    routeForSavedSession() ?: return@LaunchedEffect
+                }
+                delay((SPLASH_DURATION_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
                 nav.navigate(next) { popUpTo(Routes.SPLASH) { inclusive = true } }
             }
             SplashScreen()
@@ -209,17 +264,14 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 password = password, onPasswordChange = { password = it; auth.clearError() },
                 passwordVisible = passwordVisible,
                 onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
-                onBack = { nav.popBackStack() },
+                onBack = back,
                 onForgotPassword = { nav.navigate(Routes.RECOVER_PASSWORD) },
-                onLogin = {
-                    auth.login(email, password) { setupDone ->
-                        setup.reset() // outra pessoa pode ter usado o app antes
-                        // Conta nova sem configuração segue para renda e categorias.
-                        nav.navigateClearingStack(if (setupDone) Routes.HOME else Routes.INCOME)
-                    }
-                },
+                onLogin = { auth.login(email, password) },
                 onCreateAccount = { nav.navigate(Routes.REGISTER) },
             )
+            // Outra pessoa pode ter usado o app antes: começa a sessão do zero.
+            // Conta sem configuração concluída segue para renda e categorias.
+            OnEvent(auth.loggedIn) { setupDone -> resetSession(if (setupDone) Routes.HOME else Routes.INCOME) }
         }
 
         // ---- 06 Cadastro ----
@@ -239,15 +291,12 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 email = email, onEmailChange = { email = it; auth.clearError() },
                 password = password, onPasswordChange = { password = it; auth.clearError() },
                 confirmPassword = confirmPassword, onConfirmPasswordChange = { confirmPassword = it; auth.clearError() },
-                onBack = { nav.popBackStack() },
-                onCreateAccount = {
-                    auth.register(name, email, password, confirmPassword) {
-                        setup.reset()
-                        nav.navigate(Routes.INCOME)
-                    }
-                },
+                onBack = back,
+                onCreateAccount = { auth.register(name, email, password, confirmPassword) },
                 onGoToLogin = { nav.popBackStack(Routes.LOGIN, inclusive = false) },
             )
+            // Limpa a pilha: "voltar" na Renda não deve reabrir o cadastro de uma conta que já existe.
+            OnEvent(auth.registered) { resetSession(Routes.INCOME) }
         }
 
         // ---- 07 Recuperar senha ----
@@ -259,10 +308,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 errorMessage = auth.error,
                 infoMessage = auth.info,
                 loading = auth.loading,
-                onBack = { nav.popBackStack() },
+                onBack = back,
                 // O estado pós-envio não existe no Figma: a confirmação aparece abaixo do campo.
                 onSend = { auth.requestPasswordReset(email) },
-                onBackToLogin = { nav.popBackStack() },
+                onBackToLogin = back,
             )
         }
 
@@ -272,9 +321,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 income = setup.income, onIncomeChange = setup::changeIncome,
                 errorMessage = setup.error,
                 loading = setup.loading,
-                onBack = { nav.popBackStack() },
-                onContinue = { setup.saveIncome { nav.navigate(Routes.CATEGORIES) } },
+                onBack = back,
+                onContinue = { setup.saveIncome() },
             )
+            OnEvent(setup.incomeSaved) { nav.navigate(Routes.CATEGORIES) }
         }
 
         // ---- 09 Categorias ----
@@ -287,9 +337,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 errorMessage = setup.error,
                 loading = setup.loading,
                 onCategoryClick = { editing = it },
-                onBack = { nav.popBackStack() },
-                onFinish = { setup.saveCategories { nav.navigateClearingStack(Routes.HOME) } },
+                onBack = back,
+                onFinish = { setup.saveCategories() },
             )
+            OnEvent(setup.categoriesSaved) { nav.navigateClearingStack(Routes.HOME) }
             editing?.let { category ->
                 CategoryAmountDialog(
                     category = category,
@@ -357,19 +408,18 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 onPickOtherDate = { pickingDate = true },
                 errorMessage = vm.error,
                 saving = vm.loading,
-                onClose = { nav.popBackStack() },
-                onSave = {
-                    vm.save {
-                        // O modal de confirmação do Figma aparece sobre a Home: voltamos até
-                        // ela e abrimos o modal por cima. A Home e os Gastos se atualizam sozinhos.
-                        nav.popBackStack(Routes.HOME, inclusive = false)
-                        nav.navigate(Routes.CONFIRMATION)
-                    }
-                },
-                onCancel = { nav.popBackStack() },
+                onClose = back,
+                onSave = { vm.save() },
+                onCancel = back,
             )
             if (pickingDate) {
                 ExpenseDatePickerDialog(vm.date, vm::changeDate) { pickingDate = false }
+            }
+            OnEvent(vm.saved) {
+                // O modal de confirmação do Figma aparece sobre a Home: voltamos até
+                // ela e abrimos o modal por cima. A Home e os Gastos se atualizam sozinhos.
+                nav.popBackStack(Routes.HOME, inclusive = false)
+                nav.navigate(Routes.CONFIRMATION)
             }
         }
 
@@ -400,9 +450,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 startMonth = startMonth,
                 errorMessage = vm.error,
                 saving = vm.loading,
-                onBack = { nav.popBackStack() },
-                onCreate = { vm.create { nav.popBackStack() } }, // a lista se atualiza ao reaparecer
+                onBack = back,
+                onCreate = { vm.create() },
             )
+            OnEvent(vm.created) { back() } // a lista se atualiza ao reaparecer
         }
 
         // ---- 15 Detalhe do objetivo ----
@@ -415,13 +466,13 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             var adding by remember { mutableStateOf(false) }
             when (val state = vm.state) {
                 Load.Loading -> LoadingScreen()
-                Load.Error -> ErrorScreen(onBack = { nav.popBackStack() }, onRetry = vm::load, onTabSelected = onTab)
+                Load.Error -> ErrorScreen(onBack = back, onRetry = vm::load, onTabSelected = onTab)
                 is Load.Success -> GoalDetailScreen(
                     goal = state.data.goal,
                     monthlyContribution = state.data.monthlyContribution,
                     forecast = state.data.forecast,
                     contributions = state.data.contributions,
-                    onBack = { nav.popBackStack() },
+                    onBack = back,
                     // Sem onEdit: editar objetivo não existe no Figma nem na API (só criar e listar).
                     onAddContribution = { vm.clearError(); adding = true },
                 )
@@ -444,7 +495,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 months = simulation.months, onMonthsChange = simulation::changeMonths,
                 errorMessage = simulation.error,
                 // O cálculo é feito pela API (a mesma regra da simulação salva).
-                onSimulate = { simulation.calculate { nav.navigate(Routes.SIMULATION_RESULT) } },
+                onSimulate = { simulation.calculate() }, // o resultado abre pelo evento `calculated`
                 onOpenSaved = { nav.navigate(Routes.SAVED_SIMULATIONS) },
                 loading = simulation.loading,
                 onTabSelected = onTab,
@@ -462,8 +513,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     result = result,
                     errorMessage = simulation.error,
                     saving = simulation.loading,
-                    onBack = { nav.popBackStack() },
-                    onSave = { simulation.save { nav.navigate(Routes.SAVED_SIMULATIONS) } },
+                    onBack = back,
+                    onSave = { simulation.save() }, // a lista abre pelo evento `saved`
                     onNewSimulation = { simulation.clearError(); nav.popBackStack() },
                 )
             }
@@ -474,14 +525,14 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             val vm: SavedSimulationsViewModel = viewModel()
             when (val state = vm.state) {
                 Load.Loading -> LoadingScreen(BottomTab.Simulate, onTab)
-                Load.Error -> ErrorScreen(onBack = { nav.popBackStack() }, onRetry = vm::load, onTabSelected = onTab)
+                Load.Error -> ErrorScreen(onBack = back, onRetry = vm::load, onTabSelected = onTab)
                 is Load.Success -> SavedSimulationsScreen(
                     simulations = state.data,
-                    onBack = { nav.popBackStack() },
+                    onBack = back,
                     // Refaz o cálculo pela API com os mesmos valores e abre o resultado.
                     onSimulationClick = { saved ->
                         simulation.prefill(saved.initial, saved.monthlyContribution, saved.months)
-                        simulation.calculate { nav.navigate(Routes.SIMULATION_RESULT) }
+                        simulation.calculate()
                     },
                     onTabSelected = onTab,
                 )
@@ -557,10 +608,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     secondaryText = stringResource(R.string.profile_logout),
                     onSecondary = {
                         dialog = null
-                        setup.reset()
-                        simulation.reset()
                         Graph.auth.logout()
-                        nav.navigateClearingStack(Routes.LOGIN)
+                        resetSession(Routes.LOGIN)
                     },
                 ) { DialogBody(stringResource(R.string.profile_logout_body)) }
                 null -> Unit
@@ -585,7 +634,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
         // TODO(back end): navegar para cá quando o carregamento falhar.
         composable(Routes.ERROR) {
             ErrorScreen(
-                onBack = { nav.popBackStack() },
+                onBack = back,
                 onRetry = { nav.popBackStack() }, // TODO: política de retry não definida
                 onTabSelected = onTab,
             )

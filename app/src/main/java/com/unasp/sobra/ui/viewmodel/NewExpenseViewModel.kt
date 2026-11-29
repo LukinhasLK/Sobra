@@ -31,7 +31,10 @@ class NewExpenseViewModel : ViewModel() {
     fun changeCategory(value: Category) { category = value }
     fun changeDate(value: LocalDate) { date = value }
 
-    fun save(onDone: () -> Unit) {
+    /** Despesa gravada (a tela sai e abre a confirmação). */
+    val saved = Event<Unit>()
+
+    fun save() {
         if (loading) return
         if (amount.signum() <= 0) {
             error = "Informe o valor da despesa."
@@ -46,7 +49,7 @@ class NewExpenseViewModel : ViewModel() {
         viewModelScope.launch {
             val message = runSubmit { Graph.expenses.create(description, category, date, amount) }
             loading = false
-            if (message == null) onDone() else error = message
+            if (message == null) saved.send(Unit) else error = message
         }
     }
 }

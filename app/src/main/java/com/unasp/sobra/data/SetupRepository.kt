@@ -9,6 +9,9 @@ import org.json.JSONObject
 /** Configuração inicial: renda (OP-07) e estimativa por categoria (OP-08). */
 class SetupRepository(private val api: ApiClient) {
 
+    /** OP-06: `true` quando renda e as 7 categorias já foram informadas. */
+    suspend fun isComplete(): Boolean = api.get("/configuracao").getBoolean("concluida")
+
     suspend fun saveIncome(income: BigDecimal) {
         api.put("/configuracao/renda", JSONObject().put("valor", income.toMoney()))
     }

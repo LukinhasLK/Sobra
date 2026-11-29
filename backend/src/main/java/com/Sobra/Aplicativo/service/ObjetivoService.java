@@ -80,6 +80,14 @@ public class ObjetivoService {
         String nome = v.texto("nome", r.nome(), 1, 80);
         BigDecimal meta = v.valorPositivo("valor_meta", r.valorMeta());
         Integer prazo = v.inteiro("prazo_meses", r.prazoMeses(), 1, props.getLimites().getPrazoObjetivoMax());
+        // RN-04: o aporte sugerido (meta ÷ prazo, 2 casas) não pode arredondar para R$ 0,00,
+        // porque o banco exige aporte_mensal > 0. Ex.: R$ 1,00 em 360 meses daria 0,0028 → 0,00.
+        // A regra fica aqui, no domínio, e não depende do banco para ser barrada.
+        if (meta != null && prazo != null && RegrasObjetivo.aporteSugerido(meta, prazo).signum() <= 0) {
+            v.erro("valor_meta", "FORA_DO_LIMITE",
+                    "A meta é pequena demais para esse prazo: o aporte mensal ficaria em R$ 0,00. "
+                            + "Aumente a meta ou diminua o prazo.");
+        }
         v.lancarSeHouver();
 
         Objetivo o = new Objetivo();
