@@ -12,6 +12,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.unasp.sobra.ui.theme.Dimens
+import com.unasp.sobra.ui.perdidinho.PerdidinhoTipsSheet
+import com.unasp.sobra.ui.perdidinho.PerdidinhoStage
+import com.unasp.sobra.ui.perdidinho.PerdidinhoFloating
+import com.unasp.sobra.perdidinho.PerdidinhoScreen
+import com.unasp.sobra.perdidinho.PerdidinhoAction
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import com.unasp.sobra.ui.components.MessageDialog
 import com.unasp.sobra.ui.components.DialogField
 import com.unasp.sobra.ui.components.DialogBody
@@ -217,10 +230,30 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
 
     // Eventos da simulação (ViewModel compartilhado): quem navega é a tela atual, mesmo
     // depois de girar o aparelho no meio do cálculo.
+    // Botões das falas do Perdidinho: cada ação leva a uma tela.
+    val onPerdidinhoAction: (PerdidinhoAction) -> Unit = { action ->
+        perdidinho.dismissBubble()
+        when (action) {
+            PerdidinhoAction.AddExpense -> nav.navigate(Routes.NEW_EXPENSE)
+            PerdidinhoAction.OpenExpenses -> onTab(BottomTab.Expenses)
+            PerdidinhoAction.OpenGoals -> onTab(BottomTab.Goals)
+            PerdidinhoAction.NewGoal -> nav.navigate(Routes.NEW_GOAL)
+            is PerdidinhoAction.OpenGoal -> nav.navigate(Routes.goalDetail(action.goalId))
+            PerdidinhoAction.OpenSimulate -> onTab(BottomTab.Simulate)
+            // Reaproveita a configuração inicial: renda e depois categorias (também serve para corrigir).
+            PerdidinhoAction.OpenIncome -> nav.navigate(Routes.INCOME)
+        }
+    }
+
     OnEvent(simulation.calculated) { nav.navigate(Routes.SIMULATION_RESULT) }
     OnEvent(simulation.saved) { nav.navigate(Routes.SAVED_SIMULATIONS) }
 
-    NavHost(navController = nav, startDestination = Routes.SPLASH, modifier = modifier) {
+    // Rota visível agora: o Perdidinho só aparece nas abas (não em login, formulários e diálogos).
+    val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
+    val perdidinhoScreen = perdidinhoScreenFor(currentRoute)
+
+    Box(modifier = modifier.fillMaxSize()) {
+    NavHost(navController = nav, startDestination = Routes.SPLASH, modifier = Modifier.fillMaxSize()) {
 
         // ---- 01 Splash ----
         composable(Routes.SPLASH) {
@@ -577,6 +610,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 email = profile.email,
                 notificationsEnabled = profile.notificationsEnabled,
                 onNotificationsChange = vm::setNotifications,
+                perdidinhoEnabled = perdidinho.enabled,
+                onPerdidinhoChange = perdidinho::setEnabled,
                 // As quatro linhas abrem diálogos (não há telas para elas no Figma).
                 onPersonalDataClick = { dialog = ProfileDialog.PersonalData },
                 onSecurityClick = { dialog = ProfileDialog.Security },
@@ -671,6 +706,47 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             SessionExpiredScreen(onLogin = { nav.navigateClearingStack(Routes.LOGIN) })
         }
     }
+
+    // ---- Perdidinho, por cima de tudo ----
+    if (perdidinho.enabled && perdidinhoScreen != null) {
+        PerdidinhoFloating(
+            mood = perdidinho.bubble?.mood ?: perdidinho.mood,
+            bubble = perdidinho.bubble,
+            onTap = { perdidinho.openTips(perdidinhoScreen) },
+            onBubbleAction = onPerdidinhoAction,
+            onBubbleDismiss = perdidinho::dismissBubble,
+            alignEnd = false,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                // Acima da barra de navegação (67 de altura) com folga.
+                .padding(start = Dimens.Space16, end = Dimens.ScreenMargin, bottom = PERDIDINHO_BOTTOM_OFFSET),
+        )
+    }
+    perdidinho.sheetTips?.let { tips ->
+        PerdidinhoTipsSheet(
+            tips = tips,
+            onAction = { perdidinho.closeTips(); onPerdidinhoAction(it) },
+            onDismiss = perdidinho::closeTips,
+            onTurnOff = { perdidinho.closeTips(); perdidinho.setEnabled(false) },
+        )
+    }
+    perdidinho.stage?.let { stage -> PerdidinhoStage(stage, onDismiss = perdidinho::dismissStage) }
+    }
+}
+
+
+/** Distância do Perdidinho até a base: altura da navegação inferior (67) + folga. */
+private val PERDIDINHO_BOTTOM_OFFSET = 79.dp
+
+/** Em quais telas o Perdidinho aparece, e com quais dicas. */
+private fun perdidinhoScreenFor(route: String?): PerdidinhoScreen? = when (route) {
+    Routes.HOME -> PerdidinhoScreen.Home
+    Routes.EXPENSES -> PerdidinhoScreen.Expenses
+    Routes.GOALS -> PerdidinhoScreen.Goals
+    Routes.SIMULATE -> PerdidinhoScreen.Simulate
+    Routes.PROFILE -> PerdidinhoScreen.Profile
+    else -> null
 }
 
 /** Diálogos abertos pelas linhas do Perfil. */

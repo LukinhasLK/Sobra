@@ -68,6 +68,8 @@ fun ProfileScreen(
     onTermsClick: () -> Unit,
     onLogout: () -> Unit,
     onTabSelected: (BottomTab) -> Unit,
+    perdidinhoEnabled: Boolean = true,
+    onPerdidinhoChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
@@ -116,8 +118,16 @@ fun ProfileScreen(
                         subtitle = stringResource(R.string.profile_notifications_hint),
                         onClick = { onNotificationsChange(!notificationsEnabled) },
                         height = SwitchRowHeight,
-                        showDivider = false,
                         trailing = { SobraSwitch(notificationsEnabled, onNotificationsChange) },
+                    )
+                    // Liga/desliga o Perdidinho (o mascote guia avisa que dá para desligar aqui).
+                    SettingsRow(
+                        text = stringResource(R.string.perdidinho_name),
+                        subtitle = stringResource(R.string.profile_perdidinho_hint),
+                        onClick = { onPerdidinhoChange(!perdidinhoEnabled) },
+                        height = SwitchRowHeight,
+                        showDivider = false,
+                        trailing = { SobraSwitch(perdidinhoEnabled, onPerdidinhoChange) },
                     )
                 }
                 SettingsCard {

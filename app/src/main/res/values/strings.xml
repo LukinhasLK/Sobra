@@ -308,4 +308,20 @@
     <string name="register_password_hint">De 8 a 64 caracteres. Evite senhas óbvias, como 12345678.</string>
     <string name="categories_total">Total estimado: %1$s de %2$s de renda</string>
     <string name="categories_total_over">Total estimado: %1$s, acima da renda de %2$s</string>
+
+    <!-- Perdidinho, o mascote guia -->
+    <string name="perdidinho_name">Perdidinho</string>
+    <string name="perdidinho_figure_description">Perdidinho, seu guia</string>
+    <string name="perdidinho_open_tips">Perdidinho: ver dicas</string>
+    <string name="perdidinho_close_tip">Fechar dica</string>
+    <string name="perdidinho_close">Fechar</string>
+    <string name="perdidinho_turn_off">Desligar o Perdidinho</string>
+    <string name="perdidinho_tips_subtitle">Dicas para esta tela</string>
+    <string name="perdidinho_tips_empty">Por aqui está tudo certo. Volte depois para ver novas dicas.</string>
+    <string name="perdidinho_page">Página %1$d de %2$d</string>
+    <string name="perdidinho_level_alert">Alerta</string>
+    <string name="perdidinho_level_warning">Atenção</string>
+    <string name="perdidinho_level_info">Dica</string>
+    <string name="perdidinho_level_good">Boa notícia</string>
+    <string name="profile_perdidinho_hint">Seu guia com avisos sobre o mês e as metas</string>
 </resources>
