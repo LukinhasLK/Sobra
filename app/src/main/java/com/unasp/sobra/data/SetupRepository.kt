@@ -6,8 +6,27 @@ import java.math.BigDecimal
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Estimativas por categoria (código da API → valor) e os nomes. */
+data class CategoryEstimates(val values: Map<String, BigDecimal?>, val names: Map<String, String>)
+
 /** Configuração inicial: renda (OP-07) e estimativa por categoria (OP-08). */
 class SetupRepository(private val api: ApiClient) {
+
+    /**
+     * OP-06: estimativa mensal de cada categoria (código → valor; null = categoria sem valor)
+     * e o nome de cada uma. Usado pelo Perdidinho para comparar gasto x estimado.
+     */
+    suspend fun estimates(): CategoryEstimates {
+        val array = api.get("/configuracao").getJSONArray("categorias")
+        val items = (0 until array.length()).map { array.getJSONObject(it) }
+        return CategoryEstimates(
+            values = items.associate { item ->
+                item.getString("codigo") to
+                    if (item.isNull("valor_estimado")) null else BigDecimal(item.getString("valor_estimado"))
+            },
+            names = items.associate { it.getString("codigo") to it.getString("nome") },
+        )
+    }
 
     /** OP-06: `true` quando renda e as 7 categorias já foram informadas. */
     suspend fun isComplete(): Boolean = api.get("/configuracao").getBoolean("concluida")

@@ -27,6 +27,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.unasp.sobra.R
 import com.unasp.sobra.data.Graph
+import java.time.LocalDate
+import com.unasp.sobra.ui.viewmodel.PerdidinhoViewModel
+import com.unasp.sobra.perdidinho.buildSnapshot
 import org.json.JSONException
 import com.unasp.sobra.ui.viewmodel.OnEvent
 import com.unasp.sobra.data.remote.ApiException
@@ -188,6 +191,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     // Renda e categorias da configuração inicial: um só estado para os dois passos.
     val setup: SetupViewModel = viewModel()
 
+    // Perdidinho, o mascote guia: um só para o app inteiro (ele acompanha a pessoa entre as telas).
+    val perdidinho: PerdidinhoViewModel = viewModel()
+
     val activity = LocalActivity.current
 
     // "Voltar" seguro: volta se houver tela anterior; se esta for a única da pilha (ex.: Login
@@ -200,6 +206,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     val resetSession: (String) -> Unit = { route ->
         setup.reset()
         simulation.reset()
+        perdidinho.resetForNewAccount()
         nav.startSession(route)
     }
 
@@ -356,6 +363,16 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             val vm: HomeViewModel = viewModel()
             // Roda toda vez que a Home volta a aparecer (ex.: depois de salvar uma despesa).
             LaunchedEffect(Unit) { vm.refresh() }
+            // Toda vez que os dados do mês chegam, o Perdidinho analisa e decide se fala algo.
+            val loaded = vm.state as? Load.Success
+            LaunchedEffect(loaded) {
+                loaded?.data?.let { ui ->
+                    perdidinho.onMonthLoaded(
+                        buildSnapshot(LocalDate.now(), ui.summary, ui.estimates, ui.goals),
+                        ui.summary.firstName,
+                    )
+                }
+            }
             // As três telas que o design já tinha: skeleton (21), erro (22) e a Home (10).
             when (val state = vm.state) {
                 Load.Loading -> HomeSkeletonScreen(onTabSelected = onTab)
@@ -415,7 +432,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             if (pickingDate) {
                 ExpenseDatePickerDialog(vm.date, vm::changeDate) { pickingDate = false }
             }
-            OnEvent(vm.saved) {
+            OnEvent(vm.saved) { expense ->
+                perdidinho.onExpenseSaved(expense.categoryCode, expense.amount, expense.date)
                 // O modal de confirmação do Figma aparece sobre a Home: voltamos até
                 // ela e abrimos o modal por cima. A Home e os Gastos se atualizam sozinhos.
                 nav.popBackStack(Routes.HOME, inclusive = false)
@@ -477,6 +495,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     onAddContribution = { vm.clearError(); adding = true },
                 )
             }
+            OnEvent(vm.contributed) { (goal, amount) -> perdidinho.onContribution(goal, amount) }
             if (adding) {
                 AddContributionDialog(
                     errorMessage = vm.error,

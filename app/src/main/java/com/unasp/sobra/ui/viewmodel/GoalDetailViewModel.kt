@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.unasp.sobra.data.ContributionType
 import com.unasp.sobra.data.Graph
 import com.unasp.sobra.data.GoalDetail
+import com.unasp.sobra.perdidinho.GoalStatus
 import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -28,6 +29,9 @@ class GoalDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     /** Erro do formulário de novo aporte (mostrado dentro do diálogo). */
     var error by mutableStateOf<String?>(null)
         private set
+
+    /** Aporte gravado: o objetivo já atualizado e o valor, para o Perdidinho reagir. */
+    val contributed = Event<Pair<GoalStatus, BigDecimal>>()
 
     init {
         load()
@@ -56,7 +60,11 @@ class GoalDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             if (message == null) {
                 // Recarrega em silêncio: o anel de progresso, o acumulado e o histórico se atualizam.
                 val fresh = loadResult { Graph.goals.detail(goalId) }
-                if (fresh is Load.Success) state = fresh
+                if (fresh is Load.Success) {
+                    state = fresh
+                    val goal = fresh.data.goal
+                    contributed.send(GoalStatus(goal.id, goal.name, goal.current, goal.target) to amount)
+                }
                 onDone()
             } else {
                 error = message

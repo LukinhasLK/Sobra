@@ -2,6 +2,7 @@ package com.unasp.sobra.data
 
 import android.content.Context
 import com.unasp.sobra.data.remote.ApiClient
+import com.unasp.sobra.perdidinho.PerdidinhoStore
 
 /**
  * "Caixa de ferramentas" do app: cria uma vez e entrega onde precisar (injeção de dependência
@@ -26,6 +27,8 @@ object Graph {
         private set
     lateinit var simulation: SimulationRepository
         private set
+    lateinit var perdidinho: PerdidinhoStore
+        private set
 
     fun init(context: Context) {
         if (this::api.isInitialized) return
@@ -38,5 +41,6 @@ object Graph {
         profile = ProfileRepository(api)
         goals = GoalsRepository(api)
         simulation = SimulationRepository(api)
+        perdidinho = PerdidinhoStore(context.applicationContext)
     }
 }

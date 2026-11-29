@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unasp.sobra.data.Graph
+import com.unasp.sobra.data.categoryToCode
 import com.unasp.sobra.ui.model.Category
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -31,8 +32,8 @@ class NewExpenseViewModel : ViewModel() {
     fun changeCategory(value: Category) { category = value }
     fun changeDate(value: LocalDate) { date = value }
 
-    /** Despesa gravada (a tela sai e abre a confirmação). */
-    val saved = Event<Unit>()
+    /** Despesa gravada (a tela sai e abre a confirmação); leva os dados para o Perdidinho reagir. */
+    val saved = Event<SavedExpense>()
 
     fun save() {
         if (loading) return
@@ -49,7 +50,10 @@ class NewExpenseViewModel : ViewModel() {
         viewModelScope.launch {
             val message = runSubmit { Graph.expenses.create(description, category, date, amount) }
             loading = false
-            if (message == null) saved.send(Unit) else error = message
+            if (message == null) saved.send(SavedExpense(categoryToCode(category), amount, date)) else error = message
         }
     }
 }
+
+/** O que foi salvo: código da categoria na API, valor e data. */
+data class SavedExpense(val categoryCode: String, val amount: BigDecimal, val date: LocalDate)

@@ -10,6 +10,10 @@ data class HomeData(
     val firstName: String,
     val income: BigDecimal,
     val spending: List<CategorySpending>,
+    /** Código da API → nome da categoria ("ALIMENTACAO" → "Alimentação"), para as falas do Perdidinho. */
+    val categoryNames: Map<String, String> = emptyMap(),
+    /** Código da API → valor gasto no mês. */
+    val spentByCode: Map<String, BigDecimal> = emptyMap(),
 )
 
 class HomeRepository(private val api: ApiClient) {
@@ -17,8 +21,8 @@ class HomeRepository(private val api: ApiClient) {
     suspend fun load(month: YearMonth): HomeData {
         val json = api.get("/home?mes=$month") // YearMonth.toString() já dá "2026-11"
         val categories = json.getJSONArray("categorias")
-        val spending = (0 until categories.length()).map { i ->
-            val item = categories.getJSONObject(i)
+        val items = (0 until categories.length()).map { categories.getJSONObject(it) }
+        val spending = items.map { item ->
             CategorySpending(categoryFromCode(item.getString("codigo")), BigDecimal(item.getString("valor")))
         }
         return HomeData(
@@ -26,6 +30,8 @@ class HomeRepository(private val api: ApiClient) {
             // "renda" vem nula quando a pessoa ainda não informou a renda daquele mês.
             income = if (json.isNull("renda")) BigDecimal.ZERO else BigDecimal(json.getString("renda")),
             spending = spending,
+            categoryNames = items.associate { it.getString("codigo") to it.getString("nome") },
+            spentByCode = items.associate { it.getString("codigo") to BigDecimal(it.getString("valor")) },
         )
     }
 }
