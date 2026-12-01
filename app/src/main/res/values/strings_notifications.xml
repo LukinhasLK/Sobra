@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da notificação diária do Perdidinho (perdidinho/notify). -->
+<resources>
+    <string name="notification_channel_name">Dicas do Perdidinho</string>
+    <string name="notification_channel_description">Uma dica por dia sobre o seu mês.</string>
+    <string name="notification_perdidinho_name">Perdidinho</string>
+</resources>
