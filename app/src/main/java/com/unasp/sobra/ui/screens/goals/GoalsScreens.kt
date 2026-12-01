@@ -278,10 +278,10 @@ fun GoalDetailScreen(
     contributions: List<Contribution>,
     onBack: () -> Unit,
     onAddContribution: () -> Unit,
+    modifier: Modifier = Modifier,
     // Editar não existe na API (decisão D-11). Sem ação, o lápis não aparece: um botão que
     // não faz nada confunde mais do que ajuda.
     onEdit: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val progress = progressFraction(goal.current, goal.target)
     SobraScreen(modifier = modifier) {

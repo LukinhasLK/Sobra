@@ -68,9 +68,9 @@ fun ProfileScreen(
     onTermsClick: () -> Unit,
     onLogout: () -> Unit,
     onTabSelected: (BottomTab) -> Unit,
+    modifier: Modifier = Modifier,
     perdidinhoEnabled: Boolean = true,
     onPerdidinhoChange: (Boolean) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

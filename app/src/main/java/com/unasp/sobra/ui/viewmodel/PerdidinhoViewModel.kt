@@ -114,7 +114,7 @@ class PerdidinhoViewModel : ViewModel() {
         stage = null
     }
 
-    fun setEnabled(value: Boolean) {
+    fun changeEnabled(value: Boolean) {
         store.enabled = value
         enabled = value
         if (!value) {

@@ -616,7 +616,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 notificationsEnabled = profile.notificationsEnabled,
                 onNotificationsChange = vm::setNotifications,
                 perdidinhoEnabled = perdidinho.enabled,
-                onPerdidinhoChange = perdidinho::setEnabled,
+                onPerdidinhoChange = perdidinho::changeEnabled,
                 // As quatro linhas abrem diálogos (não há telas para elas no Figma).
                 onPersonalDataClick = { dialog = ProfileDialog.PersonalData },
                 onSecurityClick = { dialog = ProfileDialog.Security },
@@ -736,7 +736,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             tips = tips,
             onAction = { perdidinho.closeTips(); onPerdidinhoAction(it) },
             onDismiss = perdidinho::closeTips,
-            onTurnOff = { perdidinho.closeTips(); perdidinho.setEnabled(false) },
+            onTurnOff = { perdidinho.closeTips(); perdidinho.changeEnabled(false) },
         )
     }
     perdidinho.stage?.let { stage -> PerdidinhoStage(stage, onDismiss = perdidinho::dismissStage) }

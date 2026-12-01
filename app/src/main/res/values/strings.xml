@@ -120,8 +120,6 @@
 
     <!-- 11 Gastos -->
     <string name="expenses_title">Gastos</string>
-    <!-- TODO: confirmar texto no Figma -->
-    <string name="expenses_total_label">Total do mês</string>
     <string name="expenses_add">Adicionar despesa</string>
 
     <!-- 12 Nova despesa -->
@@ -132,7 +130,6 @@
     <string name="field_description">Descrição</string>
     <string name="field_category">Categoria</string>
     <string name="field_date">Data</string>
-    <string name="date_today">%1$s (Hoje)</string>
 
     <!-- 13 Objetivos / 20 Estado vazio -->
     <string name="goals_title">Objetivos</string>
@@ -151,7 +148,6 @@
     <string name="new_goal_name_label">Nome do objetivo</string>
     <string name="new_goal_target_label">Valor desejado</string>
     <string name="new_goal_deadline_label">Prazo</string>
-    <string name="new_goal_deadline_value">%1$s (%2$s)</string>
     <!-- TODO: confirmar texto no Figma -->
     <string name="new_goal_suggestion_label">Aporte mensal sugerido</string>
     <string name="new_goal_suggestion_value">%1$s / mês</string>
@@ -170,15 +166,13 @@
     <string name="simulate_monthly">Aporte mensal</string>
     <string name="simulate_term">Prazo</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="simulate_rate_title">0,96% ao mês</string>
+    <string name="simulate_rate_title" formatted="false">0,96% ao mês</string>
     <!-- TODO: confirmar texto no Figma -->
     <string name="simulate_rate_hint">Juros compostos, com o aporte no fim de cada mês. Taxa de referência: não garante rendimento.</string>
 
     <!-- 17 Resultado da simulação -->
     <!-- TODO: confirmar texto no Figma -->
     <string name="result_total_invested">Total investido</string>
-    <!-- TODO: confirmar texto no Figma -->
-    <string name="result_final_estimate">Estimativa final</string>
     <!-- TODO: confirmar texto no Figma -->
     <string name="result_chart_title">Evolução do saldo</string>
     <!-- TODO: confirmar texto no Figma -->
@@ -225,16 +219,9 @@
     <string name="session_title">Sessão expirada</string>
     <string name="session_description">Por segurança, sua sessão foi encerrada. Faça login novamente para continuar.</string>
     <string name="session_button">Fazer login</string>
-
-    <!-- Etapa 2: seletores e diálogos (não existem no Figma; seguem o estilo dos cards) -->
-    <string name="picker_category_title">Categoria</string>
-    <string name="picker_month_title">Escolher mês</string>
     <string name="picker_category_value_title">Valor estimado em %1$s</string>
     <string name="picker_category_value_hint">Quanto você pretende gastar por mês.</string>
     <string name="action_no_value">Sem valor</string>
-
-    <!-- Etapa 3 -->
-    <string name="picker_term_title">Prazo do objetivo</string>
     <string name="contribution_title">Novo aporte</string>
     <string name="contribution_amount_label">Valor do aporte</string>
     <string name="contribution_type_monthly">Mensal</string>
