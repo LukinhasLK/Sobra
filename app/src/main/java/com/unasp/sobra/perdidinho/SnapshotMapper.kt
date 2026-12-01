@@ -1,0 +1,58 @@
+package com.unasp.sobra.perdidinho
+
+import com.unasp.sobra.data.CategoryEstimates
+import com.unasp.sobra.data.HomeData
+import com.unasp.sobra.data.categoryToCode
+import com.unasp.sobra.ui.model.Category
+import com.unasp.sobra.ui.model.Expense
+import com.unasp.sobra.ui.model.Goal
+import com.unasp.sobra.ui.model.SavedSimulation
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/**
+ * Monta a "foto do mês" que o Perdidinho analisa, a partir do que a Home já busca na API
+ * (resumo do mês e objetivos) mais as estimativas da configuração inicial.
+ * `estimates` é opcional: se a busca falhar, o Perdidinho só não compara com o estimado.
+ */
+fun buildSnapshot(
+    today: LocalDate,
+    home: HomeData,
+    estimates: CategoryEstimates?,
+    goals: List<Goal>,
+    previousMonth: MonthSummary? = null,
+    expenses: List<Expense> = emptyList(),
+    simulations: List<SavedSimulation> = emptyList(),
+): FinanceSnapshot {
+    val withEstimate = estimates?.values?.filterValues { it != null }?.keys.orEmpty()
+    // Categorias com gasto no mês ou com estimativa (sem repetir).
+    val codes = (home.spentByCode.keys + withEstimate).distinct()
+    return FinanceSnapshot(
+        today = today,
+        income = home.income,
+        categories = codes.map { code ->
+            CategoryStatus(
+                code = code,
+                name = home.categoryNames[code] ?: estimates?.names?.get(code) ?: code,
+                spent = home.spentByCode[code] ?: BigDecimal.ZERO,
+                estimate = estimates?.values?.get(code),
+            )
+        },
+        goals = goals.map { GoalStatus(it.id, it.name, it.current, it.target, it.monthlyContribution, it.forecast) },
+        previousMonth = previousMonth,
+        // O nome da categoria vem do app (mesmo texto da tela), via categoryName.
+        expenses = expenses.map { ExpenseItem(it.title, categoryToCode(it.category), categoryName(it.category), it.date, it.amount) },
+        savedSimulations = simulations.map { SimulationItem(it.id, it.initial, it.monthlyContribution, it.months, it.result) },
+    )
+}
+
+/** Nome da categoria em português para as falas (o enum guarda só o id do texto da tela). */
+private fun categoryName(category: Category): String = when (category) {
+    Category.Housing -> "Moradia"
+    Category.Food -> "Alimentação"
+    Category.Transport -> "Transporte"
+    Category.Health -> "Saúde"
+    Category.Education -> "Educação"
+    Category.Leisure -> "Lazer"
+    Category.Other -> "Outros"
+}

@@ -23,6 +23,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,6 +38,7 @@ import com.unasp.sobra.ui.format.toBrl
 import com.unasp.sobra.ui.format.toBrlPositive
 import com.unasp.sobra.ui.format.toBrlShort
 import com.unasp.sobra.ui.format.toDayMonth
+import com.unasp.sobra.ui.format.toDayMonthLong
 import com.unasp.sobra.ui.format.toFullDate
 import com.unasp.sobra.ui.model.CategoryBudget
 import com.unasp.sobra.ui.model.CategorySpending
@@ -107,19 +112,58 @@ private val ExpenseMeta = manrope(12, FontWeight.W500)
 private val ExpenseValue = manrope(15, FontWeight.W700)
 private const val META_SEPARATOR = "·"
 
-/** Linha de despesa: ícone em caixa TealLight, título, "Categoria · dd/MM" e valor à direita. */
+/**
+ * Linha de despesa: ícone em caixa TealLight, título, "Categoria · dd/MM" e valor à direita.
+ *
+ * Com [onClick], a linha inteira vira um botão (em Gastos, abre a edição). A linha tem 60 de
+ * altura (36 do ícone + 12 + 12), acima do mínimo de 48 para o toque.
+ *
+ * Acessibilidade: o leitor de tela (TalkBack) leria os pedaços soltos ("Mercado", "Alimentação",
+ * "·", "12/09", "R$ 120,50"). Por isso a linha vira UM item só, com uma frase completa
+ * ("Mercado, Alimentação, 12 de setembro, R$ 120,50") e a dica "toque duas vezes para editar".
+ */
 @Composable
-fun ExpenseRow(expense: Expense, modifier: Modifier = Modifier) {
+fun ExpenseRow(expense: Expense, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val description = stringResource(
+        R.string.expense_row_description,
+        expense.title,
+        stringResource(expense.category.label),
+        expense.date.toDayMonthLong(),
+        expense.amount.toBrl(),
+    )
+    val editLabel = stringResource(R.string.expense_row_edit_action)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .sobraCard(Dimens.Radius16)
+            // `then` aplica o modificador só quando há clique (a linha da prévia não é clicável).
+            // onClickLabel completa o anúncio: "toque duas vezes para editar despesa".
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClickLabel = editLabel, role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            // clearAndSetSemantics: apaga o que os textos de dentro diriam e põe só a frase completa.
+            // Por isso o papel (botão) e a ação de clique são declarados de novo aqui.
+            .clearAndSetSemantics {
+                contentDescription = description
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick(label = editLabel) { onClick(); true }
+                }
+            }
             .padding(Dimens.Space12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
     ) {
         // TODO: o tamanho do ícone dentro da caixa não foi informado para esta tela (usando 16).
-        IconBox(expense.category.icon16, SobraColors.TealLight, SobraColors.Teal)
+        IconBox(
+            expense.category.icon16,
+            SobraColors.categoryIconBackground(expense.category.color),
+            expense.category.color,
+        ) // cor da categoria, igual às linhas da Home
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
             Text(
                 expense.title, style = ExpenseTitle, color = SobraColors.TextPrimary,
@@ -160,7 +204,7 @@ fun ContributionRow(contribution: Contribution, modifier: Modifier = Modifier) {
             Text(contribution.title, style = ContributionTitle, color = SobraColors.TextPrimary)
             Text(contribution.date.toFullDate(), style = ContributionDate, color = SobraColors.TextSecondary)
         }
-        Text(contribution.amount.toBrlPositive(), style = ContributionValue, color = SobraColors.Teal)
+        Text(contribution.amount.toBrlPositive(), style = ContributionValue, color = SobraColors.TealDark)
     }
 }
 
@@ -217,6 +261,14 @@ fun GoalCard(goal: Goal, onClick: () -> Unit, modifier: Modifier = Modifier) {
             Badge(percentLabel(progress), GoalBadge, horizontalPadding = Dimens.Space8, verticalPadding = Dimens.Space4)
         }
         ProgressTrack(progress = progress, height = ProgressTrackHeight.Goal)
+        // Quanto falta: a pergunta que a pessoa faz ao olhar a lista.
+        val remaining = goal.target - goal.current
+        Text(
+            if (remaining.signum() <= 0) stringResource(R.string.goal_done)
+            else stringResource(R.string.goal_remaining, remaining.toBrlShort()),
+            style = GoalValues,
+            color = if (remaining.signum() <= 0) SobraColors.TealDark else SobraColors.TextSecondary,
+        )
     }
 }
 
@@ -236,6 +288,7 @@ private val ChipSubtitle = manrope(11, FontWeight.W400)
 fun CategoryChip(budget: CategoryBudget, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val active = budget.amount != null
     val accent = if (active) SobraColors.Teal else SobraColors.TextSecondary
+    val accentText = if (active) SobraColors.TealDark else SobraColors.TextSecondary // texto: Teal escuro (contraste)
     Row(
         modifier = modifier
             .height(ChipHeight)
@@ -254,13 +307,13 @@ fun CategoryChip(budget: CategoryBudget, onClick: () -> Unit, modifier: Modifier
             Text(
                 stringResource(budget.category.label),
                 style = ChipTitle,
-                color = if (active) SobraColors.Teal else SobraColors.TextPrimary,
+                color = if (active) SobraColors.TealDark else SobraColors.TextPrimary,
             )
             Text(
                 // `?.` só chama toBrlShort() se amount não for nulo; `?:` dá o texto alternativo.
                 budget.amount?.toBrlShort() ?: stringResource(R.string.category_add),
                 style = ChipSubtitle,
-                color = accent,
+                color = accentText,
             )
         }
     }
@@ -277,7 +330,7 @@ private fun RowsPreview() {
             verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
         ) {
             CategoryRow(DemoData.homeSpending[1], barFraction = 0.58f)
-            ExpenseRow(DemoData.expenses[1])
+            ExpenseRow(DemoData.expenses[1], onClick = {})
             ContributionRow(DemoData.contributions[0])
             GoalCard(DemoData.goals[0], onClick = {})
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space10)) {

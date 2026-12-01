@@ -7,6 +7,7 @@ import com.unasp.sobra.R
 import com.unasp.sobra.ui.theme.SobraColors
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 
 // Modelos que as telas recebem por parâmetro. O back end deve produzir estes objetos
 // (ou ser convertido para eles) antes de entregar às telas.
@@ -52,6 +53,10 @@ data class Goal(
     val current: BigDecimal,
     val target: BigDecimal,
     @param:DrawableRes val thumbnail: Int,
+    /** Aporte mensal planejado (vem da API na lista de objetivos); null se não veio. */
+    val monthlyContribution: BigDecimal? = null,
+    /** Mês previsto de conclusão no ritmo planejado; null se não veio ou já concluído. */
+    val forecast: YearMonth? = null,
 )
 
 data class Contribution(
@@ -68,4 +73,6 @@ data class SavedSimulation(
     val monthlyContribution: BigDecimal,
     val months: Int,
     val result: BigDecimal,
+    /** Taxa mensal usada no cálculo (a API grava junto da simulação); nula nos dados de exemplo. */
+    val monthlyRate: BigDecimal? = null,
 )

@@ -5,9 +5,9 @@
     <string name="brand_name">Sobra</string>
     <string name="splash_tagline">FINANÇAS LEVES</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="splash_slogan_main">[Slogan principal]</string>
+    <string name="splash_slogan_main">Descubra quanto sobra</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="splash_slogan_secondary">[Slogan secundário]</string>
+    <string name="splash_slogan_secondary">Controle seus gastos e transforme o que sobra em objetivos.</string>
 
     <!-- Ações comuns -->
     <string name="action_back">Voltar</string>
@@ -74,7 +74,7 @@
     <!-- TODO: confirmar texto no Figma (placeholder do e-mail no Login não informado) -->
     <string name="login_email_placeholder">seu@email.com</string>
     <!-- TODO: confirmar texto no Figma (placeholder da senha no Login não informado) -->
-    <string name="login_password_placeholder">[Placeholder da senha]</string>
+    <string name="login_password_placeholder">Sua senha</string>
     <string name="login_forgot_password">Esqueci minha senha</string>
 
     <!-- 06 Cadastro -->
@@ -92,7 +92,7 @@
     <string name="recover_description">Insira seu e-mail cadastrado e enviaremos um link de instrução para redefinir sua credencial.</string>
     <string name="recover_email_label">Seu e-mail</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="recover_send">[Enviar]</string>
+    <string name="recover_send">Enviar link</string>
     <string name="recover_back_to_login">Voltar ao login</string>
 
     <!-- 08 Renda mensal / 09 Categorias -->
@@ -102,12 +102,12 @@
     <string name="income_description">Considere seu salário, pró-labore ou faturamento médio como autônomo.</string>
     <string name="income_card_label">Valor recebido por mês</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="categories_caption">[Legenda do passo]</string>
+    <string name="categories_caption">Gastos por categoria</string>
     <string name="categories_back">Passo anterior</string>
     <!-- TODO: confirmar texto no Figma (título de duas linhas) -->
-    <string name="categories_title">[Título a confirmar no Figma]</string>
+    <string name="categories_title">Quanto você gasta por mês em cada categoria?</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="categories_description">[Descrição a confirmar no Figma]</string>
+    <string name="categories_description">Toque em uma categoria para informar um valor estimado. Deixe sem valor as que você não usa.</string>
 
     <!-- 10 Home -->
     <string name="home_greeting">Olá, %1$s 👋</string>
@@ -116,23 +116,20 @@
     <string name="home_expenses">Gastos</string>
     <string name="home_available">Disponível</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="home_section_title">[Título da seção]</string>
+    <string name="home_section_title">Gastos por categoria</string>
 
     <!-- 11 Gastos -->
     <string name="expenses_title">Gastos</string>
-    <!-- TODO: confirmar texto no Figma -->
-    <string name="expenses_total_label">[Label do total]</string>
     <string name="expenses_add">Adicionar despesa</string>
 
     <!-- 12 Nova despesa -->
     <!-- TODO: confirmar texto no Figma -->
-    <string name="new_expense_title">[Título]</string>
+    <string name="new_expense_title">Nova despesa</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="new_expense_amount_label">[Label do valor]</string>
+    <string name="new_expense_amount_label">Valor da despesa</string>
     <string name="field_description">Descrição</string>
     <string name="field_category">Categoria</string>
     <string name="field_date">Data</string>
-    <string name="date_today">%1$s (Hoje)</string>
 
     <!-- 13 Objetivos / 20 Estado vazio -->
     <string name="goals_title">Objetivos</string>
@@ -141,22 +138,21 @@
     <string name="goals_empty_title">Nenhum objetivo ainda</string>
     <string name="goals_empty_description">Crie seu primeiro objetivo financeiro e comece a acompanhar seu progresso.</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="goals_empty_button">[Criar objetivo]</string>
+    <string name="goals_empty_button">Criar objetivo</string>
 
     <!-- 14 Novo objetivo -->
     <string name="new_goal_title">Novo objetivo</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="new_goal_description">[Descrição a confirmar no Figma]</string>
+    <string name="new_goal_description">Defina quanto você quer guardar e em quanto tempo.</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="new_goal_name_label">[Label do nome]</string>
+    <string name="new_goal_name_label">Nome do objetivo</string>
     <string name="new_goal_target_label">Valor desejado</string>
     <string name="new_goal_deadline_label">Prazo</string>
-    <string name="new_goal_deadline_value">%1$s (%2$s)</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="new_goal_suggestion_label">[Label do aporte sugerido]</string>
+    <string name="new_goal_suggestion_label">Aporte mensal sugerido</string>
     <string name="new_goal_suggestion_value">%1$s / mês</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="new_goal_suggestion_hint">[Explicação a confirmar no Figma]</string>
+    <string name="new_goal_suggestion_hint">Valor desejado dividido pelo prazo, sem contar rendimento.</string>
 
     <!-- 15 Detalhe do objetivo -->
     <string name="goal_detail_edit">Editar objetivo</string>
@@ -170,30 +166,28 @@
     <string name="simulate_monthly">Aporte mensal</string>
     <string name="simulate_term">Prazo</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="simulate_rate_title">[Taxa]</string>
+    <string name="simulate_rate_title" formatted="false">0,96% ao mês</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="simulate_rate_hint">[Explicação da taxa a confirmar no Figma]</string>
+    <string name="simulate_rate_hint">Juros compostos, com o aporte no fim de cada mês. Taxa de referência: não garante rendimento.</string>
 
     <!-- 17 Resultado da simulação -->
     <!-- TODO: confirmar texto no Figma -->
-    <string name="result_total_invested">[Total investido]</string>
+    <string name="result_total_invested">Total investido</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="result_final_estimate">[Estimativa final]</string>
-    <!-- TODO: confirmar texto no Figma -->
-    <string name="result_chart_title">[Título do gráfico]</string>
+    <string name="result_chart_title">Evolução do saldo</string>
     <!-- TODO: confirmar texto no Figma -->
     <string name="result_legend_with_yield">Com rendimento</string>
-    <string name="result_legend_without_yield">Sem Rendimento</string>
+    <string name="result_legend_without_yield">Sem rendimento</string>
     <string name="result_initial">Valor inicial</string>
     <string name="result_contributions">Total dos aportes (%1$dx)</string>
     <string name="result_yield">Rendimento estimado</string>
 
     <!-- 18 Simulações salvas -->
     <!-- TODO: confirmar texto no Figma -->
-    <string name="saved_title">[Título]</string>
+    <string name="saved_title">Simulações salvas</string>
     <string name="saved_subtitle">Suas Simulações</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="saved_badge">[tag]</string>
+    <string name="saved_badge">Salva</string>
     <!-- TODO: confirmar texto no Figma (labels das três colunas) -->
     <string name="saved_initial">Inicial</string>
     <string name="saved_monthly">Aporte</string>
@@ -275,15 +269,128 @@
     <string name="error_header">Erro</string>
     <string name="error_title">Algo deu errado</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="error_description">[Descrição a confirmar no Figma]</string>
+    <string name="error_description">Não foi possível carregar os dados. Verifique sua conexão e tente novamente.</string>
 
     <!-- 23 Confirmação -->
     <string name="confirmation_title">Gasto adicionado!</string>
     <!-- TODO: confirmar texto no Figma -->
-    <string name="confirmation_description">[Descrição a confirmar no Figma]</string>
+    <string name="confirmation_description">Sua despesa foi registrada e já aparece nos seus gastos.</string>
 
     <!-- 24 Sessão expirada -->
     <string name="session_title">Sessão expirada</string>
     <string name="session_description">Por segurança, sua sessão foi encerrada. Faça login novamente para continuar.</string>
     <string name="session_button">Fazer login</string>
+    <string name="picker_category_value_title">Valor estimado em %1$s</string>
+    <string name="picker_category_value_hint">Quanto você pretende gastar por mês.</string>
+    <string name="action_no_value">Sem valor</string>
+    <string name="contribution_title">Novo aporte</string>
+    <string name="contribution_amount_label">Valor do aporte</string>
+    <string name="contribution_type_monthly">Mensal</string>
+    <string name="contribution_type_extra">Extra</string>
+    <string name="goal_detail_forecast_none">—</string>
+
+    <!-- Home refinada -->
+    <string name="home_spent_caption">%1$d%% da renda já foi gasto</string>
+    <string name="home_overspent">Seus gastos passaram da renda deste mês</string>
+    <string name="home_goals_title">Seus objetivos</string>
+    <string name="home_goals_see_all">Ver todos</string>
+    <string name="home_goals_add">Novo objetivo</string>
+    <string name="home_spending_empty">Nenhum gasto registrado neste mês.</string>
+
+    <!-- Gastos e Nova despesa refinados -->
+    <string name="expenses_total_month">Total de %1$s</string>
+    <plurals name="expenses_count">
+        <item quantity="one">%1$d despesa</item>
+        <item quantity="other">%1$d despesas</item>
+    </plurals>
+    <string name="expenses_empty_title">Nenhum gasto em %1$s</string>
+    <string name="expenses_empty_description">Toque em + para registrar uma despesa deste mês.</string>
+    <string name="day_today">Hoje</string>
+    <string name="day_yesterday">Ontem</string>
+    <string name="day_other">Outra data</string>
+    <string name="action_saving">Salvando…</string>
+
+    <!-- Objetivos refinados -->
+    <string name="goals_total_saved">Total guardado</string>
+    <plurals name="goals_total_caption">
+        <item quantity="one">de %1$s em %2$d objetivo</item>
+        <item quantity="other">de %1$s em %2$d objetivos</item>
+    </plurals>
+    <string name="goal_remaining">Faltam %1$s</string>
+    <string name="goal_done">Meta atingida</string>
+    <string name="new_goal_end_month">Conclusão em %1$s</string>
+    <string name="contribution_type_monthly_hint">O aporte planejado</string>
+    <string name="contribution_type_extra_hint">Um valor a mais</string>
+
+    <!-- Simular refinado -->
+    <string name="simulate_saved_link">Salvas</string>
+    <string name="simulate_preview_label">Estimativa em %1$s</string>
+    <string name="action_simulating">Calculando…</string>
+    <string name="result_final_in">Estimativa final em %1$s</string>
+    <string name="result_rate">Taxa usada</string>
+    <string name="saved_hint">Toque em uma simulação para ver o resultado de novo.</string>
+    <string name="saved_rate">%1$s%% a.m.</string>
+    <string name="saved_empty_title">Nenhuma simulação salva</string>
+    <string name="saved_empty_description">Faça uma simulação e toque em Salvar para guardá-la aqui.</string>
+    <string name="saved_empty_button">Fazer uma simulação</string>
+
+    <!-- Perfil refinado -->
+    <string name="profile_notifications_hint">Lembretes para registrar gastos e aportes</string>
+    <string name="profile_data_name">Nome</string>
+    <string name="profile_data_email">E-mail</string>
+    <string name="profile_data_note">A edição dos dados ainda não está disponível no app.</string>
+    <string name="profile_security_body">Para trocar sua senha, enviamos um link para o seu e-mail. O link vale por 30 minutos e encerra as sessões abertas em outros aparelhos.</string>
+    <string name="profile_security_action">Trocar senha</string>
+    <string name="profile_about_body">O Sobra mostra quanto sobra da sua renda depois dos gastos do mês e ajuda você a guardar esse valor em objetivos.</string>
+    <string name="profile_about_version">Versão %1$s</string>
+    <string name="profile_terms_body">Guardamos seu nome, e-mail, renda, gastos, objetivos e simulações apenas para o funcionamento do app. Sua senha é guardada de forma criptografada e só você vê os seus dados. Você pode pedir a exclusão da conta a qualquer momento.</string>
+    <string name="profile_logout_title">Sair da conta?</string>
+    <string name="profile_logout_body">Para voltar, você vai precisar entrar de novo com e-mail e senha.</string>
+    <string name="profile_logout_stay">Continuar conectado</string>
+    <string name="action_close_dialog">Fechar</string>
+
+    <!-- Telas de entrada refinadas -->
+    <string name="action_logging_in">Entrando…</string>
+    <string name="action_creating_account">Criando conta…</string>
+    <string name="action_sending">Enviando…</string>
+    <string name="register_password_hint">De 8 a 64 caracteres. Evite senhas óbvias, como 12345678.</string>
+    <string name="categories_total">Total estimado: %1$s de %2$s de renda</string>
+    <string name="categories_total_over">Total estimado: %1$s, acima da renda de %2$s</string>
+
+    <!-- Perdidinho, o mascote guia -->
+    <string name="perdidinho_name">Perdidinho</string>
+    <string name="perdidinho_figure_description">Perdidinho, seu guia</string>
+    <string name="perdidinho_open_tips">Perdidinho: ver dicas</string>
+    <string name="perdidinho_close_tip">Fechar dica</string>
+    <string name="perdidinho_close">Fechar</string>
+    <string name="perdidinho_turn_off">Desligar o Perdidinho</string>
+    <string name="perdidinho_tips_subtitle">Dicas para esta tela</string>
+    <string name="perdidinho_tips_empty">Por aqui está tudo certo. Volte depois para ver novas dicas.</string>
+    <string name="perdidinho_page">Página %1$d de %2$d</string>
+    <string name="perdidinho_level_alert">Alerta</string>
+    <string name="perdidinho_level_warning">Atenção</string>
+    <string name="perdidinho_level_info">Dica</string>
+    <string name="perdidinho_level_good">Boa notícia</string>
+    <string name="profile_perdidinho_hint">Seu guia com avisos sobre o mês e as metas</string>
+    <string name="profile_budget">Renda e categorias</string>
+    <!-- Editar e apagar despesa (tela 12 em modo edição) -->
+    <string name="edit_expense_title">Editar despesa</string>
+    <string name="edit_expense_save">Salvar alterações</string>
+    <string name="edit_expense_delete">Apagar despesa</string>
+    <string name="edit_expense_deleting">Apagando…</string>
+    <string name="edit_expense_delete_title">Apagar esta despesa?</string>
+    <string name="edit_expense_delete_body">“%1$s”, de %2$s, sai dos seus gastos e do total do mês. Não dá para desfazer.</string>
+    <string name="edit_expense_delete_keep">Manter despesa</string>
+    <string name="edit_expense_missing_title">Despesa não encontrada</string>
+    <string name="edit_expense_missing_body">Esta despesa não existe mais. Ela pode ter sido apagada em outro aparelho.</string>
+    <string name="edit_expense_back_to_list">Voltar para Gastos</string>
+    <!-- Leitor de tela: linha de despesa lida como uma frase só; a ação completa "toque duas vezes para…" -->
+    <string name="expense_row_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="expense_row_edit_action">editar despesa</string>
+
+    <!-- Gráfico de gastos por categoria (aba Gastos) -->
+    <string name="chart_title">Para onde foi o dinheiro</string>
+    <string name="chart_total_label">gasto no mês</string>
+    <string name="chart_other_categories">Outras categorias</string>
+    <string name="chart_percent">%1$d%%</string>
 </resources>

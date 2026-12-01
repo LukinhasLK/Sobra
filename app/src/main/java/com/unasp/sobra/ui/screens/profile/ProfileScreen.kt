@@ -46,12 +46,13 @@ private val AvatarSize = 72.dp
 private val AvatarShadowBlur = 12.dp
 private val AvatarShadowOffsetY = 4.dp
 private val RowHeight = 52.dp
-private val SwitchRowHeight = 56.dp
+private val SwitchRowHeight = 64.dp // 56 no Figma; +8 para caber a legenda
 
 private val Initials = manrope(24, FontWeight.W800)
 private val UserName = manrope(18, FontWeight.W700)
 private val UserEmail = manrope(13, FontWeight.W400)
 private val RowText = manrope(15, FontWeight.W500)
+private val RowSubtitle = manrope(12, FontWeight.W400)
 
 /** 19 Perfil (+ atalhos "Cartão ideal" e "Onde investir", que não estão no Figma). Rolável: os 897 do frame do Figma são o conteúdo crescendo. */
 @Composable
@@ -70,6 +71,10 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier,
+    perdidinhoEnabled: Boolean = true,
+    onPerdidinhoChange: (Boolean) -> Unit = {},
+    // Abre a configuração inicial já preenchida para corrigir a renda ou as estimativas.
+    onBudgetClick: () -> Unit = {},
 ) {
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -88,7 +93,7 @@ fun ProfileScreen(
                         .size(AvatarSize)
                         .figmaShadow(SobraColors.TealShadow, AvatarShadowBlur, AvatarShadowOffsetY, AvatarSize / 2)
                         .clip(CircleShape)
-                        .background(SobraColors.Teal),
+                        .background(SobraColors.TealDark), // fundo das iniciais (texto branco)
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(initials, style = Initials, color = SobraColors.OnTeal)
@@ -126,12 +131,22 @@ fun ProfileScreen(
                 SettingsCard {
                     SettingsRow(stringResource(R.string.profile_personal_data), onPersonalDataClick)
                     SettingsRow(stringResource(R.string.profile_security), onSecurityClick)
+                    SettingsRow(stringResource(R.string.profile_budget), onBudgetClick)
                     SettingsRow(
                         text = stringResource(R.string.profile_notifications),
+                        subtitle = stringResource(R.string.profile_notifications_hint),
                         onClick = { onNotificationsChange(!notificationsEnabled) },
                         height = SwitchRowHeight,
-                        showDivider = false,
                         trailing = { SobraSwitch(notificationsEnabled, onNotificationsChange) },
+                    )
+                    // Liga/desliga o Perdidinho (o mascote guia avisa que dá para desligar aqui).
+                    SettingsRow(
+                        text = stringResource(R.string.perdidinho_name),
+                        subtitle = stringResource(R.string.profile_perdidinho_hint),
+                        onClick = { onPerdidinhoChange(!perdidinhoEnabled) },
+                        height = SwitchRowHeight,
+                        showDivider = false,
+                        trailing = { SobraSwitch(perdidinhoEnabled, onPerdidinhoChange) },
                     )
                 }
                 SettingsCard {
@@ -175,6 +190,7 @@ private fun SettingsRow(
     text: String,
     onClick: () -> Unit,
     height: Dp = RowHeight,
+    subtitle: String? = null,
     textColor: Color = SobraColors.TextPrimary,
     showDivider: Boolean = true,
     trailing: @Composable () -> Unit = { SobraIcon(R.drawable.ic_chevron_right_16, tint = SobraColors.TextSecondary) },
@@ -197,7 +213,11 @@ private fun SettingsRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = RowText, color = textColor)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
+            Text(text, style = RowText, color = textColor)
+            // Explica o que a opção faz (ex.: o interruptor de notificações).
+            if (subtitle != null) Text(subtitle, style = RowSubtitle, color = SobraColors.TextSecondary)
+        }
         trailing()
     }
 }
