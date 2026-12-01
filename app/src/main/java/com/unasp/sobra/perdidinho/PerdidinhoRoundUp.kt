@@ -61,4 +61,13 @@ object PerdidinhoRoundUp {
             mood = Mood.Happy,
         )
     }
+
+    /** O aporte do troquinho não foi gravado (sem internet, servidor fora...). */
+    fun quickSaveFailed(): Tip = Tip(
+        id = "troquinho-erro",
+        level = TipLevel.Warning,
+        title = "Ops!",
+        text = "Não consegui guardar agora. Tenta de novo?",
+        mood = Mood.Worried,
+    )
 }

@@ -278,8 +278,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 setup.loadCurrent() // já preenchida: não apaga as estimativas ao concluir
                 nav.navigate(Routes.INCOME)
             }
-            // TODO integrador: fazer o aporte Extra direto (troquinho) e mostrar PerdidinhoRoundUp.afterQuickSave.
-            is PerdidinhoAction.QuickSave -> Unit
+            // Troquinho: grava o aporte Extra na hora (sem trocar de tela); o Perdidinho confirma no balão.
+            is PerdidinhoAction.QuickSave -> perdidinho.quickSave(action.goalId, action.amount)
         }
     }
 
@@ -440,8 +440,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
         // ---- 10 Home ----
         composable(Routes.HOME) {
             val vm: HomeViewModel = viewModel()
-            // Roda toda vez que a Home volta a aparecer (ex.: depois de salvar uma despesa).
-            LaunchedEffect(Unit) { vm.refresh() }
+            // Roda toda vez que a Home volta a aparecer (ex.: depois de salvar uma despesa) e
+            // quando o Perdidinho guarda um troquinho (dataVersion muda).
+            LaunchedEffect(perdidinho.dataVersion) { vm.refresh() }
             // Toda vez que os dados do mês chegam, o Perdidinho analisa e decide se fala algo.
             val loaded = vm.state as? Load.Success
             LaunchedEffect(loaded) {
@@ -533,7 +534,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
         // ---- 13 Objetivos (e 20 Estado vazio, quando a lista vem vazia) ----
         composable(Routes.GOALS) {
             val vm: GoalsViewModel = viewModel()
-            LaunchedEffect(Unit) { vm.refresh() }
+            LaunchedEffect(perdidinho.dataVersion) { vm.refresh() }
             when (val state = vm.state) {
                 Load.Loading -> LoadingScreen(BottomTab.Goals, onTab)
                 Load.Error -> ErrorScreen(onBack = vm::load, onRetry = vm::load, onTabSelected = onTab)
@@ -584,7 +585,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     onAddContribution = { vm.clearError(); adding = true },
                 )
             }
-            OnEvent(vm.contributed) { (goal, amount) -> perdidinho.onContribution(goal, amount) }
+            OnEvent(vm.contributed) { done -> perdidinho.onContribution(done.goal, done.amount, done.date) }
             if (adding) {
                 AddContributionDialog(
                     errorMessage = vm.error,
@@ -753,7 +754,12 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
 
         // ---- Conquistas (aberta pelo Perfil) ----
         composable(Routes.ACHIEVEMENTS) {
-            AchievementsScreen(unlocked = perdidinho.achievements, onBack = back, onTabSelected = onTab)
+            AchievementsScreen(
+                unlocked = perdidinho.achievements,
+                level = perdidinho.hub.level,
+                onBack = back,
+                onTabSelected = onTab,
+            )
         }
 
         // ---- 20 Estado vazio de Objetivos ----
@@ -812,6 +818,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     perdidinho.sheetTips?.let { tips ->
         PerdidinhoTipsSheet(
             tips = tips,
+            hub = perdidinho.hub,
+            onAsk = perdidinho::ask,
+            onAcceptChallenge = perdidinho::acceptChallenge,
+            onGiveUpChallenge = perdidinho::giveUpChallenge,
             onAction = { perdidinho.closeTips(); onPerdidinhoAction(it) },
             onDismiss = perdidinho::closeTips,
             onTurnOff = { perdidinho.closeTips(); perdidinho.changeEnabled(false) },

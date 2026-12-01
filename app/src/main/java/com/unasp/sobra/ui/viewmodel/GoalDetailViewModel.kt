@@ -14,6 +14,9 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
+/** Um aporte que deu certo. [goal] já inclui o valor (veio do servidor depois de gravar). */
+data class ContributionDone(val goal: GoalStatus, val amount: BigDecimal, val date: LocalDate)
+
 /**
  * Detalhe de um objetivo (tela 15). O id vem do argumento da rota (`goals/{goalId}`), que a
  * Navigation já coloca no [SavedStateHandle].
@@ -30,8 +33,8 @@ class GoalDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     var error by mutableStateOf<String?>(null)
         private set
 
-    /** Aporte gravado: o objetivo já atualizado e o valor, para o Perdidinho reagir. */
-    val contributed = Event<Pair<GoalStatus, BigDecimal>>()
+    /** Aporte gravado: o objetivo já atualizado, o valor e a data, para o Perdidinho reagir. */
+    val contributed = Event<ContributionDone>()
 
     init {
         load()
@@ -63,7 +66,7 @@ class GoalDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
                 if (fresh is Load.Success) {
                     state = fresh
                     val goal = fresh.data.goal
-                    contributed.send(GoalStatus(goal.id, goal.name, goal.current, goal.target) to amount)
+                    contributed.send(ContributionDone(GoalStatus(goal.id, goal.name, goal.current, goal.target), amount, date))
                 }
                 onDone()
             } else {

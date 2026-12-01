@@ -27,16 +27,19 @@ import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
 import com.unasp.sobra.perdidinho.Achievement
 import com.unasp.sobra.perdidinho.Mood
+import com.unasp.sobra.perdidinho.SaverLevel
 import com.unasp.sobra.ui.components.BottomTab
 import com.unasp.sobra.ui.components.ChevronTitleHeader
 import com.unasp.sobra.ui.components.SobraIcon
 import com.unasp.sobra.ui.components.SobraScreen
 import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
+import com.unasp.sobra.ui.perdidinho.SaverLevelCard
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
 import com.unasp.sobra.ui.theme.manrope
+import java.math.BigDecimal
 
 private val BadgeSize = 44.dp
 private val FigureSize = 64.dp
@@ -49,11 +52,13 @@ private val BadgeEmoji = manrope(20, FontWeight.W400)
 
 /**
  * Conquistas do Perdidinho (aberta pelo Perfil). Mostra as 8 conquistas: as ganhas em destaque
- * e as bloqueadas apagadinhas, com a dica de como ganhar.
+ * e as bloqueadas apagadinhas, com a dica de como ganhar. No topo, o nível de poupador
+ * (null = a Home ainda não carregou; aí o card não aparece).
  */
 @Composable
 fun AchievementsScreen(
     unlocked: Set<Achievement>,
+    level: SaverLevel?,
     onBack: () -> Unit,
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier,
@@ -72,6 +77,7 @@ fun AchievementsScreen(
             contentPadding = PaddingValues(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.Space24),
             verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
         ) {
+            level?.let { item(key = "nivel") { SaverLevelCard(it) } }
             item { AchievementsHeader(unlockedCount = all.count { it in unlocked }, total = all.size) }
             items(all, key = { it.name }) { achievement ->
                 AchievementCard(achievement, isUnlocked = achievement in unlocked)
@@ -187,6 +193,7 @@ private fun AchievementsScreenPreview() {
     SobraTheme {
         AchievementsScreen(
             unlocked = setOf(Achievement.FirstExpense, Achievement.FirstGoal, Achievement.MonthInGreen),
+            level = SaverLevel(3, "Poupador", BigDecimal("820.00"), BigDecimal("2000"), 0.21f),
             onBack = {},
             onTabSelected = {},
         )
