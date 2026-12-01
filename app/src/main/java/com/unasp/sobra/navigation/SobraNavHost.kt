@@ -43,6 +43,8 @@ import com.unasp.sobra.data.Graph
 import java.time.LocalDate
 import com.unasp.sobra.ui.viewmodel.PerdidinhoViewModel
 import com.unasp.sobra.perdidinho.buildSnapshot
+import com.unasp.sobra.perdidinho.notify.PerdidinhoReminders
+import com.unasp.sobra.perdidinho.notify.rememberNotificationPermissionRequest
 import com.unasp.sobra.perdidinho.Achievement
 import com.unasp.sobra.ui.screens.profile.AchievementsScreen
 import org.json.JSONException
@@ -244,10 +246,14 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     }
 
     // Troca de conta: zera os estados compartilhados e o estado salvo das abas.
+    val appContext = LocalContext.current.applicationContext
     val resetSession: (String) -> Unit = { route ->
         setup.reset()
         simulation.reset()
         nav.startSession(route)
+        // Agenda a dica diária no celular já depois do login (sem esperar reabrir o app).
+        // Se não houver sessão (sair, sessão vencida), o próprio worker não faz nada.
+        PerdidinhoReminders.schedule(appContext)
     }
 
     // Quando a API diz que a sessão venceu (qualquer tela), abre a tela 24 e limpa a pilha.
@@ -644,6 +650,13 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             val vm: ProfileViewModel = viewModel()
             LaunchedEffect(Unit) { vm.refresh() }
             var dialog by remember { mutableStateOf<ProfileDialog?>(null) }
+            // Android 13+: ao ligar as notificações, pede a permissão do sistema primeiro.
+            val requestNotificationPermission = rememberNotificationPermissionRequest { _ ->
+                // A preferência vale mesmo se a pessoa negar a permissão: ela pode liberar
+                // depois nas configurações do celular, e o worker confere isso antes de avisar.
+                vm.setNotifications(true)
+                PerdidinhoReminders.schedule(appContext)
+            }
             val profile = when (val state = vm.state) {
                 Load.Loading -> { LoadingScreen(BottomTab.Profile, onTab); return@composable }
                 Load.Error -> {
@@ -657,7 +670,14 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 name = profile.name,
                 email = profile.email,
                 notificationsEnabled = profile.notificationsEnabled,
-                onNotificationsChange = vm::setNotifications,
+                onNotificationsChange = { on ->
+                    if (on) {
+                        requestNotificationPermission()
+                    } else {
+                        vm.setNotifications(false)
+                        PerdidinhoReminders.cancel(appContext)
+                    }
+                },
                 perdidinhoEnabled = perdidinho.enabled,
                 onPerdidinhoChange = perdidinho::changeEnabled,
                 achievementsUnlocked = perdidinho.achievements.size,
