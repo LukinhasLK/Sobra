@@ -27,6 +27,25 @@ class ObjetivosApiTest extends ApiTeste {
         assertEquals("https://exemplo.com/img/reserva.png", r.texto("objetivos.0.imagem_url"));
     }
 
+    /** A lista traz aporte_mensal e previsao_conclusao com os MESMOS valores do detalhe de cada objetivo. */
+    @Test
+    void listaTrazAporteEPrevisaoIguaisAoDetalhe() {
+        Resposta r = get("/api/v1/objetivos", TOKEN_LUCAS);
+        assertEquals(200, r.status(), r.bruta().body());
+        String[] previsoes = {"2027-11", "2028-03", "2027-03"};   // Reserva, Viagem, Notebook
+        for (int i = 0; i < 3; i++) {
+            String item = "objetivos." + i + ".";
+            assertEquals(previsoes[i], r.texto(item + "previsao_conclusao"));
+
+            Resposta detalhe = get("/api/v1/objetivos/" + r.texto(item + "id"), TOKEN_LUCAS);
+            assertEquals(detalhe.texto("previsao_conclusao"), r.texto(item + "previsao_conclusao"));
+            assertEquals(detalhe.texto("aporte_mensal"), r.texto(item + "aporte_mensal"));
+        }
+        dinheiro("500.00", r.em("objetivos.0.aporte_mensal"));
+        // Texto com 2 casas, como os outros valores (não número JSON).
+        assertTrue(r.bruta().body().replace(" ", "").contains("\"aporte_mensal\":\"500.00\""), r.bruta().body());
+    }
+
     @Test
     void detalheDaReservaComHistoricoEPrevisao() {
         Long id = jdbc.queryForObject("SELECT id FROM objetivo WHERE nome = 'Reserva de emergência'", Long.class);
@@ -70,6 +89,8 @@ class ObjetivosApiTest extends ApiTeste {
 
         Resposta lista = get("/api/v1/objetivos", token);
         assertEquals(1, lista.lista("objetivos").size());
+        dinheiro("833.33", lista.em("objetivos.0.aporte_mensal"));
+        assertEquals("2028-03", lista.texto("objetivos.0.previsao_conclusao"));
     }
 
     @Test
@@ -107,7 +128,11 @@ class ObjetivosApiTest extends ApiTeste {
         assertEquals("100.00", r.texto("objetivo.percentual_concluido"));
         assertEquals(true, r.em("objetivo.concluido"));
         assertNull(r.em("objetivo.previsao_conclusao"));
-        assertEquals("100.00", get("/api/v1/objetivos", token).texto("objetivos.0.percentual_concluido"));
+        Resposta lista = get("/api/v1/objetivos", token);
+        assertEquals("100.00", lista.texto("objetivos.0.percentual_concluido"));
+        assertNull(lista.em("objetivos.0.previsao_conclusao"));            // igual ao detalhe: concluído → null
+        assertTrue(lista.bruta().body().replace(" ", "").contains("\"previsao_conclusao\":null"), lista.bruta().body());
+        dinheiro("1500.00", lista.em("objetivos.0.aporte_mensal"));
     }
 
     @Test

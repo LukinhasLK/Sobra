@@ -23,6 +23,22 @@ internal suspend fun <T> loadResult(block: suspend () -> T): Load<T> = try {
     Load.Error
 }
 
+/**
+ * Busca opcional: devolve null se a API ou a resposta falharem, sem derrubar a tela.
+ * Usada para dados "extras" (ex.: o que o Perdidinho usa) que não podem impedir a Home de abrir.
+ */
+internal suspend fun <T> optional(block: suspend () -> T): T? = try {
+    block()
+} catch (e: ApiException) {
+    null
+} catch (e: JSONException) {
+    null
+} catch (e: NumberFormatException) {
+    null
+} catch (e: java.time.format.DateTimeParseException) {
+    null
+}
+
 /** Roda uma gravação e devolve a mensagem de erro para a tela, ou null se deu certo. */
 internal suspend fun runSubmit(block: suspend () -> Unit): String? = try {
     block()

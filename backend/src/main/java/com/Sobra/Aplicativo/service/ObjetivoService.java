@@ -58,17 +58,29 @@ public class ObjetivoService {
         }
     }
 
-    /** Q3. Sem objetivos: lista vazia. */
+    /**
+     * Q3. Sem objetivos: lista vazia.
+     * Cada linha vira um Cabecalho (o mesmo record do detalhe) para que a previsão use
+     * exatamente a mesma regra (RegrasObjetivo.previsaoConclusao), inclusive o null de concluído.
+     * O mês de referência é lido UMA vez, fora do laço: todos os itens usam o mesmo mês.
+     */
     @Transactional(readOnly = true)
     public List<ObjetivoItem> listar(Long usuarioId) {
+        YearMonth referencia = relogio.mesCorrente();
         return objetivos.listarComAcumulado(usuarioId).stream()
-                .map(l -> new ObjetivoItem(
-                        ((Number) l[0]).longValue(),
-                        (String) l[1],
-                        Dinheiro.texto(Dinheiro.de(l[4])),
-                        Dinheiro.texto(Dinheiro.de(l[2])),
-                        Dinheiro.texto(Dinheiro.de(l[5])),
-                        (String) l[3]))
+                // Posições: [0 id, 1 nome, 2 valor_meta, 3 imagem_url, 4 acumulado, 5 percentual, 6 aporte_mensal].
+                // prazo_meses não vem na Q3 (a lista não o devolve nem a previsão precisa dele): fica null.
+                .map(l -> new Cabecalho(((Number) l[0]).longValue(), (String) l[1], Dinheiro.de(l[2]), null,
+                        Dinheiro.de(l[6]), (String) l[3], Dinheiro.de(l[4]), Dinheiro.de(l[5])))
+                .map(c -> new ObjetivoItem(
+                        c.id(),
+                        c.nome(),
+                        Dinheiro.texto(c.acumulado()),
+                        Dinheiro.texto(c.valorMeta()),
+                        Dinheiro.texto(c.percentual()),
+                        c.imagemUrl(),
+                        Dinheiro.texto(c.aporteMensal()),
+                        c.previsao(referencia)))
                 .toList();
     }
 

@@ -431,7 +431,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             LaunchedEffect(loaded) {
                 loaded?.data?.let { ui ->
                     perdidinho.onMonthLoaded(
-                        buildSnapshot(LocalDate.now(), ui.summary, ui.estimates, ui.goals),
+                        buildSnapshot(
+                            LocalDate.now(), ui.summary, ui.estimates, ui.goals,
+                            ui.previousMonth, ui.expenses, ui.simulations,
+                        ),
                         ui.summary.firstName,
                     )
                 }

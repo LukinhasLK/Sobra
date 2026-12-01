@@ -18,6 +18,13 @@ data class HomeData(
 
 class HomeRepository(private val api: ApiClient) {
 
+    /** Renda e total gasto de um mês (o mesmo GET /home, só os totais). */
+    suspend fun monthTotals(month: YearMonth): Pair<BigDecimal, BigDecimal> {
+        val json = api.get("/home?mes=$month")
+        val income = if (json.isNull("renda")) BigDecimal.ZERO else BigDecimal(json.getString("renda"))
+        return income to BigDecimal(json.getString("gastos"))
+    }
+
     suspend fun load(month: YearMonth): HomeData {
         val json = api.get("/home?mes=$month") // YearMonth.toString() já dá "2026-11"
         val categories = json.getJSONArray("categorias")

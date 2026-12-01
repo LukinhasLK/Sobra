@@ -26,13 +26,21 @@ public final class ObjetivoDtos {
             @JsonProperty("data") Object data) {
     }
 
+    /**
+     * Item da lista (OP-13). aporte_mensal e previsao_conclusao foram ACRESCENTADOS no fim:
+     * nenhum campo antigo mudou de nome, então clientes antigos (que ignoram campos que não
+     * conhecem) continuam funcionando. previsao_conclusao é "AAAA-MM" ou null (objetivo concluído),
+     * com a mesma conta do detalhe (RN-08).
+     */
     public record ObjetivoItem(
             @JsonProperty("id") Long id,
             @JsonProperty("nome") String nome,
             @JsonProperty("valor_acumulado") String valorAcumulado,
             @JsonProperty("valor_meta") String valorMeta,
             @JsonProperty("percentual_concluido") String percentualConcluido,
-            @JsonProperty("imagem_url") String imagemUrl) {
+            @JsonProperty("imagem_url") String imagemUrl,
+            @JsonProperty("aporte_mensal") String aporteMensal,
+            @JsonProperty("previsao_conclusao") String previsaoConclusao) {
     }
 
     public record ObjetivosResposta(@JsonProperty("objetivos") List<ObjetivoItem> objetivos) {

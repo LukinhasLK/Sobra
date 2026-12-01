@@ -72,8 +72,19 @@ class GoalsRepository(private val api: ApiClient) {
         current = BigDecimal(json.getString("valor_acumulado")),
         target = BigDecimal(json.getString("valor_meta")),
         thumbnail = goalThumbnail(json.getLong("id"), json.getString("nome")),
+        // Campos mais novos da API: lidos só se vierem (servidor antigo não manda).
+        monthlyContribution = json.optMoney("aporte_mensal"),
+        forecast = if (json.has("previsao_conclusao") && !json.isNull("previsao_conclusao")) {
+            YearMonth.parse(json.getString("previsao_conclusao"))
+        } else {
+            null
+        },
     )
 }
+
+/** Dinheiro opcional do JSON: null se a chave não existir ou vier nula. */
+private fun JSONObject.optMoney(key: String): BigDecimal? =
+    if (has(key) && !isNull(key)) BigDecimal(getString(key)) else null
 
 /**
  * A API devolve `imagem_url`, mas o catálogo de imagens ainda não foi decidido (D-10) e o app não
