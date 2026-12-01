@@ -92,6 +92,12 @@ sealed interface PerdidinhoAction {
     data class OpenGoal(val goalId: Long) : PerdidinhoAction
     data object OpenSimulate : PerdidinhoAction
     data object OpenIncome : PerdidinhoAction
+
+    /**
+     * Guarda [amount] em [goalId] na hora, como aporte Extra, sem abrir outra tela (é o
+     * "troquinho"). O toque no botão, que já mostra o valor, é a confirmação.
+     */
+    data class QuickSave(val goalId: Long, val amount: BigDecimal) : PerdidinhoAction
 }
 
 /** Uma fala do Perdidinho num balão pequeno. */

@@ -10,7 +10,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
-import java.time.format.TextStyle
 import java.time.temporal.IsoFields
 import java.util.Locale
 
@@ -75,9 +74,6 @@ object PerdidinhoBrain {
     /** Convite para simular aparece só neste dia da semana (no máximo uma vez por semana). */
     private val SIMULATE_NUDGE_DAY = DayOfWeek.MONDAY
 
-    /** Nomes longos (objetivos, despesas) são encurtados nas falas para caber no balão. */
-    private const val MAX_NAME_LENGTH = 24
-
     /** Conquista de constância: tantos meses fechados seguidos no azul. */
     private const val GREEN_STREAK_MONTHS = 3
 
@@ -98,10 +94,6 @@ object PerdidinhoBrain {
 
     /** Lembrete noturno de anotar os gastos do dia: a partir desta hora. */
     private const val REMINDER_HOUR = 19
-
-    private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
-
-    private val HUNDRED = BigDecimal(100)
 
     // ---- 1. Falas do mês ----
 
@@ -316,12 +308,6 @@ object PerdidinhoBrain {
             actionLabel = if (pace == Pace.More) "Ver gastos" else null,
             action = if (pace == Pace.More) PerdidinhoAction.OpenExpenses else null,
         )
-    }
-
-    /** Despesas válidas deste mês (a lista deveria vir só do mês, mas filtramos por garantia). */
-    private fun FinanceSnapshot.monthExpenses(): List<ExpenseItem> {
-        val month = YearMonth.from(today)
-        return expenses.filter { YearMonth.from(it.date) == month && it.amount.signum() > 0 }
     }
 
     /** Maior despesa do mês, se pesar pelo menos 25% do total, depois da primeira semana e com 3+ despesas. */
@@ -1014,23 +1000,13 @@ object PerdidinhoBrain {
         return null
     }
 
-    // ---- Ajudantes ----
+    // ---- Ajudantes (os comuns a todos os arquivos ficam em PerdidinhoHelpers.kt) ----
 
-    private fun FinanceSnapshot.totalSpent(): BigDecimal =
-        categories.fold(BigDecimal.ZERO) { acc, c -> acc + c.spent }
-
-    /** Objetivo válido e ainda não concluído (alvo positivo e atual abaixo do alvo). */
-    private fun GoalStatus.isOpen() = target.signum() > 0 && current < target
-
-    private fun isFastPace(s: FinanceSnapshot, spent: BigDecimal): Boolean {
+    internal fun isFastPace(s: FinanceSnapshot, spent: BigDecimal): Boolean {
         val spentFraction = spent.divide(s.income, 4, RoundingMode.HALF_UP)
         val monthFraction = BigDecimal(s.today.dayOfMonth).divide(BigDecimal(s.today.lengthOfMonth()), 4, RoundingMode.HALF_UP)
         return spentFraction >= PACE_MIN_SPENT && spentFraction > monthFraction + PACE_MARGIN
     }
-
-    /** Porcentagem inteira, para baixo (99,9% vira 99%, para não dizer 100% antes da hora). */
-    private fun percent(part: BigDecimal, whole: BigDecimal): Int =
-        part.multiply(HUNDRED).divide(whole, 0, RoundingMode.DOWN).toInt()
 
     /** "Uber " / "UBER" / "über" viram "uber": sem acentos, sem espaços, minúsculas. */
     private fun normalizeDescription(text: String): String =
@@ -1039,17 +1015,8 @@ object PerdidinhoBrain {
             .replace(Regex("\\s+"), "")
             .lowercase(Locale.ROOT)
 
-    /** Descrição para mostrar (espaços arrumados); sem descrição, o nome da categoria. */
-    private fun ExpenseItem.displayName(): String =
-        description.trim().replace(Regex("\\s+"), " ").ifEmpty { categoryName }
-
-    /** Encurta nomes longos com "…" para a fala caber no balão. */
-    private fun shortName(name: String): String {
-        val clean = name.trim()
-        return if (clean.length <= MAX_NAME_LENGTH) clean else clean.take(MAX_NAME_LENGTH - 1).trimEnd() + "…"
-    }
-
-    private fun monthPhrase(today: LocalDate): String {
+    /** "o mês está na metade": em que altura do mês estamos, para o meio da frase. */
+    internal fun monthPhrase(today: LocalDate): String {
         val day = today.dayOfMonth
         val length = today.lengthOfMonth()
         return when {
@@ -1058,9 +1025,4 @@ object PerdidinhoBrain {
             else -> "ainda faltam ${length - day} dias"
         }
     }
-
-    /** "novembro": nome do mês em pt-BR, minúsculo (para o meio da frase). */
-    private fun monthName(month: YearMonth): String = month.month.getDisplayName(TextStyle.FULL, PT_BR)
-
-    private fun String.capitalized(): String = replaceFirstChar { it.titlecase(PT_BR) }
 }

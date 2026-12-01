@@ -278,6 +278,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 setup.loadCurrent() // já preenchida: não apaga as estimativas ao concluir
                 nav.navigate(Routes.INCOME)
             }
+            // TODO integrador: fazer o aporte Extra direto (troquinho) e mostrar PerdidinhoRoundUp.afterQuickSave.
+            is PerdidinhoAction.QuickSave -> Unit
         }
     }
 
