@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Sobra</string>
 
     <!-- Marca / 01 Splash -->
@@ -332,4 +332,23 @@
     <string name="chart_total_label">gasto no mês</string>
     <string name="chart_other_categories">Outras categorias</string>
     <string name="chart_percent">%1$d%%</string>
+
+    <!-- Conquistas do Perdidinho -->
+    <string name="profile_achievements">Conquistas</string>
+    <string name="achievements_title">Conquistas</string>
+    <!-- Lido como "3 de 8 conquistas"; o total é fixo (8), então não precisa de plurals. -->
+    <string name="achievements_count" tools:ignore="PluralsCandidate">%1$d de %2$d conquistas</string>
+    <string name="achievements_count_short">%1$d de %2$d</string>
+    <string name="achievements_intro">Cada passo para cuidar do seu dinheiro vale uma comemoração.</string>
+    <string name="achievements_how_to">Como ganhar: %1$s</string>
+    <string name="achievements_card_unlocked">%1$s, desbloqueada. %2$s</string>
+    <string name="achievements_card_locked">%1$s, bloqueada. Como ganhar: %2$s</string>
+    <string name="achievement_hint_first_expense">anote seu primeiro gasto em Gastos.</string>
+    <string name="achievement_hint_first_goal">crie seu primeiro objetivo.</string>
+    <string name="achievement_hint_first_contribution">guarde qualquer valor num objetivo.</string>
+    <string name="achievement_hint_goal_completed">chegue ao valor total de um objetivo.</string>
+    <string name="achievement_hint_month_in_green">feche um mês gastando menos do que ganhou.</string>
+    <string name="achievement_hint_three_months">feche três meses seguidos sem passar da renda.</string>
+    <string name="achievement_hint_first_simulation">salve uma simulação em Simular.</string>
+    <string name="achievement_hint_saved_one_income">junte nos objetivos o valor de uma renda do mês.</string>
 </resources>

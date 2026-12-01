@@ -43,6 +43,8 @@ import com.unasp.sobra.data.Graph
 import java.time.LocalDate
 import com.unasp.sobra.ui.viewmodel.PerdidinhoViewModel
 import com.unasp.sobra.perdidinho.buildSnapshot
+import com.unasp.sobra.perdidinho.Achievement
+import com.unasp.sobra.ui.screens.profile.AchievementsScreen
 import org.json.JSONException
 import com.unasp.sobra.ui.viewmodel.OnEvent
 import com.unasp.sobra.data.remote.ApiException
@@ -127,6 +129,7 @@ object Routes {
     const val SIMULATION_RESULT = "simulate/result"     // 17
     const val SAVED_SIMULATIONS = "simulate/saved"      // 18
     const val PROFILE = "profile"                       // 19
+    const val ACHIEVEMENTS = "profile/achievements"     // Conquistas do Perdidinho (fora do Figma)
     const val GOALS_EMPTY = "goals/empty"               // 20
     const val HOME_SKELETON = "home/loading"            // 21
     const val ERROR = "error"                           // 22
@@ -278,6 +281,11 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     // Rota visível agora: o Perdidinho só aparece nas abas (não em login, formulários e diálogos).
     val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
     val perdidinhoScreen = perdidinhoScreenFor(currentRoute)
+    // Ao entrar em Gastos, Objetivos ou Simular, o Perdidinho pode puxar uma dica do mês.
+    // (A chave é a rota: roda de novo só quando a tela visível muda.)
+    LaunchedEffect(currentRoute) {
+        perdidinhoScreen?.let(perdidinho::onScreenShown)
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
     NavHost(navController = nav, startDestination = Routes.SPLASH, modifier = Modifier.fillMaxSize()) {
@@ -433,7 +441,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     perdidinho.onMonthLoaded(
                         buildSnapshot(
                             LocalDate.now(), ui.summary, ui.estimates, ui.goals,
-                            ui.previousMonth, ui.expenses, ui.simulations,
+                            ui.previousMonth, ui.expenses, ui.simulations, ui.history,
                         ),
                         ui.summary.firstName,
                     )
@@ -652,6 +660,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 onNotificationsChange = vm::setNotifications,
                 perdidinhoEnabled = perdidinho.enabled,
                 onPerdidinhoChange = perdidinho::changeEnabled,
+                achievementsUnlocked = perdidinho.achievements.size,
+                achievementsTotal = Achievement.entries.size,
+                onAchievementsClick = { nav.navigate(Routes.ACHIEVEMENTS) },
                 // Mesmas telas da configuração inicial (08 e 09), já com os valores atuais.
                 onBudgetClick = {
                     setup.loadCurrent()
@@ -716,6 +727,11 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 ) { DialogBody(stringResource(R.string.profile_logout_body)) }
                 null -> Unit
             }
+        }
+
+        // ---- Conquistas (aberta pelo Perfil) ----
+        composable(Routes.ACHIEVEMENTS) {
+            AchievementsScreen(unlocked = perdidinho.achievements, onBack = back, onTabSelected = onTab)
         }
 
         // ---- 20 Estado vazio de Objetivos ----

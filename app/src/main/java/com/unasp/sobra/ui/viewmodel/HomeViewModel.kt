@@ -12,6 +12,7 @@ import com.unasp.sobra.ui.model.Goal
 import com.unasp.sobra.ui.model.SavedSimulation
 import com.unasp.sobra.ui.model.Expense
 import com.unasp.sobra.perdidinho.MonthSummary
+import com.unasp.sobra.perdidinho.historyMonths
 import java.time.YearMonth
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -27,6 +28,8 @@ data class HomeUi(
     val previousMonth: MonthSummary? = null,
     val expenses: List<Expense> = emptyList(),
     val simulations: List<SavedSimulation> = emptyList(),
+    /** Meses fechados antes do atual, do mais recente para o mais antigo (até 3); falhas ficam de fora. */
+    val history: List<MonthSummary> = emptyList(),
 )
 
 /** Home: skeleton (21) = [Load.Loading], erro (22) = [Load.Error], tela pronta (10) = [Load.Success]. */
@@ -58,19 +61,25 @@ class HomeViewModel : ViewModel() {
                     // Opcional: se falhar, a Home abre normalmente e o Perdidinho só não compara
                     // gasto com estimativa.
                     val estimates = async { optional { Graph.setup.estimates() } }
-                    // Extras para o Perdidinho (todos opcionais): mês anterior, despesas do mês e
-                    // simulações salvas. Se algum falhar, ele só não usa aquela informação.
-                    val previous = YearMonth.now().minusMonths(1)
-                    val previousTotals = async { optional { Graph.home.monthTotals(previous) } }
+                    // Extras para o Perdidinho (todos opcionais): os 3 meses fechados anteriores,
+                    // despesas do mês e simulações salvas. Se algum falhar, ele só não usa aquela
+                    // informação. Os meses saem em paralelo (um async por mês).
+                    val months = historyMonths(YearMonth.now())
+                    val totals = months.map { month ->
+                        async { optional { Graph.home.monthTotals(month) }?.let { (income, spent) -> MonthSummary(month, income, spent) } }
+                    }
                     val expenses = async { optional { Graph.expenses.list(YearMonth.now()).expenses } }
                     val simulations = async { optional { Graph.simulation.listSaved() } }
+                    // Mesma ordem de `months`: o primeiro é o mês anterior (reaproveitado abaixo).
+                    val loaded = totals.map { it.await() }
                     HomeUi(
                         summary = summary.await(),
                         goals = goals.await(),
                         estimates = estimates.await(),
-                        previousMonth = previousTotals.await()?.let { (income, spent) -> MonthSummary(previous, income, spent) },
+                        previousMonth = loaded.firstOrNull(),
                         expenses = expenses.await().orEmpty(),
                         simulations = simulations.await().orEmpty(),
+                        history = loaded.filterNotNull(),
                     )
                 }
             }

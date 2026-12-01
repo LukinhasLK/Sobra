@@ -73,6 +73,10 @@ fun ProfileScreen(
     onPerdidinhoChange: (Boolean) -> Unit = {},
     // Abre a configuração inicial já preenchida para corrigir a renda ou as estimativas.
     onBudgetClick: () -> Unit = {},
+    // Conquistas do Perdidinho: quantas foram ganhas e o total (para a legenda "X de 8").
+    achievementsUnlocked: Int = 0,
+    achievementsTotal: Int = 0,
+    onAchievementsClick: () -> Unit = {},
 ) {
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -129,8 +133,15 @@ fun ProfileScreen(
                         subtitle = stringResource(R.string.profile_perdidinho_hint),
                         onClick = { onPerdidinhoChange(!perdidinhoEnabled) },
                         height = SwitchRowHeight,
-                        showDivider = false,
                         trailing = { SobraSwitch(perdidinhoEnabled, onPerdidinhoChange) },
+                    )
+                    // Abre a tela de Conquistas (o que o Perdidinho já comemorou com a pessoa).
+                    SettingsRow(
+                        text = stringResource(R.string.profile_achievements),
+                        subtitle = stringResource(R.string.achievements_count_short, achievementsUnlocked, achievementsTotal),
+                        onClick = onAchievementsClick,
+                        height = SwitchRowHeight,
+                        showDivider = false,
                     )
                 }
                 SettingsCard {
@@ -215,6 +226,7 @@ private fun ProfileScreenPreview() {
             notificationsEnabled = true, onNotificationsChange = {},
             onPersonalDataClick = {}, onSecurityClick = {}, onAboutClick = {}, onTermsClick = {},
             onLogout = {}, onTabSelected = {},
+            achievementsUnlocked = 3, achievementsTotal = 8,
         )
     }
 }

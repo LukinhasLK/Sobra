@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.unasp.sobra.data.Graph
+import com.unasp.sobra.perdidinho.Achievement
 import com.unasp.sobra.perdidinho.FinanceSnapshot
 import com.unasp.sobra.perdidinho.GoalStatus
 import com.unasp.sobra.perdidinho.Mood
@@ -13,6 +14,7 @@ import com.unasp.sobra.perdidinho.PerdidinhoScreen
 import com.unasp.sobra.perdidinho.Stage
 import com.unasp.sobra.perdidinho.Tip
 import com.unasp.sobra.perdidinho.TipLevel
+import com.unasp.sobra.perdidinho.newAchievements
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -23,6 +25,7 @@ import java.time.LocalDate
  * Regras para não incomodar:
  * - só uma coisa por vez (balão OU apresentação grande);
  * - a mesma fala aparece no máximo uma vez por dia; apresentações grandes, uma vez por mês;
+ * - cada conquista ganha festa uma vez só (quem acabou de chegar não recebe todas de uma vez);
  * - desligado no Perfil, ele não aparece.
  */
 class PerdidinhoViewModel : ViewModel() {
@@ -47,11 +50,20 @@ class PerdidinhoViewModel : ViewModel() {
     var mood by mutableStateOf(Mood.Normal)
         private set
 
+    /** Conquistas valendo pela última foto do mês (para a tela de Conquistas e o Perfil). */
+    var achievements by mutableStateOf<Set<Achievement>>(emptySet())
+        private set
+
     private var snapshot: FinanceSnapshot? = null
 
-    /** Chamado quando a Home carrega os dados do mês. */
+    /**
+     * Chamado quando a Home carrega os dados do mês. Uma coisa por vez, nesta ordem:
+     * boas-vindas → conquistas novas → resumo do mês → apresentação do mês → balão de dica.
+     */
     fun onMonthLoaded(month: FinanceSnapshot, firstName: String) {
         snapshot = month
+        val unlocked = PerdidinhoBrain.unlockedAchievements(month)
+        achievements = unlocked
         val tips = PerdidinhoBrain.monthTips(month)
         mood = when (tips.firstOrNull()?.level) {
             TipLevel.Alert -> Mood.Worried
@@ -62,8 +74,25 @@ class PerdidinhoViewModel : ViewModel() {
 
         if (!store.welcomeSeen) {
             store.welcomeSeen = true
+            // Quem acabou de chegar (ou trocou de conta) não ganha uma chuva de conquistas: as que
+            // já valem hoje ficam marcadas como comemoradas, em silêncio.
+            store.celebratedAchievements = store.celebratedAchievements + unlocked
             stage = PerdidinhoBrain.welcomeStage(firstName)
             return
+        }
+        val fresh = newAchievements(unlocked, store.celebratedAchievements)
+        PerdidinhoBrain.achievementStage(fresh)?.let { candidate ->
+            store.celebratedAchievements = store.celebratedAchievements + fresh
+            stage = candidate
+            return
+        }
+        PerdidinhoBrain.monthSummaryStage(month)?.let { candidate ->
+            // O id já traz o mês (ex.: "resumo-mes:2026-11"): aparece uma vez só.
+            if (!store.stageShown(candidate.id)) {
+                store.markStageShown(candidate.id)
+                stage = candidate
+                return
+            }
         }
         PerdidinhoBrain.monthStage(month)?.let { candidate ->
             // Uma vez por mês para cada tipo de apresentação.
@@ -95,12 +124,32 @@ class PerdidinhoViewModel : ViewModel() {
         if (bigStage != null) stage = bigStage else bubble = tip
     }
 
-    /** Tocou no mascote: dicas da situação do mês (na Home) + dicas de como usar a tela. */
+    /**
+     * Tocou no mascote: dicas do mês que combinam com a tela (na Home, todas) + dicas de como
+     * usar a tela.
+     */
     fun openTips(screen: PerdidinhoScreen) {
-        val month = if (screen == PerdidinhoScreen.Home) snapshot?.let(PerdidinhoBrain::monthTips).orEmpty() else emptyList()
+        val month = snapshot?.let { PerdidinhoBrain.screenMonthTips(it, screen) }.orEmpty()
         bubble = null
         sheetTips = month + PerdidinhoBrain.screenTips(screen)
     }
+
+    /**
+     * A pessoa abriu Gastos, Objetivos ou Simular: se houver uma dica do mês que combina com a
+     * tela e ainda não apareceu hoje NESTA tela, mostra no balão. (A Home fala pelo onMonthLoaded.)
+     */
+    fun onScreenShown(screen: PerdidinhoScreen) {
+        if (screen !in SCREENS_WITH_BUBBLE) return
+        val month = snapshot ?: return
+        if (!enabled || stage != null || bubble != null || sheetTips != null) return
+        // Chave por tela: a mesma dica pode aparecer na Home e, uma vez, em Gastos no mesmo dia.
+        val tip = PerdidinhoBrain.screenMonthTips(month, screen)
+            .firstOrNull { !store.shownToday(screenKey(screen, it), month.today) } ?: return
+        store.markShown(screenKey(screen, tip), month.today)
+        bubble = tip
+    }
+
+    private fun screenKey(screen: PerdidinhoScreen, tip: Tip) = "tela-${screen.name.lowercase()}:${tip.id}"
 
     fun closeTips() {
         sheetTips = null
@@ -132,5 +181,11 @@ class PerdidinhoViewModel : ViewModel() {
         stage = null
         sheetTips = null
         mood = Mood.Normal
+        achievements = emptySet()
+    }
+
+    private companion object {
+        /** Telas (além da Home) em que o Perdidinho puxa assunto sozinho ao abrir. */
+        val SCREENS_WITH_BUBBLE = setOf(PerdidinhoScreen.Expenses, PerdidinhoScreen.Goals, PerdidinhoScreen.Simulate)
     }
 }
