@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -94,6 +95,9 @@ private val SwayRotationValues = floatArrayOf(0f, -1.5f, 1.5f, 0f) // em graus
  * @param contentDescription texto lido pelo TalkBack. Passe `null` quando o desenho for só
  *   decoração ou quando quem está em volta (ex.: um botão) já descreve o Perdidinho; assim o
  *   leitor de tela não fala a mesma coisa duas vezes.
+ * @param motion gestos extras (pulinho, inclinar, acenar, olhar...). Crie com
+ *   [rememberPerdidinhoMotion] e chame os gestos numa coroutine. `null` = só o balanço e o
+ *   piscar automáticos de sempre.
  */
 @Composable
 fun PerdidinhoFigure(
@@ -101,9 +105,11 @@ fun PerdidinhoFigure(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
     contentDescription: String? = stringResource(R.string.perdidinho_figure_description),
+    motion: PerdidinhoMotion? = null,
 ) {
     val reduceMotion = rememberReduceMotion()
-    val motion = rememberFigureMotion(animate = !reduceMotion)
+    // "loop" = as animações que se repetem sempre (balanço e piscar); "motion" = gestos avulsos.
+    val loop = rememberFigureMotion(animate = !reduceMotion)
     val description = contentDescription
     val semanticsModifier =
         if (description != null) Modifier.semantics { this.contentDescription = description } else Modifier
@@ -114,17 +120,31 @@ fun PerdidinhoFigure(
             .then(semanticsModifier)
             // graphicsLayer com lambda: o valor da animação é lido só na hora de desenhar,
             // então o balanço NÃO recompõe a tela a cada quadro (fica leve).
+            // Os gestos (motion) entram no MESMO graphicsLayer, somados ao balanço: uma camada
+            // só, e os valores também são lidos aqui dentro (nada de recompor por quadro).
             .graphicsLayer {
-                val phase = motion.swayPhase.value
+                val phase = loop.swayPhase.value
                 val unit = this.size.height / VIEWBOX
-                translationY = keyframe(phase, SwayTimes, SwayYValues) * unit
-                rotationZ = keyframe(phase, SwayTimes, SwayRotationValues)
-                // Gira apoiado na base, como um bonequinho de pé.
+                val gesture = motion
+                val gestureX = gesture?.offsetX?.value ?: 0f
+                val gestureY = gesture?.offsetY?.value ?: 0f
+                val gestureRotation = gesture?.rotation?.value ?: 0f
+                val press = gesture?.press?.value ?: 1f
+                translationX = gestureX * unit
+                translationY = (keyframe(phase, SwayTimes, SwayYValues) + gestureY) * unit
+                rotationZ = keyframe(phase, SwayTimes, SwayRotationValues) + gestureRotation
+                // Amasso do pouso (X e Y diferentes) vezes o aperto do toque (igual nos dois).
+                scaleX = (gesture?.squashX?.value ?: 1f) * press
+                scaleY = (gesture?.squashY?.value ?: 1f) * press
+                // Gira e amassa apoiado na base, como um bonequinho de pé.
                 transformOrigin = TransformOrigin(0.5f, 1f)
             },
     ) {
-        val blink = keyframe(motion.blinkPhase.value, BlinkTimes, BlinkValues)
-        drawCube(mood, blink)
+        // Piscar automático (loop) vezes a piscada avulsa do gesto: qualquer um dos dois fecha o olho.
+        val blink = keyframe(loop.blinkPhase.value, BlinkTimes, BlinkValues) * (motion?.eyeOpen?.value ?: 1f)
+        val lookX = (motion?.lookX?.value ?: 0f) * LOOK_RANGE_X
+        val lookY = (motion?.lookY?.value ?: 0f) * LOOK_RANGE_Y
+        drawCube(mood, blink, lookX, lookY)
     }
 }
 
@@ -185,8 +205,11 @@ private fun Path.quadTo(fromX: Float, fromY: Float, ctrlX: Float, ctrlY: Float, 
     )
 }
 
-/** Desenha o cubo inteiro. `blink` = altura dos olhos (1 aberto, perto de 0 fechado). */
-private fun DrawScope.drawCube(mood: Mood, blink: Float) {
+/**
+ * Desenha o cubo inteiro. `blink` = altura dos olhos (1 aberto, perto de 0 fechado).
+ * `lookX`/`lookY` = quanto os olhos andam (em unidades do desenho) para "olhar" para um lado.
+ */
+private fun DrawScope.drawCube(mood: Mood, blink: Float, lookX: Float = 0f, lookY: Float = 0f) {
     // `u` converte 1 unidade do SVG em pixels.
     val u = size.minDimension / VIEWBOX
     val faceSize = Size(FACE_SIDE * u, FACE_SIDE * u)
@@ -235,12 +258,15 @@ private fun DrawScope.drawCube(mood: Mood, blink: Float) {
     }
     drawPath(glint, GlintColor, style = Stroke(width = 2.4f * u, cap = StrokeCap.Round))
 
-    // 6) Olhos, conforme o humor.
-    when (mood) {
-        Mood.Normal -> drawPillEyes(u, blink, width = 6f, height = 12f, tiltDegrees = 0f, dropY = 0f)
-        // Preocupado: olhos um pouco menores, mais baixos e inclinados com o topo para dentro.
-        Mood.Worried -> drawPillEyes(u, blink, width = 5f, height = 10f, tiltDegrees = 10f, dropY = 1.5f)
-        Mood.Happy -> drawHappyEyes(u)
+    // 6) Olhos, conforme o humor. translate: arrasta o "papel" antes de desenhar, então os
+    //    olhos saem deslocados para onde ele está olhando (o resto do cubo fica no lugar).
+    translate(left = lookX * u, top = lookY * u) {
+        when (mood) {
+            Mood.Normal -> drawPillEyes(u, blink, width = 6f, height = 12f, tiltDegrees = 0f, dropY = 0f)
+            // Preocupado: olhos um pouco menores, mais baixos e inclinados com o topo para dentro.
+            Mood.Worried -> drawPillEyes(u, blink, width = 5f, height = 10f, tiltDegrees = 10f, dropY = 1.5f)
+            Mood.Happy -> drawHappyEyes(u)
+        }
     }
 }
 
@@ -297,6 +323,26 @@ private fun PerdidinhoFigurePreview() {
             PerdidinhoFigure(Mood.Happy)
             PerdidinhoFigure(Mood.Worried)
             PerdidinhoFigure(Mood.Normal, size = 96.dp)
+        }
+    }
+}
+
+/** Olhando para cima e para a direita (como quando há um balão aberto à direita). */
+@Preview(showBackground = true)
+@Composable
+private fun PerdidinhoFigureLookingPreview() {
+    SobraTheme {
+        Row(
+            modifier = Modifier
+                .background(SobraColors.Background)
+                .padding(Dimens.Space16),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space16),
+        ) {
+            // Motion "parado" (sem animar) com o olhar já virado: dá para ver no @Preview estático.
+            val lookRight = remember { PerdidinhoMotion(animate = false, initialLookX = 0.6f, initialLookY = -0.8f) }
+            val lookLeft = remember { PerdidinhoMotion(animate = false, initialLookX = -0.6f, initialLookY = -0.8f) }
+            PerdidinhoFigure(Mood.Normal, motion = lookRight)
+            PerdidinhoFigure(Mood.Worried, motion = lookLeft)
         }
     }
 }

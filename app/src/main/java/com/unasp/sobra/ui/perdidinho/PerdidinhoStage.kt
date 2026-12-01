@@ -36,7 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -113,9 +115,22 @@ private const val ENTER_GREAT_MS = 500
 private const val ENTER_CALM_MS = 450
 private const val LINE_MS = 150
 private const val ENTER_GREAT_START_SCALE = 0.6f
+private const val CARD_DELAY_MS = 150 // o cartão vem logo depois do mascote (ele "puxa" a cena)
+
+// ---- Subida do mascote (startStage do original) ----
+private const val FIGURE_RISE_MS = 500
+private const val FIGURE_FADE_MS = 180
+private const val FIGURE_START_SCALE = 0.6f
+private val FigureRiseGreat = 60.dp  // de quanto mais abaixo ele sobe (tom Great)
+private val FigureRiseCalm = 40.dp   // subida menor (tom Calm)
+private const val FIGURE_START_TILT = -8f // graus; só no tom Great
+/** Olhar para o cartão, que fica embaixo dele. */
+private const val LOOK_AT_CARD_Y = 0.6f
 
 /** "back.out": passa um pouco do ponto e volta (comemoração). */
 private val BackOutEasing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+/** "back.out(1.2)": passa só um tiquinho do ponto (subida do mascote no tom Great). */
+private val RiseOvershootEasing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
 /** "power3.out": desacelera até parar, sem passar do ponto (tom calmo e frases novas). */
 private val CalmOutEasing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
 
@@ -125,7 +140,10 @@ private val CalmOutEasing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
  * - Fundo escurecido com o scrim do app; o Perdidinho grande fica acima de um card branco.
  * - O card mostra uma [StageLine] por vez. O botão principal (stage.confirmLabel) passa para a
  *   próxima; na última, fecha. "Fechar" encerra a qualquer momento, assim como o voltar do sistema.
- * - [StageTone.Great]: entra "pulando" e solta confete. [StageTone.Calm]: entra suave, sem confete.
+ * - [StageTone.Great]: o mascote sobe e cresce passando um tiquinho do ponto, pisca e acena;
+ *   o cartão vem logo atrás e solta confete. A cada página nova, um pulinho de comemoração.
+ * - [StageTone.Calm] (variante calma): sobe sem passar do ponto, sem aceno e sem confete; só
+ *   pisca e balança a cabeça. A cada página nova, só pisca.
  * - Tudo rola se não couber (fonte grande ou celular deitado).
  * - Com reduzir movimento, aparece direto e sem confete.
  */
@@ -147,8 +165,11 @@ fun PerdidinhoStage(stage: Stage, onDismiss: () -> Unit) {
 @Composable
 private fun StageContent(stage: Stage, onDismiss: () -> Unit) {
     val reduceMotion = rememberReduceMotion()
+    // No @Preview estático só aparece o primeiro quadro: lá mostramos direto o estado final.
+    val settled = reduceMotion || LocalInspectionMode.current
     val great = stage.tone == StageTone.Great
     val scope = rememberCoroutineScope()
+    val motion = rememberPerdidinhoMotion()
 
     // rememberSaveable: a página atual sobrevive a girar a tela.
     var index by rememberSaveable(stage.id) { mutableIntStateOf(0) }
@@ -156,20 +177,35 @@ private fun StageContent(stage: Stage, onDismiss: () -> Unit) {
     val line = stage.lines[index.coerceIn(0, lastIndex)]
 
     // ---- Animações (todas começam em 1 = estado final quando há reduzir movimento) ----
-    val backdrop = remember(stage.id) { Animatable(if (reduceMotion) 1f else 0f) }
-    val enter = remember(stage.id) { Animatable(if (reduceMotion) 1f else 0f) }
+    val backdrop = remember(stage.id) { Animatable(if (settled) 1f else 0f) }
+    val enter = remember(stage.id) { Animatable(if (settled) 1f else 0f) }      // cartão
+    val figureIn = remember(stage.id) { Animatable(if (settled) 1f else 0f) }   // subida do mascote
+    val figureFade = remember(stage.id) { Animatable(if (settled) 1f else 0f) } // opacidade do mascote
     val lineIn = remember(stage.id) { Animatable(1f) }
     LaunchedEffect(stage.id) {
-        if (reduceMotion) return@LaunchedEffect
-        // launch: as duas animações correm ao mesmo tempo.
+        // Ele olha para o cartão embaixo (com reduzir movimento, os olhos vão direto para lá).
+        launch { motion.lookAt(0f, LOOK_AT_CARD_Y) }
+        if (settled) return@LaunchedEffect
+        // launch: as animações correm ao mesmo tempo.
         launch { backdrop.animateTo(1f, tween(BACKDROP_FADE_MS, easing = CalmOutEasing)) }
         launch {
             val spec = if (great) {
-                tween<Float>(ENTER_GREAT_MS, easing = BackOutEasing)
+                tween<Float>(ENTER_GREAT_MS, delayMillis = CARD_DELAY_MS, easing = BackOutEasing)
             } else {
-                tween<Float>(ENTER_CALM_MS, easing = CalmOutEasing)
+                tween<Float>(ENTER_CALM_MS, delayMillis = CARD_DELAY_MS, easing = CalmOutEasing)
             }
             enter.animateTo(1f, spec)
+        }
+        // startStage: a opacidade entra rápida e separada (sem "fantasma"); a subida leva 0,5 s.
+        launch { figureFade.animateTo(1f, tween(FIGURE_FADE_MS, easing = Power2OutEasing)) }
+        val rise = if (great) RiseOvershootEasing else Power3OutEasing
+        figureIn.animateTo(1f, tween(FIGURE_RISE_MS, easing = rise))
+        // Chegou: no tom Great pisca e acena; no Calm só pisca e balança a cabeça.
+        if (great) {
+            launch { motion.blink() }
+            motion.wave()
+        } else {
+            motion.nod()
         }
     }
 
@@ -179,6 +215,8 @@ private fun StageContent(stage: Stage, onDismiss: () -> Unit) {
         } else if (reduceMotion) {
             index += 1
         } else {
+            // Reação do mascote à página nova: pulinho (Great) ou só uma piscada (Calm).
+            scope.launch { if (great) motion.celebrate() else motion.blink() }
             scope.launch {
                 // Zera a opacidade ANTES de trocar o texto, para a frase nova não "piscar".
                 lineIn.snapTo(0f)
@@ -208,27 +246,47 @@ private fun StageContent(stage: Stage, onDismiss: () -> Unit) {
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Dimens.Space16, vertical = Dimens.Space24)
-                    .semantics { paneTitle = paneName }
-                    .graphicsLayer {
-                        val p = enter.value
-                        alpha = p.coerceIn(0f, 1f)
-                        if (great) {
-                            // Sobe e cresce até o meio, passando um tiquinho do ponto.
-                            val scale = ENTER_GREAT_START_SCALE + (1f - ENTER_GREAT_START_SCALE) * p
-                            scaleX = scale
-                            scaleY = scale
-                            translationY = (1f - p) * StageEnterOffset.toPx()
-                        } else {
-                            translationY = (1f - p) * StageCalmOffset.toPx()
-                        }
-                    },
+                    .semantics { paneTitle = paneName },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Decorativo: o texto do card já diz tudo para o leitor de tela.
-                PerdidinhoFigure(stage.mood, size = StageFigureSize, contentDescription = null)
+                PerdidinhoFigure(
+                    mood = stage.mood,
+                    size = StageFigureSize,
+                    contentDescription = null,
+                    motion = motion,
+                    // startStage: sobe e cresce até o lugar dele. Lambda = lido só ao desenhar.
+                    modifier = Modifier.graphicsLayer {
+                        val p = figureIn.value
+                        alpha = figureFade.value
+                        val scale = FIGURE_START_SCALE + (1f - FIGURE_START_SCALE) * p
+                        scaleX = scale
+                        scaleY = scale
+                        val rise = if (great) FigureRiseGreat else FigureRiseCalm
+                        translationY = (1f - p) * rise.toPx()
+                        // Só no Great ele chega meio "torto" e se endireita.
+                        if (great) rotationZ = (1f - p) * FIGURE_START_TILT
+                    },
+                )
                 Spacer(Modifier.height(Dimens.Space12))
                 Column(
                     modifier = Modifier
+                        // O cartão entra logo depois do mascote.
+                        .graphicsLayer {
+                            val p = enter.value
+                            alpha = p.coerceIn(0f, 1f)
+                            if (great) {
+                                // Sobe e cresce, passando um tiquinho do ponto.
+                                val scale = ENTER_GREAT_START_SCALE + (1f - ENTER_GREAT_START_SCALE) * p
+                                scaleX = scale
+                                scaleY = scale
+                                translationY = (1f - p) * StageEnterOffset.toPx()
+                            } else {
+                                translationY = (1f - p) * StageCalmOffset.toPx()
+                            }
+                            // Cresce a partir de cima (do lado do mascote).
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                        }
                         .widthIn(max = StageCardMaxWidth)
                         .fillMaxWidth()
                         .figmaShadow(SobraColors.ModalShadow, StageShadowBlur, StageShadowOffsetY, Dimens.Radius24)

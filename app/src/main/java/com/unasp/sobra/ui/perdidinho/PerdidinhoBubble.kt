@@ -66,8 +66,9 @@ private val BubbleShadowOffsetY = 6.dp
 internal val PerdidinhoSoftShadow = SobraColors.TextPrimary.copy(alpha = 0.12f)
 
 // ---- Animação de entrada ("estoura" de leve, como .cubinho-bubble do original) ----
-private const val POP_DURATION_MS = 200
-private const val POP_START_SCALE = 0.94f
+private const val POP_DURATION_MS = 240
+// Começa com 80% do tamanho: como cresce a partir do canto do mascote, parece "sair" dele.
+private const val POP_START_SCALE = 0.8f
 // cubic-bezier(0.34, 1.3, 0.64, 1): passa um tiquinho do tamanho final e volta.
 private val PopEasing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
 
@@ -97,7 +98,11 @@ internal fun TipLevel.labelRes(): Int = when (this) {
  * O conteúdo é uma "live region" educada: quando o balão aparece ou muda, o TalkBack lê o
  * texto assim que terminar o que estiver falando, sem interromper.
  *
- * Entra com fade + leve aumento (0,2 s). Com reduzir movimento, aparece direto.
+ * Entra com fade + aumento (0,24 s, passando um tiquinho do tamanho). Com reduzir movimento,
+ * aparece direto.
+ *
+ * @param popOrigin ponto de onde o balão "cresce" (0..1 em cada eixo). Use o canto onde fica o
+ *   Perdidinho: (1, 1) = embaixo à direita (padrão); (0, 1) = embaixo à esquerda.
  */
 @Composable
 fun PerdidinhoBubble(
@@ -105,6 +110,7 @@ fun PerdidinhoBubble(
     onAction: (PerdidinhoAction) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    popOrigin: TransformOrigin = TransformOrigin(1f, 1f),
 ) {
     val reduceMotion = rememberReduceMotion()
     // Animatable: um número animável. remember(tip.id): cada dica nova começa a animação do zero.
@@ -124,8 +130,8 @@ fun PerdidinhoBubble(
             val scale = POP_START_SCALE + (1f - POP_START_SCALE) * p
             scaleX = scale
             scaleY = scale
-            // Cresce a partir do canto de baixo à direita, onde fica o Perdidinho.
-            transformOrigin = TransformOrigin(1f, 1f)
+            // Cresce a partir do canto onde fica o Perdidinho.
+            transformOrigin = popOrigin
         },
     )
 }
