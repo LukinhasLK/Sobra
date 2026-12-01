@@ -30,6 +30,15 @@ class ApiExceptionTest {
     }
 
     @Test
+    fun notFoundIsRecognizedByCodeOrStatus() {
+        // Despesa apagada em outro aparelho: a tela de edição avisa e volta, em vez de mostrar erro.
+        assertTrue(error("NAO_ENCONTRADO", 404).isNotFound)
+        assertTrue(ApiException(404, "", "sem corpo").isNotFound)
+        assertFalse(error("VALIDACAO", 422).isNotFound)
+        assertFalse(ApiException(0, ApiException.CODE_NETWORK, "sem rede").isNotFound)
+    }
+
+    @Test
     fun displayMessagePrefersTheFirstFieldMessage() {
         val withFields = error("VALIDACAO", 422, linkedMapOf("senha" to "Senha muito curta.", "email" to "E-mail inválido."))
         assertEquals("Senha muito curta.", withFields.displayMessage)

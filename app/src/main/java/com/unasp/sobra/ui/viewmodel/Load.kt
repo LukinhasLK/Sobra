@@ -32,3 +32,24 @@ internal suspend fun runSubmit(block: suspend () -> Unit): String? = try {
 } catch (e: JSONException) {
     "Resposta inesperada do servidor."
 }
+
+/**
+ * Resultado de uma alteração em um registro que já existe (editar ou apagar). Diferente de
+ * [runSubmit], separa o "não existe mais" (404) dos outros erros: nesse caso não adianta mostrar
+ * a mensagem no formulário e deixar a pessoa tentar de novo; a tela avisa e volta.
+ */
+internal sealed interface ChangeResult {
+    data object Done : ChangeResult
+    data object NotFound : ChangeResult
+    data class Failed(val message: String) : ChangeResult
+}
+
+/** Roda a alteração e traduz o resultado (ou a exceção) em um [ChangeResult]. */
+internal suspend fun runChange(block: suspend () -> Unit): ChangeResult = try {
+    block()
+    ChangeResult.Done
+} catch (e: ApiException) {
+    if (e.isNotFound) ChangeResult.NotFound else ChangeResult.Failed(e.displayMessage)
+} catch (e: JSONException) {
+    ChangeResult.Failed("Resposta inesperada do servidor.")
+}

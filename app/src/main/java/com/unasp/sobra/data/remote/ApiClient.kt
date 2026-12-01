@@ -28,9 +28,17 @@ class ApiClient(
 
     suspend fun put(path: String, body: JSONObject): JSONObject = call("PUT", path, body, tokenProvider())
 
+    /**
+     * DELETE não manda corpo e a API responde 204 (sem conteúdo). Por isso a função não devolve
+     * nada: se não lançou [ApiException], o registro foi apagado.
+     */
+    suspend fun delete(path: String) {
+        call("DELETE", path, null, tokenProvider())
+    }
+
     private suspend fun call(method: String, path: String, body: JSONObject?, tokenOverride: String?): JSONObject =
         withContext(Dispatchers.IO) {
-            // GET usa o token da sessão atual; POST/PUT já chegam com o token resolvido.
+            // GET usa o token da sessão atual; POST/PUT/DELETE já chegam com o token resolvido.
             val token = tokenOverride ?: tokenProvider()
             val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
             try {
@@ -50,7 +58,7 @@ class ApiClient(
                 val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
 
                 if (status in 200..299) {
-                    // 204 (logout) vem sem corpo.
+                    // 204 (logout, apagar despesa) vem sem corpo.
                     return@withContext if (text.isBlank()) JSONObject() else JSONObject(text)
                 }
                 val error = parseError(status, text)

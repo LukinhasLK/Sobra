@@ -1,5 +1,6 @@
 package com.unasp.sobra.ui.screens.expenses
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -47,6 +50,7 @@ import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.FormScreen
 import com.unasp.sobra.ui.components.PrimaryButton
 import com.unasp.sobra.ui.components.SecondaryButton
+import com.unasp.sobra.ui.components.SobraIcon
 import com.unasp.sobra.ui.components.SobraScreen
 import com.unasp.sobra.ui.components.TextLink
 import com.unasp.sobra.ui.components.TitleHeader
@@ -117,6 +121,8 @@ fun ExpensesScreen(
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    // Tocar numa despesa abre a edição (valor padrão vazio: as prévias não navegam).
+    onExpenseClick: (Expense) -> Unit = {},
 ) {
     val total = expenses.map { it.amount }.total()
     SobraScreen(
@@ -161,7 +167,7 @@ fun ExpensesScreen(
 
             expenses.isEmpty() -> EmptyMonth(month, onAddExpense, Modifier.weight(1f))
 
-            else -> ExpenseList(expenses, Modifier.weight(1f))
+            else -> ExpenseList(expenses, onExpenseClick, Modifier.weight(1f))
         }
     }
 }
@@ -212,7 +218,7 @@ private fun MonthStrip(selected: YearMonth, onSelect: (YearMonth) -> Unit) {
 
 /** Lista agrupada por dia: cabeçalho "Hoje", "Ontem" ou "18 de setembro" com o total do dia. */
 @Composable
-private fun ExpenseList(expenses: List<Expense>, modifier: Modifier = Modifier) {
+private fun ExpenseList(expenses: List<Expense>, onExpenseClick: (Expense) -> Unit, modifier: Modifier = Modifier) {
     val groups = remember(expenses) { groupByDay(expenses) }
     val today = remember { LocalDate.now() }
     // LazyColumn só compõe os itens visíveis (equivale ao RecyclerView).
@@ -237,7 +243,11 @@ private fun ExpenseList(expenses: List<Expense>, modifier: Modifier = Modifier) 
             }
             // `key` identifica cada item de forma estável (melhora rolagem e animações).
             items(items, key = { it.id }) { expense ->
-                ExpenseRow(expense, modifier = Modifier.padding(bottom = Dimens.Space8))
+                ExpenseRow(
+                    expense,
+                    modifier = Modifier.padding(bottom = Dimens.Space8),
+                    onClick = { onExpenseClick(expense) },
+                )
             }
         }
     }
@@ -270,7 +280,13 @@ private fun EmptyMonth(month: YearMonth, onAddExpense: () -> Unit, modifier: Mod
 // 12 Nova despesa
 // ---------------------------------------------------------------------------------------
 
-/** 12 Nova despesa — tela cheia (não é sheet nem tem scrim). */
+/**
+ * 12 Nova despesa — tela cheia (não é sheet nem tem scrim).
+ *
+ * A mesma tela serve para **editar** (`editing = true`): muda o título, o texto do botão e aparece
+ * "Apagar despesa" no fim do formulário. Reaproveitar evita duas telas quase iguais que, com o
+ * tempo, ficariam diferentes sem querer.
+ */
 @Composable
 fun NewExpenseScreen(
     amount: BigDecimal,
@@ -288,14 +304,24 @@ fun NewExpenseScreen(
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
     saving: Boolean = false,
+    editing: Boolean = false,
+    // Só na edição: abre a confirmação (quem decide apagar de fato é o diálogo).
+    onDelete: () -> Unit = {},
+    deleting: Boolean = false,
 ) {
+    // Textos que mudam entre criar e editar ficam aqui, num lugar só.
+    val saveText = when {
+        saving -> R.string.action_saving
+        editing -> R.string.edit_expense_save
+        else -> R.string.action_save
+    }
     FormScreen(
         modifier = modifier,
         footer = {
             FooterActions(gap = Dimens.Space12) {
                 // Enquanto salva, o texto muda: mostra que o toque foi recebido (o ViewModel
                 // também ignora toques repetidos).
-                PrimaryButton(stringResource(if (saving) R.string.action_saving else R.string.action_save), onSave)
+                PrimaryButton(stringResource(saveText), onSave)
                 SecondaryButton(stringResource(R.string.action_cancel), onCancel)
             }
         },
@@ -308,7 +334,13 @@ fun NewExpenseScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.new_expense_title), style = NewExpenseTitle, color = SobraColors.TextPrimary)
+            Text(
+                stringResource(if (editing) R.string.edit_expense_title else R.string.new_expense_title),
+                style = NewExpenseTitle,
+                color = SobraColors.TextPrimary,
+                // heading(): o leitor de tela anuncia "título" e permite pular direto para ele.
+                modifier = Modifier.semantics { heading() },
+            )
             // Caixa de 48 em volta do botão de 26: área de toque confortável sem mudar o desenho.
             Box(modifier = Modifier.size(Dimens.MinTouchTarget), contentAlignment = Alignment.Center) {
                 CircleIconButton(
@@ -362,7 +394,39 @@ fun NewExpenseScreen(
 
             DateChips(date, onDateSelected, onPickOtherDate)
             ErrorText(errorMessage)
+            if (editing) DeleteExpenseButton(deleting = deleting, onClick = onDelete)
         }
+    }
+}
+
+private val DeleteText = manrope(15, FontWeight.W600)
+private val DeleteButtonHeight = 52.dp
+
+/**
+ * "Apagar despesa": card branco com borda, 52 de altura (acima dos 48 de toque), no fim do
+ * formulário e longe do "Salvar", para não ser tocado por engano.
+ *
+ * Cores: o vermelho fica só no ícone (destaque). Texto pequeno em Red (#EF4444) sobre branco tem
+ * contraste 3,8 — abaixo dos 4,5 que a WCAG pede para texto —, então o texto usa TextPrimary.
+ */
+@Composable
+private fun DeleteExpenseButton(deleting: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(DeleteButtonHeight)
+            .sobraCard(Dimens.Radius16)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Dimens.Space16),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8, Alignment.CenterHorizontally),
+    ) {
+        SobraIcon(R.drawable.ic_close_14, tint = SobraColors.Red) // decorativo: o texto já diz tudo
+        Text(
+            stringResource(if (deleting) R.string.edit_expense_deleting else R.string.edit_expense_delete),
+            style = DeleteText,
+            color = SobraColors.TextPrimary,
+        )
     }
 }
 
@@ -384,6 +448,21 @@ private fun ExpensesEmptyPreview() {
         ExpensesScreen(
             month = YearMonth.now(), expenses = emptyList(),
             onMonthSelected = {}, onAddExpense = {}, onTabSelected = {},
+        )
+    }
+}
+
+@Preview(name = "Editar despesa", widthDp = 402, heightDp = 874)
+@Composable
+private fun EditExpenseScreenPreview() {
+    SobraTheme {
+        NewExpenseScreen(
+            amount = DemoData.newExpenseAmount, onAmountChange = {},
+            description = DemoData.NEW_EXPENSE_DESCRIPTION, onDescriptionChange = {},
+            category = Category.Food, onCategorySelected = {},
+            date = LocalDate.now().minusDays(1), onDateSelected = {}, onPickOtherDate = {},
+            onClose = {}, onSave = {}, onCancel = {},
+            editing = true,
         )
     }
 }

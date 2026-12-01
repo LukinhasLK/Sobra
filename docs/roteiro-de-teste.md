@@ -33,6 +33,9 @@ Marque cada item ao testar. Se algo falhar, anote a tela, o que você fez e o qu
 - [ ] Em **Gastos**, a despesa aparece na lista e o total do mês é 120,50
 - [ ] Seletor de mês: escolher um mês anterior mostra a lista vazia; voltar ao atual mostra a despesa
 - [ ] Gastar mais do que a renda mostra o disponível como `-R$ ...` (com o sinal antes do R$)
+- [ ] **Editar valor e categoria**: em **Gastos**, tocar na despesa de 120,50 abre "Editar despesa" com os campos preenchidos; mudar o valor para 99,90 e a categoria para Transporte → **Salvar alterações** volta para Gastos (sem o modal "Gasto adicionado!") com a linha, o total do dia e o total do mês atualizados
+- [ ] **Mudar a data para outro mês**: abrir a mesma despesa, tocar em "Outra data" e escolher um dia do mês anterior → salvar: ela some do mês atual; tocar no mês anterior na fileira de meses mostra a despesa lá
+- [ ] **Apagar com confirmação**: abrir a despesa → **Apagar despesa** abre "Apagar esta despesa?" com a descrição e o valor; **Manter despesa** fecha sem apagar; repetir e tocar em **Apagar despesa** volta para Gastos sem ela, com o total recalculado
 
 ## 3. Objetivos
 

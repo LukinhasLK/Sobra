@@ -312,4 +312,18 @@
     <string name="perdidinho_level_good">Boa notícia</string>
     <string name="profile_perdidinho_hint">Seu guia com avisos sobre o mês e as metas</string>
     <string name="profile_budget">Renda e categorias</string>
+    <!-- Editar e apagar despesa (tela 12 em modo edição) -->
+    <string name="edit_expense_title">Editar despesa</string>
+    <string name="edit_expense_save">Salvar alterações</string>
+    <string name="edit_expense_delete">Apagar despesa</string>
+    <string name="edit_expense_deleting">Apagando…</string>
+    <string name="edit_expense_delete_title">Apagar esta despesa?</string>
+    <string name="edit_expense_delete_body">“%1$s”, de %2$s, sai dos seus gastos e do total do mês. Não dá para desfazer.</string>
+    <string name="edit_expense_delete_keep">Manter despesa</string>
+    <string name="edit_expense_missing_title">Despesa não encontrada</string>
+    <string name="edit_expense_missing_body">Esta despesa não existe mais. Ela pode ter sido apagada em outro aparelho.</string>
+    <string name="edit_expense_back_to_list">Voltar para Gastos</string>
+    <!-- Leitor de tela: linha de despesa lida como uma frase só; a ação completa "toque duas vezes para…" -->
+    <string name="expense_row_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="expense_row_edit_action">editar despesa</string>
 </resources>

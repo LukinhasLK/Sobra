@@ -84,6 +84,12 @@ import com.unasp.sobra.ui.viewmodel.SavedSimulationsViewModel
 import com.unasp.sobra.ui.viewmodel.SimulationViewModel
 import com.unasp.sobra.ui.viewmodel.Load
 import com.unasp.sobra.ui.viewmodel.NewExpenseViewModel
+import com.unasp.sobra.ui.viewmodel.ExpenseArgs
+import com.unasp.sobra.ui.model.Expense
+import com.unasp.sobra.ui.format.toBrl
+import com.unasp.sobra.data.categoryToCode
+import com.unasp.sobra.data.toMoney
+import android.net.Uri
 import com.unasp.sobra.ui.viewmodel.ProfileViewModel
 import com.unasp.sobra.ui.viewmodel.SetupViewModel
 import com.unasp.sobra.ui.viewmodel.HomeViewModel
@@ -109,6 +115,14 @@ object Routes {
     const val GOALS = "goals"                           // 13
     const val NEW_GOAL = "goals/new"                    // 14
     const val GOAL_DETAIL = "goals/{$ARG_GOAL_ID}"      // 15
+
+    // 12 em modo edição. O id vai no caminho; os dados atuais da despesa vão como parâmetros
+    // (`?nome=valor`), porque a API não tem "buscar uma despesa" e a lista de Gastos já os tem.
+    const val EDIT_EXPENSE = "expenses/{${ExpenseArgs.ID}}/edit" +
+        "?${ExpenseArgs.DESCRIPTION}={${ExpenseArgs.DESCRIPTION}}" +
+        "&${ExpenseArgs.CATEGORY}={${ExpenseArgs.CATEGORY}}" +
+        "&${ExpenseArgs.DATE}={${ExpenseArgs.DATE}}" +
+        "&${ExpenseArgs.AMOUNT}={${ExpenseArgs.AMOUNT}}"
     const val SIMULATE = "simulate"                     // 16
     const val SIMULATION_RESULT = "simulate/result"     // 17
     const val SAVED_SIMULATIONS = "simulate/saved"      // 18
@@ -120,6 +134,17 @@ object Routes {
     const val SESSION_EXPIRED = "session_expired"       // 24
 
     fun goalDetail(goalId: Long) = "goals/$goalId"
+
+    /**
+     * Rota de edição já preenchida. `Uri.encode` troca espaços, acentos, "&", "?" e "/" da
+     * descrição por códigos `%XX`; sem isso, "Pão & leite" quebraria a rota no "&". A Navigation
+     * desfaz a codificação antes de entregar o texto ao ViewModel.
+     */
+    fun editExpense(expense: Expense) = "expenses/${expense.id}/edit" +
+        "?${ExpenseArgs.DESCRIPTION}=${Uri.encode(expense.title)}" +
+        "&${ExpenseArgs.CATEGORY}=${categoryToCode(expense.category)}" +
+        "&${ExpenseArgs.DATE}=${expense.date}" +
+        "&${ExpenseArgs.AMOUNT}=${expense.amount.toMoney()}"
 }
 
 // Tempo da tela de marca antes de seguir para o onboarding.
@@ -446,6 +471,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     loading = state == Load.Loading,
                     onMonthSelected = vm::selectMonth,
                     onAddExpense = { nav.navigate(Routes.NEW_EXPENSE) },
+                    onExpenseClick = { nav.navigate(Routes.editExpense(it)) },
                     onTabSelected = onTab,
                 )
             }
@@ -453,23 +479,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
 
         // ---- 12 Nova despesa ----
         composable(Routes.NEW_EXPENSE) {
+            // Sem argumentos na rota: o ViewModel fica no modo de criação.
             val vm: NewExpenseViewModel = viewModel()
-            var pickingDate by remember { mutableStateOf(false) }
-            NewExpenseScreen(
-                amount = vm.amount, onAmountChange = vm::changeAmount,
-                description = vm.description, onDescriptionChange = vm::changeDescription,
-                category = vm.category, onCategorySelected = vm::changeCategory,
-                date = vm.date, onDateSelected = vm::changeDate,
-                onPickOtherDate = { pickingDate = true },
-                errorMessage = vm.error,
-                saving = vm.loading,
-                onClose = back,
-                onSave = { vm.save() },
-                onCancel = back,
-            )
-            if (pickingDate) {
-                ExpenseDatePickerDialog(vm.date, vm::changeDate) { pickingDate = false }
-            }
+            ExpenseForm(vm, back)
             OnEvent(vm.saved) { expense ->
                 perdidinho.onExpenseSaved(expense.categoryCode, expense.amount, expense.date)
                 // O modal de confirmação do Figma aparece sobre a Home: voltamos até
@@ -477,6 +489,26 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 nav.popBackStack(Routes.HOME, inclusive = false)
                 nav.navigate(Routes.CONFIRMATION)
             }
+        }
+
+        // ---- 12 Editar despesa (mesma tela, aberta ao tocar numa despesa em Gastos) ----
+        composable(
+            route = Routes.EDIT_EXPENSE,
+            // Os parâmetros depois do "?" são opcionais para a Navigation: precisam aceitar null.
+            arguments = listOf(
+                navArgument(ExpenseArgs.ID) { type = NavType.LongType },
+                navArgument(ExpenseArgs.DESCRIPTION) { type = NavType.StringType; nullable = true },
+                navArgument(ExpenseArgs.CATEGORY) { type = NavType.StringType; nullable = true },
+                navArgument(ExpenseArgs.DATE) { type = NavType.StringType; nullable = true },
+                navArgument(ExpenseArgs.AMOUNT) { type = NavType.StringType; nullable = true },
+            ),
+        ) {
+            // Os argumentos chegam ao ViewModel pelo SavedStateHandle: ele entra no modo de edição.
+            val vm: NewExpenseViewModel = viewModel()
+            ExpenseForm(vm, back)
+            // Alterou ou apagou: volta para Gastos, que recarrega ao reaparecer. Sem o modal
+            // "Gasto adicionado!" e sem o Perdidinho (ele só comenta despesas novas).
+            OnEvent(vm.changed) { back() }
         }
 
         // ---- 13 Objetivos (e 20 Estado vazio, quando a lista vem vazia) ----
@@ -751,6 +783,63 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
 
 /** Distância do Perdidinho até a base: altura da navegação inferior (67) + folga. */
 private val PERDIDINHO_BOTTOM_OFFSET = 79.dp
+
+/**
+ * Formulário de despesa com os diálogos que ele abre (calendário, confirmação de apagar e
+ * "despesa não existe mais"). Fica numa função só porque as rotas de criar e editar usam o
+ * mesmo formulário; cada rota trata depois o seu próprio evento de saída.
+ */
+@Composable
+private fun ExpenseForm(vm: NewExpenseViewModel, back: () -> Unit) {
+    var pickingDate by remember { mutableStateOf(false) }
+    // rememberSaveable: a pergunta "Apagar?" continua aberta se o aparelho girar.
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    NewExpenseScreen(
+        amount = vm.amount, onAmountChange = vm::changeAmount,
+        description = vm.description, onDescriptionChange = vm::changeDescription,
+        category = vm.category, onCategorySelected = vm::changeCategory,
+        date = vm.date, onDateSelected = vm::changeDate,
+        onPickOtherDate = { pickingDate = true },
+        errorMessage = vm.error,
+        saving = vm.loading,
+        onClose = back,
+        onSave = { vm.save() },
+        onCancel = back,
+        editing = vm.isEditing,
+        onDelete = { confirmingDelete = true },
+        deleting = vm.deleting,
+    )
+    if (pickingDate) {
+        ExpenseDatePickerDialog(vm.date, vm::changeDate) { pickingDate = false }
+    }
+    if (confirmingDelete) {
+        val cancel = { confirmingDelete = false }
+        MessageDialog(
+            title = stringResource(R.string.edit_expense_delete_title),
+            // Mesmo padrão do "Sair da conta": a ação recomendada (botão em destaque) é a segura.
+            primaryText = stringResource(R.string.edit_expense_delete_keep),
+            onPrimary = cancel,
+            onDismiss = cancel,
+            secondaryText = stringResource(R.string.edit_expense_delete),
+            onSecondary = {
+                confirmingDelete = false
+                vm.delete()
+            },
+        ) {
+            // Mostra o que vai sumir: confirma que é a despesa certa antes de apagar.
+            DialogBody(stringResource(R.string.edit_expense_delete_body, vm.description.trim(), vm.amount.toBrl()))
+        }
+    }
+    if (vm.missing) {
+        // 404: não há o que corrigir no formulário. Avisa e volta para a lista (que já não a terá).
+        MessageDialog(
+            title = stringResource(R.string.edit_expense_missing_title),
+            primaryText = stringResource(R.string.edit_expense_back_to_list),
+            onPrimary = back,
+            onDismiss = back,
+        ) { DialogBody(stringResource(R.string.edit_expense_missing_body)) }
+    }
+}
 
 /** Em quais telas o Perdidinho aparece, e com quais dicas. */
 private fun perdidinhoScreenFor(route: String?): PerdidinhoScreen? = when (route) {

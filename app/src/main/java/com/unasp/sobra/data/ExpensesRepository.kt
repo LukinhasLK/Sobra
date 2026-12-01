@@ -10,7 +10,7 @@ import org.json.JSONObject
 
 data class ExpensesData(val total: BigDecimal, val expenses: List<Expense>)
 
-/** Lista de despesas do mês (OP-11) e criação de despesa (OP-12). */
+/** Lista de despesas do mês (OP-11), criação (OP-12), edição e exclusão de despesa. */
 class ExpensesRepository(private val api: ApiClient) {
 
     suspend fun list(month: YearMonth): ExpensesData {
@@ -30,11 +30,27 @@ class ExpensesRepository(private val api: ApiClient) {
     }
 
     suspend fun create(description: String, category: Category, date: LocalDate, amount: BigDecimal) {
-        val body = JSONObject()
+        api.post("/despesas", expenseBody(description, category, date, amount))
+    }
+
+    /**
+     * Altera uma despesa existente (`PUT /despesas/{id}`). O corpo é o mesmo da criação: a API
+     * substitui todos os campos de uma vez, então mandamos sempre os quatro, mesmo os que não mudaram.
+     */
+    suspend fun update(id: Long, description: String, category: Category, date: LocalDate, amount: BigDecimal) {
+        api.put("/despesas/$id", expenseBody(description, category, date, amount))
+    }
+
+    /** Apaga uma despesa (`DELETE /despesas/{id}`, resposta 204 sem corpo). */
+    suspend fun delete(id: Long) {
+        api.delete("/despesas/$id")
+    }
+
+    /** Corpo comum de criar e editar. Um lugar só: se a API mudar um nome de campo, muda aqui. */
+    private fun expenseBody(description: String, category: Category, date: LocalDate, amount: BigDecimal) =
+        JSONObject()
             .put("descricao", description.trim())
             .put("categoria_codigo", categoryToCode(category))
             .put("data", date.toString()) // LocalDate.toString() já é "AAAA-MM-DD"
             .put("valor", amount.toMoney())
-        api.post("/despesas", body)
-    }
 }
