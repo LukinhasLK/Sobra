@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Cópias temporárias do repositório usadas por agentes do Claude Code
+.claude/worktrees/
