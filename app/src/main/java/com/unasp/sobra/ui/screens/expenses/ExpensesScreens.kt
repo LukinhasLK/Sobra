@@ -39,6 +39,7 @@ import com.unasp.sobra.data.DemoData
 import com.unasp.sobra.domain.total
 import com.unasp.sobra.ui.components.AmountCard
 import com.unasp.sobra.ui.components.BottomTab
+import com.unasp.sobra.ui.components.CategoryChart
 import com.unasp.sobra.ui.components.ChipGroup
 import com.unasp.sobra.ui.components.DateChips
 import com.unasp.sobra.ui.components.SelectChip
@@ -229,6 +230,8 @@ private fun ExpenseList(expenses: List<Expense>, onExpenseClick: (Expense) -> Un
             start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.ListBottomReserve,
         ),
     ) {
+        // Gráfico de rosca: para onde foi o dinheiro no mês (não desenha nada com lista vazia).
+        item(key = "grafico") { CategoryChart(expenses, Modifier.padding(top = Dimens.Space8)) }
         groups.forEach { (day, items) ->
             item(key = "dia-$day") {
                 Row(

@@ -159,7 +159,11 @@ fun ExpenseRow(expense: Expense, modifier: Modifier = Modifier, onClick: (() -> 
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
     ) {
         // TODO: o tamanho do ícone dentro da caixa não foi informado para esta tela (usando 16).
-        IconBox(expense.category.icon16, SobraColors.TealLight, SobraColors.Teal)
+        IconBox(
+            expense.category.icon16,
+            SobraColors.categoryIconBackground(expense.category.color),
+            expense.category.color,
+        ) // cor da categoria, igual às linhas da Home
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
             Text(
                 expense.title, style = ExpenseTitle, color = SobraColors.TextPrimary,

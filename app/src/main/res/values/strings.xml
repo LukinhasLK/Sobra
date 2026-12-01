@@ -177,7 +177,7 @@
     <string name="result_chart_title">Evolução do saldo</string>
     <!-- TODO: confirmar texto no Figma -->
     <string name="result_legend_with_yield">Com rendimento</string>
-    <string name="result_legend_without_yield">Sem Rendimento</string>
+    <string name="result_legend_without_yield">Sem rendimento</string>
     <string name="result_initial">Valor inicial</string>
     <string name="result_contributions">Total dos aportes (%1$dx)</string>
     <string name="result_yield">Rendimento estimado</string>
@@ -326,4 +326,10 @@
     <!-- Leitor de tela: linha de despesa lida como uma frase só; a ação completa "toque duas vezes para…" -->
     <string name="expense_row_description">%1$s, %2$s, %3$s, %4$s</string>
     <string name="expense_row_edit_action">editar despesa</string>
+
+    <!-- Gráfico de gastos por categoria (aba Gastos) -->
+    <string name="chart_title">Para onde foi o dinheiro</string>
+    <string name="chart_total_label">gasto no mês</string>
+    <string name="chart_other_categories">Outras categorias</string>
+    <string name="chart_percent">%1$d%%</string>
 </resources>

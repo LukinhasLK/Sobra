@@ -31,7 +31,7 @@ import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
 
 private val FloatingFigureSize = 52.dp
-private val BubbleMaxWidth = 300.dp
+private val BubbleMaxWidth = 264.dp
 private val GroundShadowHeight = 6.dp
 private val GroundShadowInset = 2.dp // distância da sombra até a borda de baixo
 private const val GROUND_SHADOW_WIDTH_FRACTION = 0.6f

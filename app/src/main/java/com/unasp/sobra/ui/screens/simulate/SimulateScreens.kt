@@ -393,7 +393,7 @@ fun SimulationResultScreen(
                     stringResource(R.string.result_contributions, result.months),
                     result.totalContributions.toBrl(), SobraColors.TextPrimary,
                 )
-                BreakdownLine(stringResource(R.string.result_yield), result.estimatedYield.toBrlPositive(), SobraColors.Green)
+                BreakdownLine(stringResource(R.string.result_yield), result.estimatedYield.toBrlPositive(), SobraColors.TealDark)
                 // A taxa usada, para a pessoa saber de onde vem o rendimento.
                 BreakdownLine(stringResource(R.string.result_rate), stringResource(R.string.simulate_rate_title), SobraColors.TextPrimary)
             }

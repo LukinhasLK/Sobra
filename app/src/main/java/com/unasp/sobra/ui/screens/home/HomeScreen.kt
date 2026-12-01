@@ -176,7 +176,7 @@ fun HomeScreen(
             Column(
                 modifier = Modifier.padding(
                     start = Dimens.ScreenMargin, top = Dimens.Space16,
-                    end = Dimens.ScreenMargin, bottom = Dimens.Space24,
+                    end = Dimens.ScreenMargin, bottom = Dimens.ListBottomReserve, // espaço para rolar acima do Perdidinho
                 ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
             ) {
