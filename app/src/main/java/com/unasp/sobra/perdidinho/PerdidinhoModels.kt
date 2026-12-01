@@ -22,6 +22,11 @@ data class FinanceSnapshot(
     val expenses: List<ExpenseItem> = emptyList(),
     /** Simulações salvas, da mais recente para a mais antiga. */
     val savedSimulations: List<SimulationItem> = emptyList(),
+    /**
+     * Meses fechados antes do atual, do mais recente para o mais antigo (até 3), para as
+     * conquistas de vários meses. Quando os dois existem, history[0] é o mesmo mês de [previousMonth].
+     */
+    val history: List<MonthSummary> = emptyList(),
 )
 
 /** Renda e total gasto de um mês fechado. */
@@ -118,3 +123,18 @@ data class Stage(
 
 /** Telas onde o Perdidinho tem dicas fixas (ao tocar nele). */
 enum class PerdidinhoScreen { Home, Expenses, NewExpense, Goals, GoalDetail, Simulate, Profile }
+
+/**
+ * Conquistas que o Perdidinho comemora. O cérebro só diz quais estão valendo pela foto do mês
+ * ([PerdidinhoBrain.unlockedAchievements]); o app guarda quais já foram comemoradas.
+ */
+enum class Achievement(val title: String, val description: String) {
+    FirstExpense("Primeiro gasto anotado", "Você anotou seu primeiro gasto. É assim que tudo começa!"),
+    FirstGoal("Primeiro objetivo", "Você criou seu primeiro objetivo. Agora o que sobra tem destino."),
+    FirstContribution("Primeiro aporte", "Você guardou dinheiro num objetivo pela primeira vez."),
+    GoalCompleted("Meta atingida", "Você chegou ao valor de um objetivo. Que orgulho!"),
+    MonthInGreen("Mês no azul", "Você fechou um mês gastando menos do que ganhou."),
+    ThreeMonthsInGreen("Três meses no azul", "Três meses seguidos sem passar da renda. Que constância!"),
+    FirstSimulation("Primeira simulação salva", "Você salvou sua primeira simulação. Planejar já é meio caminho."),
+    SavedOneIncome("Uma renda guardada", "Seus objetivos já somam uma renda inteira do mês."),
+}

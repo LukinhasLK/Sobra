@@ -23,6 +23,8 @@ fun buildSnapshot(
     previousMonth: MonthSummary? = null,
     expenses: List<Expense> = emptyList(),
     simulations: List<SavedSimulation> = emptyList(),
+    /** Meses fechados, do mais recente para o mais antigo (até 3); veja [FinanceSnapshot.history]. */
+    history: List<MonthSummary> = emptyList(),
 ): FinanceSnapshot {
     val withEstimate = estimates?.values?.filterValues { it != null }?.keys.orEmpty()
     // Categorias com gasto no mês ou com estimativa (sem repetir).
@@ -43,6 +45,7 @@ fun buildSnapshot(
         // O nome da categoria vem do app (mesmo texto da tela), via categoryName.
         expenses = expenses.map { ExpenseItem(it.title, categoryToCode(it.category), categoryName(it.category), it.date, it.amount) },
         savedSimulations = simulations.map { SimulationItem(it.id, it.initial, it.monthlyContribution, it.months, it.result) },
+        history = history,
     )
 }
 
