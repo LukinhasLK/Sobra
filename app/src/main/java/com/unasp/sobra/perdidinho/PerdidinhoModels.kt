@@ -2,6 +2,7 @@ package com.unasp.sobra.perdidinho
 
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 
 // Contrato do Perdidinho, o mascote guia do Sobra.
 // Este arquivo é Kotlin puro (sem Android/Compose) para o "cérebro" (PerdidinhoBrain) poder ser
@@ -15,6 +16,38 @@ data class FinanceSnapshot(
     /** Uma linha por categoria que tem gasto e/ou estimativa no mês. */
     val categories: List<CategoryStatus>,
     val goals: List<GoalStatus>,
+    /** Resumo do mês anterior (para comparar); null se não houver ou se a busca falhar. */
+    val previousMonth: MonthSummary? = null,
+    /** Despesas do mês atual, uma por linha (para achar maiores gastos e gastos repetidos). */
+    val expenses: List<ExpenseItem> = emptyList(),
+    /** Simulações salvas, da mais recente para a mais antiga. */
+    val savedSimulations: List<SimulationItem> = emptyList(),
+)
+
+/** Renda e total gasto de um mês fechado. */
+data class MonthSummary(
+    val month: YearMonth,
+    /** ZERO quando a pessoa não tinha renda informada naquele mês. */
+    val income: BigDecimal,
+    val spent: BigDecimal,
+)
+
+/** Uma despesa do mês. */
+data class ExpenseItem(
+    val description: String,
+    val categoryCode: String,
+    val categoryName: String,
+    val date: LocalDate,
+    val amount: BigDecimal,
+)
+
+/** Uma simulação salva (valor inicial + aporte mensal por N meses = resultado). */
+data class SimulationItem(
+    val id: Long,
+    val initial: BigDecimal,
+    val monthly: BigDecimal,
+    val months: Int,
+    val result: BigDecimal,
 )
 
 /** Gasto de uma categoria no mês comparado com a estimativa da configuração inicial. */
@@ -33,6 +66,10 @@ data class GoalStatus(
     val name: String,
     val current: BigDecimal,
     val target: BigDecimal,
+    /** Aporte mensal planejado (meta ÷ prazo, calculado pela API); null se desconhecido. */
+    val monthlyContribution: BigDecimal? = null,
+    /** Mês previsto de conclusão no ritmo planejado (API); null se desconhecido ou já concluído. */
+    val forecast: YearMonth? = null,
 )
 
 /** Humor do desenho: olhos normais, olhos de alegria (arco) ou preocupados. */
