@@ -1,11 +1,16 @@
 package com.unasp.sobra.perdidinho
 
 import com.unasp.sobra.ui.format.toBrl
+import com.unasp.sobra.ui.format.toBrlShort
 import com.unasp.sobra.ui.format.toMonthYear
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.Normalizer
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.IsoFields
+import java.util.Locale
 
 /**
  * O "cérebro" do Perdidinho: lê a foto do mês ([FinanceSnapshot]) e decide o que ele fala.
@@ -40,6 +45,36 @@ object PerdidinhoBrain {
 
     /** Mês "bem controlado" (apresentação com confete): gastou no máximo esta fração da renda. */
     private val GREAT_MONTH_MAX_SPENT = BigDecimal("0.90")
+
+    /** No máximo tantas falas do mês; as de Alert/Warning vêm primeiro e nunca são as cortadas antes das Info/Good. */
+    private const val MAX_MONTH_TIPS = 6
+
+    /**
+     * Comparação com o mês passado: só a partir deste dia (antes disso, contas fixas pagas no
+     * começo do mês, como o aluguel, distorcem o ritmo). Os gastos do mês passado são
+     * proporcionalizados ao dia de hoje (gasto × dia ÷ dias do mês).
+     */
+    private const val PREVIOUS_MIN_DAY = 15
+
+    /** Diferença de até 10% para cima ou para baixo do ritmo do mês passado conta como "mesmo ritmo". */
+    private val PREVIOUS_TOLERANCE = BigDecimal("0.10")
+
+    /** Maior gasto do mês: só depois da primeira semana, com pelo menos 3 despesas e 25% do total. */
+    private const val TOP_EXPENSE_MIN_DAY = 8
+    private const val TOP_EXPENSE_MIN_COUNT = 3
+    private val TOP_EXPENSE_MIN_SHARE = BigDecimal("0.25")
+
+    /** Gasto repetido: a mesma descrição aparece pelo menos tantas vezes no mês. */
+    private const val REPEATED_MIN_COUNT = 4
+
+    /** Previsão do objetivo: quanto adiantaria aumentar o aporte em 20% (para cima em R$ 10, no mínimo R$ 10). */
+    private val BOOST_FRACTION = BigDecimal("0.20")
+
+    /** Convite para simular aparece só neste dia da semana (no máximo uma vez por semana). */
+    private val SIMULATE_NUDGE_DAY = DayOfWeek.MONDAY
+
+    /** Nomes longos (objetivos, despesas) são encurtados nas falas para caber no balão. */
+    private const val MAX_NAME_LENGTH = 24
 
     private val HUNDRED = BigDecimal(100)
 
@@ -176,6 +211,14 @@ object PerdidinhoBrain {
             )
         }
 
+        // Novas fontes de dados (Info), depois das falas acima para perderem no corte de MAX_MONTH_TIPS.
+        forecastTip(s, open)?.let { tips += it }
+        repeatedExpenseTip(s)?.let { tips += it }
+        topExpenseTip(s)?.let { tips += it }
+        val previous = previousMonthTip(s, spent, overspent, fastPace)
+        if (previous?.level == TipLevel.Info) tips += previous
+        val simulation = simulationTip(s, open)
+
         if (tips.none { it.level == TipLevel.Alert || it.level == TipLevel.Warning }) {
             tips += if (available.signum() > 0) {
                 Tip(
@@ -195,8 +238,205 @@ object PerdidinhoBrain {
             }
         }
 
+        // As boas notícias novas (Good) ficam depois do "tudo-certo".
+        if (previous?.level == TipLevel.Good) tips += previous
+        simulation?.let { tips += it }
+
         // sortedBy é estável: dentro do mesmo nível fica a ordem em que as regras foram escritas.
-        return tips.sortedBy { it.level.ordinal }
+        return tips.sortedBy { it.level.ordinal }.take(MAX_MONTH_TIPS)
+    }
+
+    private enum class Pace { Less, Same, More }
+
+    /**
+     * Compara o ritmo deste mês com o mês passado, de forma proporcional ao dia de hoje e só a
+     * partir do dia [PREVIOUS_MIN_DAY]. Não fala nada se o mês estourou (já há alerta) e não diz
+     * "mais rápido" se já houver o aviso de ritmo.
+     */
+    private fun previousMonthTip(s: FinanceSnapshot, spent: BigDecimal, overspent: Boolean, fastPace: Boolean): Tip? {
+        val prev = s.previousMonth ?: return null
+        if (prev.month != YearMonth.from(s.today).minusMonths(1)) return null
+        if (s.today.dayOfMonth < PREVIOUS_MIN_DAY || overspent) return null
+        if (prev.spent.signum() <= 0 || spent.signum() <= 0) return null
+
+        val expected = prev.spent * BigDecimal(s.today.dayOfMonth)
+        val length = BigDecimal(s.today.lengthOfMonth())
+        // spent × dias vs. gasto anterior × dia (evita divisão): margem de 10% para cada lado.
+        val now = spent * length
+        val pace = when {
+            now < expected * (BigDecimal.ONE - PREVIOUS_TOLERANCE) -> Pace.Less
+            now > expected * (BigDecimal.ONE + PREVIOUS_TOLERANCE) -> Pace.More
+            else -> Pace.Same
+        }
+        if (pace == Pace.More && fastPace) return null
+
+        val leftover = prev.income - prev.spent
+        val first = when {
+            prev.income.signum() <= 0 -> "No mês passado você gastou ${prev.spent.toBrlShort()}."
+            leftover.signum() > 0 -> "No mês passado sobraram ${leftover.toBrlShort()}."
+            leftover.signum() < 0 -> "No mês passado os gastos passaram ${leftover.negate().toBrlShort()} da renda."
+            else -> "No mês passado a renda foi toda usada."
+        }
+        val second = when (pace) {
+            Pace.Less -> "Neste, você está gastando menos até agora. Boa!"
+            Pace.Same -> "Neste, você está no mesmo ritmo até agora."
+            Pace.More -> "Neste, os gastos estão um pouco mais rápidos. Dá para ajustar."
+        }
+        return Tip(
+            id = "mes-anterior",
+            level = if (pace == Pace.Less) TipLevel.Good else TipLevel.Info,
+            title = "Comparando com o mês passado",
+            text = "$first $second",
+            mood = if (pace == Pace.Less) Mood.Happy else Mood.Normal,
+            actionLabel = if (pace == Pace.More) "Ver gastos" else null,
+            action = if (pace == Pace.More) PerdidinhoAction.OpenExpenses else null,
+        )
+    }
+
+    /** Despesas válidas deste mês (a lista deveria vir só do mês, mas filtramos por garantia). */
+    private fun FinanceSnapshot.monthExpenses(): List<ExpenseItem> {
+        val month = YearMonth.from(today)
+        return expenses.filter { YearMonth.from(it.date) == month && it.amount.signum() > 0 }
+    }
+
+    /** Maior despesa do mês, se pesar pelo menos 25% do total, depois da primeira semana e com 3+ despesas. */
+    private fun topExpenseTip(s: FinanceSnapshot): Tip? {
+        if (s.today.dayOfMonth < TOP_EXPENSE_MIN_DAY) return null
+        val items = s.monthExpenses()
+        if (items.size < TOP_EXPENSE_MIN_COUNT) return null
+        val total = items.fold(BigDecimal.ZERO) { acc, e -> acc + e.amount }
+        // maxBy devolve o primeiro em caso de empate: fica estável.
+        val top = items.maxBy { it.amount }
+        if (top.amount < total * TOP_EXPENSE_MIN_SHARE) return null
+        return Tip(
+            id = "maior-gasto",
+            level = TipLevel.Info,
+            title = "O maior gasto do mês",
+            text = "Seu maior gasto foi ${shortName(top.displayName())}, ${top.amount.toBrlShort()} " +
+                "(${percent(top.amount, total)}% do que saiu no mês).",
+            actionLabel = "Ver gastos",
+            action = PerdidinhoAction.OpenExpenses,
+        )
+    }
+
+    /**
+     * Gasto que se repete: mesma descrição (sem diferenciar maiúsculas, acentos e espaços) 4+ vezes
+     * no mês. Fala só do grupo com maior total.
+     */
+    private fun repeatedExpenseTip(s: FinanceSnapshot): Tip? {
+        val group = s.monthExpenses()
+            .filter { it.description.isNotBlank() }
+            .groupBy { normalizeDescription(it.description) }
+            .filterValues { it.size >= REPEATED_MIN_COUNT }
+            .map { (key, items) -> Triple(key, items, items.fold(BigDecimal.ZERO) { acc, e -> acc + e.amount }) }
+            .sortedWith(
+                compareByDescending<Triple<String, List<ExpenseItem>, BigDecimal>> { it.third }
+                    .thenByDescending { it.second.size }
+                    .thenBy { it.first },
+            )
+            .firstOrNull() ?: return null
+        val (key, items, total) = group
+        // Mostra a grafia da despesa mais recente.
+        val name = items.maxBy { it.date }.displayName()
+        return Tip(
+            id = "gasto-repetido:$key",
+            level = TipLevel.Info,
+            title = "Um gasto que se repete",
+            text = "${shortName(name)} apareceu ${items.size} vezes este mês: ${total.toBrlShort()} no total. " +
+                "Vale dar uma olhada?",
+            actionLabel = "Ver gastos",
+            action = PerdidinhoAction.OpenExpenses,
+        )
+    }
+
+    /**
+     * Previsão do objetivo aberto que termina primeiro (pela previsão da API), com aporte mensal
+     * conhecido. Diz quando fica pronto e, se adiantar, quando ficaria com +20% de aporte.
+     * Objetivos com 90%+ ficam de fora: o "Falta pouco" já fala deles.
+     */
+    private fun forecastTip(s: FinanceSnapshot, open: List<GoalStatus>): Tip? {
+        val thisMonth = YearMonth.from(s.today)
+        val goal = open
+            .filter { it.forecast != null && it.monthlyContribution != null && it.monthlyContribution.signum() > 0 }
+            .filter { it.forecast!! >= thisMonth }
+            .filter { it.current * BigDecimal.TEN < it.target * BigDecimal(9) }
+            .sortedWith(
+                compareBy<GoalStatus> { it.forecast }
+                    .thenByDescending { it.current.divide(it.target, 4, RoundingMode.HALF_UP) }
+                    .thenBy { it.id },
+            )
+            .firstOrNull() ?: return null
+        val forecast = goal.forecast!!
+        val monthly = goal.monthlyContribution!!
+        val name = shortName(goal.name)
+
+        val text = if (forecast == thisMonth) {
+            "No ritmo planejado, \"$name\" chega lá ainda este mês!"
+        } else {
+            val boost = (monthly * BOOST_FRACTION)
+                .divide(SUGGEST_STEP, 0, RoundingMode.CEILING)
+                .multiply(SUGGEST_STEP)
+                .max(SUGGEST_STEP)
+            val missing = goal.target - goal.current
+            val months = missing.divide(monthly + boost, 0, RoundingMode.CEILING).toLong()
+            val faster = thisMonth.plusMonths(months)
+            val base = "No ritmo planejado, \"$name\" chega lá em ${forecast.toMonthYear()}."
+            if (faster < forecast) {
+                "$base Com +${boost.toBrlShort()} por mês, em ${faster.toMonthYear()}."
+            } else {
+                base
+            }
+        }
+        return Tip(
+            id = "previsao:${goal.id}",
+            level = TipLevel.Info,
+            title = "Previsão do objetivo",
+            text = text,
+            actionLabel = "Ver objetivo",
+            action = PerdidinhoAction.OpenGoal(goal.id),
+        )
+    }
+
+    /**
+     * Liga a simulação salva mais recente a um objetivo aberto cuja meta ela alcança (o de maior
+     * meta). Sem simulação salva, convida a simular, só às segundas-feiras (id muda a cada semana).
+     */
+    private fun simulationTip(s: FinanceSnapshot, open: List<GoalStatus>): Tip? {
+        if (open.isEmpty()) return null
+        val sim = s.savedSimulations.firstOrNull()
+        if (sim == null) {
+            if (s.today.dayOfWeek != SIMULATE_NUDGE_DAY) return null
+            val goal = open.sortedWith(
+                compareByDescending<GoalStatus> { it.current.divide(it.target, 4, RoundingMode.HALF_UP) }.thenBy { it.id },
+            ).first()
+            val week = String.format(
+                Locale.ROOT, "%d-W%02d",
+                s.today.get(IsoFields.WEEK_BASED_YEAR), s.today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR),
+            )
+            return Tip(
+                id = "simular:$week",
+                level = TipLevel.Info,
+                title = "Já fez uma simulação?",
+                text = "No Simular você vê quanto junta guardando um pouco por mês. Que tal testar para \"${shortName(goal.name)}\"?",
+                actionLabel = "Simular",
+                action = PerdidinhoAction.OpenSimulate,
+            )
+        }
+        if (sim.monthly.signum() <= 0 || sim.months <= 0) return null
+        val goal = open.filter { sim.result >= it.target }
+            .sortedWith(compareByDescending<GoalStatus> { it.target }.thenBy { it.id })
+            .firstOrNull() ?: return null
+        val months = if (sim.months == 1) "1 mês" else "${sim.months} meses"
+        return Tip(
+            id = "simulacao-objetivo:${sim.id}:${goal.id}",
+            level = TipLevel.Good,
+            title = "Sua simulação dá conta!",
+            text = "Guardando ${sim.monthly.toBrlShort()}/mês, você chega a ${sim.result.toBrlShort()} em $months. " +
+                "Dá para \"${shortName(goal.name)}\"!",
+            mood = Mood.Happy,
+            actionLabel = "Ver objetivo",
+            action = PerdidinhoAction.OpenGoal(goal.id),
+        )
     }
 
     private class Suggestion(val tip: Tip, val goal: GoalStatus)
@@ -463,6 +703,7 @@ object PerdidinhoBrain {
             PerdidinhoScreen.Goals -> listOf(
                 tip(1, "Seus objetivos", "Cada cartão mostra quanto você já guardou e quanto falta para chegar lá."),
                 tip(2, "Um novo objetivo", "Dê um nome, o valor e o prazo. Eu mostro quanto guardar por mês.", "Criar objetivo", PerdidinhoAction.NewGoal),
+                tip(3, "Quando fica pronto", "Eu aviso quando cada objetivo termina no ritmo planejado e se uma simulação salva chega lá."),
             )
             PerdidinhoScreen.GoalDetail -> listOf(
                 tip(1, "Faça um aporte", "Toque em \"Adicionar aporte\": escolha Mensal para o valor planejado ou Extra para um a mais."),
@@ -472,7 +713,7 @@ object PerdidinhoBrain {
             PerdidinhoScreen.Simulate -> listOf(
                 tip(1, "Atalhos de prazo", "Toque em um prazo pronto, de 6 meses a 10 anos, para não precisar digitar."),
                 tip(2, "Prévia ao vivo", "A estimativa muda na hora enquanto você mexe nos valores e no prazo."),
-                tip(3, "Guarde a simulação", "Gostou? Salve e depois encontre em \"Salvas\" para comparar."),
+                tip(3, "Guarde a simulação", "Salve e encontre em \"Salvas\". Se ela chegar à meta de um objetivo seu, eu te aviso."),
             )
             PerdidinhoScreen.Profile -> listOf(
                 tip(1, "Seus dados", "Aqui ficam seus dados, a troca de senha e os lembretes do app."),
@@ -498,6 +739,23 @@ object PerdidinhoBrain {
     /** Porcentagem inteira, para baixo (99,9% vira 99%, para não dizer 100% antes da hora). */
     private fun percent(part: BigDecimal, whole: BigDecimal): Int =
         part.multiply(HUNDRED).divide(whole, 0, RoundingMode.DOWN).toInt()
+
+    /** "Uber " / "UBER" / "über" viram "uber": sem acentos, sem espaços, minúsculas. */
+    private fun normalizeDescription(text: String): String =
+        Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace(Regex("\\s+"), "")
+            .lowercase(Locale.ROOT)
+
+    /** Descrição para mostrar (espaços arrumados); sem descrição, o nome da categoria. */
+    private fun ExpenseItem.displayName(): String =
+        description.trim().replace(Regex("\\s+"), " ").ifEmpty { categoryName }
+
+    /** Encurta nomes longos com "…" para a fala caber no balão. */
+    private fun shortName(name: String): String {
+        val clean = name.trim()
+        return if (clean.length <= MAX_NAME_LENGTH) clean else clean.take(MAX_NAME_LENGTH - 1).trimEnd() + "…"
+    }
 
     private fun monthPhrase(today: LocalDate): String {
         val day = today.dayOfMonth
