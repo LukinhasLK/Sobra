@@ -35,8 +35,8 @@ private val BubbleMaxWidth = 264.dp
 private val GroundShadowHeight = 6.dp
 private val GroundShadowInset = 2.dp // distância da sombra até a borda de baixo
 private const val GROUND_SHADOW_WIDTH_FRACTION = 0.6f
-/** "Sombra no chão" embaixo do cubo: o tom escuro do app bem transparente. */
-private val GroundShadowColor = SobraColors.TextPrimary.copy(alpha = 0.12f)
+/** "Sombra no chão" embaixo do cubo: o Teal escuro do app bem transparente. */
+private val GroundShadowColor = SobraColors.TealDark.copy(alpha = 0.18f)
 
 /**
  * O Perdidinho parado no canto, com o balão de fala por cima quando houver.

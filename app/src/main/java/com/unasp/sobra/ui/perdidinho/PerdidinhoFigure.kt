@@ -63,9 +63,10 @@ private const val FACE_RADIUS = 12f
 private val DepthSteps = floatArrayOf(4f, 3.5f, 3f, 2.5f, 2f, 1.5f, 1f, 0.5f)
 
 // Cores. A paleta do app é fixa: só usamos tokens de SobraColors (às vezes com outro alpha).
-private val FaceColor = SobraColors.TextPrimary             // frente: o tom escuro do app
-private val SideColor = SobraColors.TextSecondary           // espessura: um cinza mais claro
-private val EdgeColor = SobraColors.Border.copy(alpha = 0.55f) // fio de luz na aresta de trás
+// Cores do Sobra: a frente no Teal da marca e a espessura no Teal escuro, para dar volume.
+private val FaceColor = SobraColors.Teal                     // frente: o Teal do app
+private val SideColor = SobraColors.TealDark                 // espessura: o Teal escuro
+private val EdgeColor = SobraColors.TealLight.copy(alpha = 0.6f) // fio de luz na aresta de trás
 private val FaceHighlight = SobraColors.Surface.copy(alpha = 0.14f) // reflexo no canto de cima
 private val FaceHighlightEnd = SobraColors.Surface.copy(alpha = 0f)
 private val GlintColor = SobraColors.Surface.copy(alpha = 0.28f)    // brilho em arco no canto
