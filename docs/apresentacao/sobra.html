@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sobra — Apresentação do projeto</title>
+<style>
+@font-face { font-family: Manrope; font-weight: 400; src: url(../../app/src/main/res/font/manrope_regular.ttf); }
+@font-face { font-family: Manrope; font-weight: 500; src: url(../../app/src/main/res/font/manrope_medium.ttf); }
+@font-face { font-family: Manrope; font-weight: 600; src: url(../../app/src/main/res/font/manrope_semibold.ttf); }
+@font-face { font-family: Manrope; font-weight: 700; src: url(../../app/src/main/res/font/manrope_bold.ttf); }
+@font-face { font-family: Manrope; font-weight: 800; src: url(../../app/src/main/res/font/manrope_extrabold.ttf); }
+
+:root {
+  --bg: #FAF8F5; --surface: #FFFFFF; --text: #1C1917; --muted: #78716C;
+  --teal: #0D9488; --teal-dark: #0F766E; --teal-light: #CCFBF1; --soft: #F2EFEA; --border: #E7E5E4;
+  --blue: #3B82F6; --amber: #F59E0B; --red: #EF4444; --green: #10B981; --violet: #8B5CF6;
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: Manrope, Inter, sans-serif; color: var(--text); background: var(--bg); font-size: 10.5pt; line-height: 1.5; }
+
+.page { width: 210mm; height: 297mm; padding: 18mm 18mm 16mm; position: relative; overflow: hidden; page-break-after: always; background: var(--bg); }
+.page:last-child { page-break-after: auto; }
+.foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); border-top: 1px solid var(--border); padding-top: 3mm; }
+
+h1 { font-size: 26pt; font-weight: 800; line-height: 1.1; margin: 0 0 4mm; letter-spacing: -0.5px; }
+h2 { font-size: 13pt; font-weight: 700; margin: 5mm 0 2mm; }
+h3 { font-size: 11pt; font-weight: 700; margin: 4mm 0 1.5mm; }
+p { margin: 0 0 2.5mm; }
+ul { margin: 0 0 2.5mm; padding-left: 5mm; }
+li { margin-bottom: 1mm; }
+.muted { color: var(--muted); }
+.teal { color: var(--teal-dark); }
+b, strong { font-weight: 700; }
+code { font-family: "JetBrains Mono", monospace; font-size: 8.6pt; background: var(--soft); padding: 0.3mm 1.2mm; border-radius: 1.5mm; }
+
+.kicker { display: inline-flex; align-items: center; gap: 2mm; font-size: 8.5pt; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--teal-dark); background: var(--teal-light); padding: 1.2mm 3mm; border-radius: 10mm; margin-bottom: 4mm; }
+.lead { font-size: 11.5pt; color: #44403C; margin-bottom: 4mm; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 4mm; padding: 4.5mm 5mm; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; }
+.card h3 { margin-top: 0; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+
+.speech { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--teal); border-radius: 3mm; padding: 4mm 5mm; margin-top: 4mm; }
+.speech .who { font-size: 8.5pt; font-weight: 700; color: var(--teal-dark); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 1.5mm; }
+.speech p { font-size: 10pt; color: #292524; margin-bottom: 1.8mm; }
+.crop-top img { height: 64mm; object-fit: cover; object-position: top; }
+.crop-mid img { height: 66mm; object-fit: cover; object-position: top; }
+.crop-bottom img { height: 38mm; object-fit: cover; object-position: bottom; }
+
+.shots { display: grid; gap: 4mm; }
+.shot { text-align: center; }
+.shot img { width: 100%; border-radius: 4mm; border: 1px solid var(--border); display: block; background: #fff; }
+.shot span { display: block; font-size: 8pt; color: var(--muted); margin-top: 1.5mm; font-weight: 600; }
+
+table { width: 100%; border-collapse: collapse; font-size: 9pt; background: var(--surface); border-radius: 3mm; overflow: hidden; border: 1px solid var(--border); }
+th { text-align: left; background: var(--soft); font-weight: 700; padding: 2mm 3mm; }
+td { padding: 1.4mm 3mm; border-top: 1px solid var(--border); vertical-align: top; }
+
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 4mm; padding: 4mm; }
+.stat .n { font-size: 20pt; font-weight: 800; color: var(--teal-dark); line-height: 1.1; }
+.stat .l { font-size: 8.5pt; color: var(--muted); font-weight: 600; }
+
+/* Capa */
+.cover { background: var(--teal-dark); color: #fff; padding: 0; }
+.cover .inner { padding: 26mm 20mm; height: 100%; display: flex; flex-direction: column; }
+.cover .logo { font-size: 54pt; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+.cover .tag { font-size: 15pt; font-weight: 500; opacity: 0.92; margin-top: 4mm; max-width: 130mm; }
+.cover .art { display: flex; gap: 5mm; margin-top: 14mm; align-items: flex-end; }
+.cover .art img { width: 50mm; border-radius: 5mm; box-shadow: 0 4mm 10mm rgba(0,0,0,0.25); }
+.cover .art img.mid { width: 58mm; }
+.cover .team { margin-top: auto; }
+.cover .team .lbl { font-size: 9pt; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.75; font-weight: 700; margin-bottom: 2mm; }
+.cover .team .names { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 8mm; font-size: 12pt; font-weight: 600; }
+.cover .date { margin-top: 6mm; font-size: 9pt; opacity: 0.75; }
+
+/* Ordem da apresentação */
+.order { display: grid; gap: 3mm; }
+.order .row { display: grid; grid-template-columns: 12mm 1fr 22mm; gap: 4mm; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 4mm; padding: 3.5mm 4.5mm; }
+.order .num { width: 11mm; height: 11mm; border-radius: 50%; background: var(--teal-light); color: var(--teal-dark); font-weight: 800; font-size: 13pt; display: flex; align-items: center; justify-content: center; }
+.order .name { font-weight: 700; font-size: 11pt; }
+.order .what { font-size: 9.5pt; color: var(--muted); }
+.order .time { font-weight: 700; color: var(--teal-dark); text-align: right; font-size: 10pt; }
+
+/* Diagrama */
+.arch { display: flex; align-items: stretch; gap: 0; margin: 3mm 0 2mm; }
+.arch .box { flex: 1; background: var(--surface); border: 1.5px solid var(--border); border-radius: 4mm; padding: 3.5mm; font-size: 8.8pt; }
+.arch .box.t { border-color: var(--teal); }
+.arch .box h4 { margin: 0 0 1.5mm; font-size: 10pt; font-weight: 800; color: var(--teal-dark); }
+.arch .box ul { padding-left: 4mm; margin: 0; }
+.arch .arrow { width: 16mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 7.5pt; color: var(--muted); font-weight: 700; text-align: center; }
+.arch .arrow .line { font-size: 16pt; color: var(--teal); line-height: 1; }
+
+.flow { display: flex; flex-wrap: wrap; gap: 1.5mm; align-items: center; font-size: 8.8pt; font-weight: 600; margin: 2mm 0 3mm; }
+.flow .s { background: var(--surface); border: 1px solid var(--border); padding: 1.2mm 2.6mm; border-radius: 10mm; }
+.flow .a { color: var(--teal); font-weight: 800; }
+
+.pill { display: inline-block; font-size: 8pt; font-weight: 700; padding: 0.6mm 2.2mm; border-radius: 10mm; background: var(--teal-light); color: var(--teal-dark); }
+.swatches { display: flex; gap: 2mm; flex-wrap: wrap; margin-top: 2mm; }
+.sw { display: flex; align-items: center; gap: 1.5mm; font-size: 8pt; font-weight: 600; }
+.sw i { width: 5mm; height: 5mm; border-radius: 1.5mm; display: inline-block; border: 1px solid rgba(0,0,0,0.08); }
+.note { font-size: 8.8pt; color: var(--muted); }
+.check li { list-style: none; position: relative; }
+.check { padding-left: 5mm; }
+.check li::before { content: "☐"; position: absolute; left: -5mm; color: var(--teal-dark); }
+</style>
+</head>
+<body>
+
+<!-- 1. CAPA -->
+<section class="page cover">
+  <div class="inner">
+    <div style="font-size:10pt;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.8;margin-bottom:6mm">Apresentação do projeto</div>
+    <div class="logo">Sobra</div>
+    <div class="tag">O app de finanças pessoais que mostra quanto sobra do seu mês e ajuda você a guardar esse valor nos seus objetivos.</div>
+    <div class="art">
+      <img src="../telas/10-home.png" alt="">
+      <img class="mid" src="../telas/perdidinho-home.png" alt="">
+      <img src="../telas/17-detalhe-objetivo.png" alt="">
+    </div>
+    <div class="team">
+      <div class="lbl">Equipe</div>
+      <div class="names">
+        <div>Lucas Rodrigues</div>
+        <div>Vinicius Leandro</div>
+        <div>João Pedro</div>
+        <div>Pedro Henrique de Castro Paizante</div>
+      </div>
+      <div class="date">Dezembro de 2026 · App Android + API em Spring Boot</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. ORDEM -->
+<section class="page">
+  <div class="kicker">Como vamos apresentar</div>
+  <h1>Quatro partes, quatro vozes</h1>
+  <p class="lead">Cada integrante apresenta uma parte. As falas nas próximas páginas são sugestões: leiam antes e falem com as próprias palavras.</p>
+
+  <div class="order">
+    <div class="row"><div class="num">1</div><div><div class="name">Lucas Rodrigues</div><div class="what">Abertura: o problema, a ideia do Sobra e a visão geral do produto</div></div><div class="time">≈ 3 min</div></div>
+    <div class="row"><div class="num">2</div><div><div class="name">Vinicius Leandro</div><div class="what">O aplicativo: telas, fluxo do usuário e design (cores, fonte, acessibilidade)</div></div><div class="time">≈ 4 min</div></div>
+    <div class="row"><div class="num">3</div><div><div class="name">João Pedro</div><div class="what">O back end: Spring Boot, banco de dados, segurança e regras de negócio</div></div><div class="time">≈ 4 min</div></div>
+    <div class="row"><div class="num">4</div><div><div class="name">Pedro Henrique de Castro Paizante</div><div class="what">O Perdidinho (assistente do app), testes e qualidade</div></div><div class="time">≈ 4 min</div></div>
+    <div class="row"><div class="num">5</div><div><div class="name">Todos · conduz o Lucas</div><div class="what">Demonstração ao vivo no emulador, próximos passos e perguntas</div></div><div class="time">≈ 5 min</div></div>
+  </div>
+
+  <h2>O Sobra em números</h2>
+  <div class="grid4">
+    <div class="stat"><div class="n">24</div><div class="l">telas no app</div></div>
+    <div class="stat"><div class="n">24</div><div class="l">rotas na API REST</div></div>
+    <div class="stat"><div class="n">10</div><div class="l">tabelas no PostgreSQL</div></div>
+    <div class="stat"><div class="n">208</div><div class="l">testes automáticos (118 app + 90 API)</div></div>
+  </div>
+
+  <h2>Dica para o dia</h2>
+  <ul>
+    <li>Deixem o back end rodando e o app aberto no emulador <b>antes</b> de começar, já logados numa conta com dados.</li>
+    <li>Quem não está falando pode controlar o emulador quando o colega citar uma tela.</li>
+    <li>Se a internet ou o back end falharem, mostrem as imagens deste PDF: elas são as telas reais do app.</li>
+  </ul>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>2</span></div>
+</section>
+
+<!-- 3. PARTE 1 - LUCAS -->
+<section class="page">
+  <div class="kicker">Parte 1 · Lucas Rodrigues</div>
+  <h1>O problema e a ideia</h1>
+  <p class="lead">Muita gente recebe o salário e no fim do mês não sabe para onde o dinheiro foi. Planilhas dão trabalho e apps de banco mostram extrato, não planejamento.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>O problema</h3>
+      <ul>
+        <li>Não saber quanto ainda <b>pode gastar</b> no mês.</li>
+        <li>Gastos pequenos e repetidos que somam muito.</li>
+        <li>Metas (viagem, reserva, notebook) que nunca saem do papel.</li>
+        <li>Medo de "mexer com finanças": parece complicado.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>A solução: o Sobra</h3>
+      <ul>
+        <li>Uma pergunta central: <b>quanto sobra este mês?</b></li>
+        <li>Você informa a renda, registra os gastos e o app calcula o disponível.</li>
+        <li>O que sobra vira <b>aporte</b> nos seus objetivos.</li>
+        <li>Um assistente, o <b>Perdidinho</b>, avisa e dá dicas.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Para quem é</h2>
+  <p>Jovens e adultos que estão começando a organizar a vida financeira: estudantes, quem acabou de entrar no mercado de trabalho, quem quer juntar dinheiro para algo específico. O app é todo em português do Brasil e em reais.</p>
+
+  <h2>O que o app faz</h2>
+  <div class="grid3">
+    <div class="card"><span class="pill">Mês</span><h3 style="margin-top:2mm">Renda e gastos</h3><p class="note">Renda mensal, estimativa por categoria, registro, edição e exclusão de despesas.</p></div>
+    <div class="card"><span class="pill">Metas</span><h3 style="margin-top:2mm">Objetivos</h3><p class="note">Meta com valor e prazo, aporte sugerido, progresso e previsão de quando chega lá.</p></div>
+    <div class="card"><span class="pill">Futuro</span><h3 style="margin-top:2mm">Simulação</h3><p class="note">Quanto um dinheiro guardado todo mês rende com juros compostos.</p></div>
+  </div>
+
+  <div class="speech">
+    <div class="who">Fala sugerida · Lucas</div>
+    <p>"Boa noite! Nós somos o Lucas, o Vinicius, o João Pedro e o Pedro Henrique, e vamos apresentar o <b>Sobra</b>. A ideia nasceu de uma pergunta simples que muita gente não sabe responder: <i>quanto do meu salário ainda sobra este mês?</i></p>
+    <p>O Sobra é um aplicativo Android de finanças pessoais. Você coloca a sua renda, registra os gastos, e ele mostra na hora quanto ainda está disponível. O que sobra, você pode guardar em objetivos, como uma viagem ou uma reserva de emergência, e o app mostra quando você vai chegar lá.</p>
+    <p>E para não ser só mais uma planilha, criamos o <b>Perdidinho</b>, um personagem que acompanha o seu mês e dá dicas. Agora o Vinicius vai mostrar como o app funciona por dentro das telas."</p>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>3</span></div>
+</section>
+
+<!-- 4. PARTE 2 - VINICIUS (telas) -->
+<section class="page">
+  <div class="kicker">Parte 2 · Vinicius Leandro</div>
+  <h1>O aplicativo</h1>
+  <p class="lead">São 24 telas, feitas em Kotlin com Jetpack Compose, seguindo o protótipo do Figma apresentado ao professor.</p>
+
+  <h3>O caminho do usuário</h3>
+  <div class="flow">
+    <span class="s">Splash</span><span class="a">→</span><span class="s">Boas-vindas</span><span class="a">→</span><span class="s">Cadastro</span><span class="a">→</span><span class="s">Renda</span><span class="a">→</span><span class="s">Categorias</span><span class="a">→</span><span class="s">Home</span>
+  </div>
+  <p class="note" style="margin-top:-1mm">Depois da Home, a barra inferior leva a <b>Gastos</b>, <b>Objetivos</b>, <b>Simular</b> e <b>Perfil</b>. Quem já está logado abre o app direto na Home.</p>
+
+  <div class="shots grid4" style="margin-top:4mm">
+    <div class="shot"><img src="../telas/10-home.png" alt=""><span>Home: renda, gastos e disponível</span></div>
+    <div class="shot"><img src="../telas/12-gastos.png" alt=""><span>Gastos do mês, por dia</span></div>
+    <div class="shot"><img src="../telas/13-novo-gasto.png" alt=""><span>Nova despesa</span></div>
+    <div class="shot"><img src="../telas/14-objetivos.png" alt=""><span>Objetivos</span></div>
+  </div>
+  <div class="shots grid4" style="margin-top:4mm">
+    <div class="shot"><img src="../telas/17-detalhe-objetivo.png" alt=""><span>Detalhe e aportes</span></div>
+    <div class="shot"><img src="../telas/18-simular.png" alt=""><span>Simular</span></div>
+    <div class="shot"><img src="../telas/19-resultado-simulacao.png" alt=""><span>Resultado da simulação</span></div>
+    <div class="shot"><img src="../telas/21-perfil.png" alt=""><span>Perfil</span></div>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>4</span></div>
+</section>
+
+<!-- 5. PARTE 2 - VINICIUS (design + fala) -->
+<section class="page">
+  <div class="kicker">Parte 2 · Vinicius Leandro</div>
+  <h1>Design e cuidados de uso</h1>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Identidade visual</h3>
+      <p>A paleta veio do Figma e não muda em nenhuma tela. O <b>Teal</b> é a cor da marca; cada categoria tem a sua cor.</p>
+      <div class="swatches">
+        <span class="sw"><i style="background:#0D9488"></i>Teal</span>
+        <span class="sw"><i style="background:#0F766E"></i>Teal escuro</span>
+        <span class="sw"><i style="background:#CCFBF1"></i>Teal claro</span>
+        <span class="sw"><i style="background:#FAF8F5"></i>Fundo</span>
+        <span class="sw"><i style="background:#3B82F6"></i>Alimentação</span>
+        <span class="sw"><i style="background:#F59E0B"></i>Transporte</span>
+        <span class="sw"><i style="background:#EF4444"></i>Saúde</span>
+        <span class="sw"><i style="background:#10B981"></i>Lazer</span>
+        <span class="sw"><i style="background:#8B5CF6"></i>Outros</span>
+      </div>
+      <p style="margin-top:3mm">Fonte: <b>Manrope</b>, em todo o app.</p>
+    </div>
+    <div class="card">
+      <h3>Acessibilidade</h3>
+      <ul>
+        <li>Texto branco sobre o Teal tinha contraste baixo (3,74). Usamos o <b>Teal escuro</b> só onde há texto, chegando a 5,47, acima do mínimo da WCAG (4,5).</li>
+        <li>Botões e ícones têm descrição para leitores de tela.</li>
+        <li>As animações respeitam a opção "reduzir animações" do celular.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Estados que o usuário vê</h2>
+  <div class="shots grid4 crop-top">
+    <div class="shot"><img src="../telas/11-home-skeleton.png" alt=""><span>Carregando</span></div>
+    <div class="shot"><img src="../telas/15-objetivos-vazio.png" alt=""><span>Lista vazia</span></div>
+    <div class="shot"><img src="../telas/22-erro.png" alt=""><span>Erro com "Tentar novamente"</span></div>
+    <div class="shot"><img src="../telas/23-sessao-expirada.png" alt=""><span>Sessão expirada</span></div>
+  </div>
+
+  <div class="speech">
+    <div class="who">Fala sugerida · Vinicius</div>
+    <p>"O app foi feito em <b>Kotlin com Jetpack Compose</b>, que é a forma moderna de criar telas no Android. Seguimos o protótipo do Figma: as cores e a fonte são as mesmas do banner que mostramos.</p>
+    <p>O caminho é simples: a pessoa se cadastra, informa a renda e, se quiser, quanto pretende gastar em cada categoria. Na Home ela vê renda, gastos e o <b>disponível</b>, com uma barra que mostra quanto da renda já foi usado. Em Gastos ela registra, edita ou apaga despesas. Em Objetivos cria metas e faz aportes. Em Simular vê quanto o dinheiro rende.</p>
+    <p>Também cuidamos dos momentos em que algo dá errado: tela de carregamento, lista vazia, erro de conexão com botão de tentar de novo e aviso de sessão expirada. E ajustamos o contraste para quem tem dificuldade de visão. Agora o João Pedro explica o que acontece por trás das telas."</p>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>5</span></div>
+</section>
+
+<!-- 6. PARTE 3 - JOÃO (arquitetura) -->
+<section class="page">
+  <div class="kicker">Parte 3 · João Pedro</div>
+  <h1>O back end</h1>
+  <p class="lead">Uma API REST em Java 21 com Spring Boot guarda os dados de cada usuário e faz todos os cálculos. O app só mostra o que a API responde.</p>
+
+  <h3>Como as partes conversam</h3>
+  <div class="arch">
+    <div class="box t">
+      <h4>App Android</h4>
+      <ul><li>Kotlin + Compose</li><li>Telas e ViewModels</li><li>Repositórios chamam a API</li><li>Guarda o token da sessão</li></ul>
+    </div>
+    <div class="arrow"><div class="line">⇄</div>HTTP + JSON<br>/api/v1</div>
+    <div class="box t">
+      <h4>API Spring Boot</h4>
+      <ul><li>Filtros (log, token, limite)</li><li>Controllers (rotas)</li><li>Services (regras)</li><li>Repositories (JPA)</li></ul>
+    </div>
+    <div class="arrow"><div class="line">⇄</div>SQL</div>
+    <div class="box t">
+      <h4>PostgreSQL 16</h4>
+      <ul><li>10 tabelas</li><li>Criadas pelo Flyway</li><li>Restrições e índices</li><li>Apaga em cascata</li></ul>
+    </div>
+  </div>
+
+  <h2>Tecnologias</h2>
+  <table>
+    <tr><th style="width:32%">O quê</th><th>Para quê</th></tr>
+    <tr><td><b>Java 21 + Spring Boot 4.1</b></td><td>Base da API: rotas, injeção de dependência, configuração por perfil (dev, test, prod).</td></tr>
+    <tr><td><b>Spring Data JPA (Hibernate)</b></td><td>Acesso ao banco com entidades e repositórios; as consultas da especificação estão nos repositories.</td></tr>
+    <tr><td><b>PostgreSQL 16</b></td><td>Banco relacional com 10 tabelas: usuário, categoria, renda, orçamento por categoria, despesa, objetivo, aporte, simulação, sessão e recuperação de senha.</td></tr>
+    <tr><td><b>Flyway</b></td><td>Versiona o banco: <code>V001</code> cria o esquema, <code>V002</code> carrega as 7 categorias. O Hibernate não altera tabelas.</td></tr>
+    <tr><td><b>Argon2id</b></td><td>Algoritmo moderno para guardar senhas; a senha nunca fica salva em texto.</td></tr>
+    <tr><td><b>Docker Compose</b></td><td>Sobe o PostgreSQL com os bancos de desenvolvimento e de teste num comando.</td></tr>
+  </table>
+
+  <h2>Organização em camadas</h2>
+  <div class="flow">
+    <span class="s">RequisicaoFilter</span><span class="a">→</span><span class="s">AutenticacaoFilter</span><span class="a">→</span><span class="s">Controller</span><span class="a">→</span><span class="s">Service</span><span class="a">→</span><span class="s">Repository</span><span class="a">→</span><span class="s">Banco</span>
+  </div>
+  <p class="note">Pacotes: <code>controller</code>, <code>service</code>, <code>repository</code>, <code>model</code>, <code>dto</code>, <code>dominio</code> (regras puras, testáveis sem banco), <code>seguranca</code>, <code>comum</code> e <code>config</code>. Todo erro volta no mesmo formato JSON, e o dinheiro trafega como texto para não perder centavos.</p>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>6</span></div>
+</section>
+
+<!-- 7. PARTE 3 - JOÃO (rotas, segurança, regras, fala) -->
+<section class="page">
+  <div class="kicker">Parte 3 · João Pedro</div>
+  <h1>Rotas, segurança e regras</h1>
+
+  <table>
+    <tr><th style="width:24%">Tela</th><th>Rotas da API</th></tr>
+    <tr><td>Conta</td><td><code>POST /auth/cadastro</code> <code>/auth/login</code> <code>/auth/logout</code> <code>/auth/recuperar-senha</code></td></tr>
+    <tr><td>Configuração</td><td><code>PUT /configuracao/renda</code> <code>PUT /configuracao/categorias</code></td></tr>
+    <tr><td>Home</td><td><code>GET /home</code></td></tr>
+    <tr><td>Gastos</td><td><code>GET</code> e <code>POST /despesas</code> · <code>PUT</code> e <code>DELETE /despesas/{id}</code></td></tr>
+    <tr><td>Objetivos</td><td><code>GET</code> e <code>POST /objetivos</code> · <code>GET /objetivos/{id}</code> · <code>POST /objetivos/{id}/aportes</code></td></tr>
+    <tr><td>Simular</td><td><code>POST /simulacoes/calcular</code> · <code>GET</code> e <code>POST /simulacoes</code></td></tr>
+    <tr><td>Perfil</td><td><code>GET /perfil</code> · <code>PUT /perfil/notificacoes</code></td></tr>
+  </table>
+
+  <div class="grid2" style="margin-top:3mm">
+    <div class="card">
+      <h3>Segurança</h3>
+      <ul>
+        <li>Senha de 8 a 64 caracteres, recusando senhas comuns; guardada com <b>Argon2id</b>.</li>
+        <li>Login gera um <b>token</b>; o banco guarda só o hash dele.</li>
+        <li>Sessão vence após 30 dias sem uso (máximo 90).</li>
+        <li><b>Isolamento:</b> o id do usuário vem só do token, nunca do corpo da requisição. Um usuário não consegue ver os dados de outro.</li>
+        <li>Limite de 120 requisições por minuto.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Regras de negócio</h3>
+      <ul>
+        <li><b>Disponível</b> = renda do mês − gastos do mês (pode ficar negativo).</li>
+        <li><b>Aporte sugerido</b> = valor da meta ÷ prazo em meses.</li>
+        <li><b>Previsão</b> = quanto falta ÷ aporte mensal planejado.</li>
+        <li><b>Simulação</b>: juros compostos de 0,96% ao mês, de 1 a 120 meses.</li>
+      </ul>
+      <p class="note" style="margin-top:2mm">Exemplo: R$ 1.000 iniciais + R$ 500/mês por 24 meses = <b>R$ 14.680,67</b> (R$ 13.000 investidos + R$ 1.680,67 de rendimento).</p>
+    </div>
+  </div>
+
+  <div class="speech">
+    <div class="who">Fala sugerida · João Pedro</div>
+    <p>"Por trás das telas existe uma <b>API REST em Spring Boot</b>, com Java 21 e banco <b>PostgreSQL</b>. O app não calcula nada sozinho: ele pede para a API, e a API responde em JSON.</p>
+    <p>Organizamos o código em camadas: o <b>controller</b> recebe a requisição, o <b>service</b> aplica as regras e o <b>repository</b> conversa com o banco. O banco é criado pelo <b>Flyway</b>, então todos sobem o mesmo banco com um comando.</p>
+    <p>Na segurança, a senha é guardada com Argon2id, o login gera um token, e cada usuário só enxerga os próprios dados: isso tem teste automático. As regras de cálculo ficam num pacote separado, testado sem precisar de banco. Agora o Pedro Henrique apresenta o nosso assistente, o Perdidinho."</p>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>7</span></div>
+</section>
+
+<!-- 8. PARTE 4 - PEDRO (Perdidinho) -->
+<section class="page">
+  <div class="kicker">Parte 4 · Pedro Henrique de Castro Paizante</div>
+  <h1>O Perdidinho</h1>
+  <p class="lead">Um personagem que mora no canto da tela, nas cores do app, e acompanha o seu mês. Ele transforma números em conselhos curtos.</p>
+
+  <div class="shots grid4 crop-mid">
+    <div class="shot"><img src="../telas/perdidinho-home.png" alt=""><span>Na Home, com um aviso</span></div>
+    <div class="shot"><img src="../telas/perdidinho-falas-novas.png" alt=""><span>Lista de dicas</span></div>
+    <div class="shot"><img src="../telas/perdidinho-stage-great.png" alt=""><span>Comemorando o mês</span></div>
+    <div class="shot"><img src="../telas/perdidinho-humores.png" alt="" style="object-position:center"><span>Humores</span></div>
+  </div>
+
+  <div class="grid2" style="margin-top:4mm">
+    <div class="card">
+      <h3>O que ele observa</h3>
+      <ul>
+        <li>Categoria perto do limite ou estourada.</li>
+        <li>Quanto sobra e quanto dá para guardar num objetivo.</li>
+        <li>Comparação com o mês anterior (a partir do dia 15).</li>
+        <li>Maior gasto do mês e gastos que se repetem.</li>
+        <li>Previsão do objetivo e quanto adianta aportar um pouco mais.</li>
+        <li>Simulações salvas que combinam com um objetivo.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Como ele age</h3>
+      <ul>
+        <li>Cada dica tem um botão que leva à tela certa: "Fazer aporte", "Ver gastos", "Ver objetivo".</li>
+        <li>Reage na hora: comemora um aporte, se preocupa com um gasto alto.</li>
+        <li>Anima com cuidado: entra voando, pousa, acena, olha para o balão.</li>
+        <li>Não repete a mesma fala no mesmo dia, e pode ser desligado no Perfil.</li>
+        <li>Roda <b>no próprio celular</b>, com os dados que o app já carregou: nada extra é enviado.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Ele se mexe <span class="note" style="font-weight:500">(detalhe da tela, quadro a quadro)</span></h3>
+  <div class="shots grid4 crop-bottom">
+    <div class="shot"><img src="../telas/movimento-1-entrando-voando.png" alt=""><span>1 · Entra voando</span></div>
+    <div class="shot"><img src="../telas/movimento-2-pousando.png" alt=""><span>2 · Pousa</span></div>
+    <div class="shot"><img src="../telas/movimento-3-comemoracao-subindo.png" alt="" style="object-position:center 45%"><span>3 · Comemora</span></div>
+    <div class="shot"><img src="../telas/movimento-4-comemoracao-acenando.png" alt="" style="object-position:center 45%"><span>4 · Acena</span></div>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>8</span></div>
+</section>
+
+<!-- 9. PARTE 4 - PEDRO (qualidade + fala) -->
+<section class="page">
+  <div class="kicker">Parte 4 · Pedro Henrique de Castro Paizante</div>
+  <h1>Testes e qualidade</h1>
+  <p class="lead">Cada parte do projeto tem testes automáticos que rodam com um comando. Antes de cada entrega, tudo precisa passar.</p>
+
+  <div class="grid3">
+    <div class="stat"><div class="n">90</div><div class="l">testes da API (com banco real)</div></div>
+    <div class="stat"><div class="n">118</div><div class="l">testes do app</div></div>
+    <div class="stat"><div class="n">72</div><div class="l">só para as regras do Perdidinho</div></div>
+  </div>
+
+  <h2>O que os testes garantem</h2>
+  <table>
+    <tr><th style="width:30%">Área</th><th>Exemplos</th></tr>
+    <tr><td>Conta e sessão</td><td>Cadastro, login, logout, sessão expirada, recuperação de senha, limite de tentativas.</td></tr>
+    <tr><td>Home e gastos</td><td>Os números da Home (5.200 / 3.480 / 1.720), gastos no último e no primeiro dia do mês, disponível negativo, editar e apagar.</td></tr>
+    <tr><td>Objetivos e simulação</td><td>Percentual, aporte sugerido, previsão de conclusão, o valor R$ 14.680,67 da simulação.</td></tr>
+    <tr><td>Isolamento</td><td>Usuário B nunca lê nem altera os dados do usuário A.</td></tr>
+    <tr><td>Perdidinho</td><td>Cada regra de dica, os limites de cada aviso, as reações após gasto e aporte.</td></tr>
+    <tr><td>Lint do Android</td><td>Análise automática do código do app sem erros.</td></tr>
+  </table>
+  <p class="note" style="margin-top:2mm">Os testes da API usam um relógio fixo (18/09/2026) para darem sempre o mesmo resultado.</p>
+
+  <div class="speech">
+    <div class="who">Fala sugerida · Pedro Henrique</div>
+    <p>"Este é o <b>Perdidinho</b>. Ele fica no canto da tela e olha os seus números do mês: se uma categoria está perto do limite, se um gasto está se repetindo, quanto dá para guardar num objetivo e quando você vai alcançar a meta. Cada dica tem um botão que já leva para a tela certa.</p>
+    <p>Ele também tem personalidade: entra voando, comemora quando você faz um aporte e fica preocupado quando um gasto passa do limite. E tudo isso roda no próprio celular, sem enviar nenhum dado a mais. Se a pessoa não quiser, desliga no Perfil.</p>
+    <p>Para ter confiança no que construímos, temos <b>208 testes automáticos</b>: 90 na API, rodando contra o banco de verdade, e 118 no app, sendo 72 só para as regras do Perdidinho. Agora vamos mostrar tudo funcionando."</p>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>9</span></div>
+</section>
+
+<!-- 10. DEMO -->
+<section class="page">
+  <div class="kicker">Parte 5 · Todos</div>
+  <h1>Demonstração ao vivo</h1>
+  <p class="lead">Roteiro de uns 5 minutos no emulador. Quem está narrando fala; outro colega mexe no app.</p>
+
+  <table>
+    <tr><th style="width:8%">#</th><th style="width:24%">Quem narra</th><th>O que fazer no app</th></tr>
+    <tr><td>1</td><td>Lucas</td><td>Abrir o app já logado: mostrar a <b>Home</b> com renda, gastos, disponível e o Perdidinho chegando.</td></tr>
+    <tr><td>2</td><td>Vinicius</td><td><b>Gastos → +</b>: registrar "Mercado", R$ 120,50, Alimentação. Mostrar o modal "Gasto adicionado!" e a Home já atualizada.</td></tr>
+    <tr><td>3</td><td>Vinicius</td><td>Em Gastos, tocar na despesa, mudar o valor e salvar. Mostrar que o total do mês muda.</td></tr>
+    <tr><td>4</td><td>João Pedro</td><td><b>Objetivos</b>: abrir "Viagem Europa", fazer um aporte de R$ 1.200 e mostrar o anel de progresso e o histórico.</td></tr>
+    <tr><td>5</td><td>João Pedro</td><td><b>Simular</b>: R$ 1.000 inicial, R$ 500/mês, 24 meses → R$ 14.680,67. Salvar a simulação.</td></tr>
+    <tr><td>6</td><td>Pedro Henrique</td><td>Tocar no <b>Perdidinho</b>: abrir a lista de dicas e usar um botão (por exemplo, "Ver objetivo").</td></tr>
+    <tr><td>7</td><td>Pedro Henrique</td><td>Mostrar a reação dele depois do aporte e onde desligá-lo no <b>Perfil</b>.</td></tr>
+    <tr><td>8</td><td>Lucas</td><td>Encerrar: <b>Sair da conta</b> e mostrar que o botão voltar não volta para dentro do app.</td></tr>
+  </table>
+
+  <h2>Antes de começar (checklist)</h2>
+  <ul class="check">
+    <li>Banco no ar: <code>docker compose up -d</code> na pasta <code>backend</code>.</li>
+    <li>API no ar: <code>./mvnw spring-boot:run</code>, e <code>localhost:8084/api/v1/saude</code> responde <code>{"status":"ok"}</code>.</li>
+    <li>App rodando no emulador, logado numa conta com renda, alguns gastos e um objetivo.</li>
+    <li>Pelo menos 4 gastos iguais (ex.: "Uber") para o Perdidinho mostrar a dica de gasto repetido.</li>
+    <li>Este PDF aberto, para o caso de algo falhar.</li>
+  </ul>
+
+  <div class="speech">
+    <div class="who">Fala de encerramento · Lucas</div>
+    <p>"Então esse é o Sobra: um app que responde quanto sobra do mês, ajuda a guardar esse dinheiro em objetivos e tem um assistente que acompanha a pessoa. Por trás dele, uma API em Spring Boot com banco PostgreSQL, segurança e mais de 200 testes automáticos. Obrigado! Estamos abertos a perguntas."</p>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>10</span></div>
+</section>
+
+<!-- 11. PERGUNTAS + PRÓXIMOS PASSOS -->
+<section class="page">
+  <div class="kicker">Para se preparar</div>
+  <h1>Perguntas prováveis</h1>
+
+  <table>
+    <tr><th style="width:36%">Pergunta</th><th>Resposta curta</th><th style="width:16%">Quem responde</th></tr>
+    <tr><td>Por que Kotlin e não Java no app?</td><td>Kotlin é a linguagem recomendada pelo Google para Android e o Jetpack Compose só existe em Kotlin. No back end usamos Java com Spring Boot.</td><td>Vinicius</td></tr>
+    <tr><td>Como o app sabe quem está logado?</td><td>No login a API devolve um token. O app guarda e envia em cada requisição; a API descobre o usuário pelo token.</td><td>João Pedro</td></tr>
+    <tr><td>Um usuário pode ver os dados de outro?</td><td>Não. Toda consulta filtra pelo usuário do token, e há testes que tentam isso e precisam falhar.</td><td>João Pedro</td></tr>
+    <tr><td>De onde vem a taxa de 0,96%?</td><td>É uma taxa de referência de investimento conservador, configurável. A taxa usada fica gravada em cada simulação.</td><td>João Pedro</td></tr>
+    <tr><td>O Perdidinho usa inteligência artificial?</td><td>Não. São regras que nós escrevemos (ex.: categoria acima de 90% do limite). Por isso é previsível, testado e roda offline.</td><td>Pedro Henrique</td></tr>
+    <tr><td>Os dados ficam no celular?</td><td>Os dados ficam no banco da API. No celular ficam só o token e as preferências do Perdidinho.</td><td>Pedro Henrique</td></tr>
+    <tr><td>Funciona no iPhone?</td><td>Hoje só Android. A API é independente, então um app iOS ou web poderia usar a mesma API.</td><td>Lucas</td></tr>
+  </table>
+
+  <h2>Próximos passos</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Para colocar em produção</h3>
+      <ul>
+        <li>Envio real do e-mail de recuperação de senha (hoje só registra no log).</li>
+        <li>HTTPS com um servidor na nuvem.</li>
+        <li>Backup diário do banco.</li>
+        <li>Opção de apagar a conta (LGPD).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Ideias de funcionalidades</h3>
+      <ul>
+        <li>Notificações do Perdidinho fora do app.</li>
+        <li>Gastos recorrentes (aluguel, assinaturas) lançados sozinhos.</li>
+        <li>Editar e apagar objetivos e aportes.</li>
+        <li>Versão iOS ou web usando a mesma API.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>11</span></div>
+</section>
+
+<!-- 12. ANEXO: COMO RODAR -->
+<section class="page">
+  <div class="kicker">Anexo</div>
+  <h1>Como rodar o projeto</h1>
+  <p class="lead">Para qualquer colega rodar o Sobra no próprio computador.</p>
+
+  <h3>O que precisa ter instalado</h3>
+  <ul>
+    <li><b>Android Studio</b> com um emulador Android (API 26 ou maior).</li>
+    <li><b>Docker</b> (ou um PostgreSQL 16 com os bancos <code>sobra</code> e <code>sobra_test</code>).</li>
+    <li><b>JDK 21</b> para a API.</li>
+  </ul>
+
+  <h3>1. Banco e API</h3>
+  <table>
+    <tr><th style="width:45%">Comando (na pasta <code>backend</code>)</th><th>O que faz</th></tr>
+    <tr><td><code>docker compose up -d</code></td><td>Sobe o PostgreSQL com os bancos de desenvolvimento e de teste (usuário e senha <code>sobra</code>).</td></tr>
+    <tr><td><code>./mvnw spring-boot:run</code></td><td>Sobe a API na porta 8084. O Flyway cria as tabelas sozinho.</td></tr>
+    <tr><td><code>./mvnw test</code></td><td>Roda os 90 testes da API.</td></tr>
+  </table>
+
+  <h3>2. App</h3>
+  <ul>
+    <li>Abrir a pasta raiz do projeto no Android Studio e esperar o Gradle sincronizar.</li>
+    <li>Rodar no <b>emulador</b>. Dentro do emulador, o endereço <code>10.0.2.2</code> é o seu computador, onde a API está.</li>
+    <li>Criar uma conta pela tela de cadastro.</li>
+  </ul>
+
+  <h3>3. Onde está cada coisa</h3>
+  <table>
+    <tr><th style="width:38%">Pasta</th><th>Conteúdo</th></tr>
+    <tr><td><code>app/</code></td><td>App Android: telas (<code>ui/screens</code>), ViewModels, acesso à API (<code>data</code>), Perdidinho (<code>perdidinho</code> e <code>ui/perdidinho</code>).</td></tr>
+    <tr><td><code>backend/</code></td><td>API Spring Boot: <code>controller</code>, <code>service</code>, <code>repository</code>, <code>model</code>, <code>dominio</code>, <code>seguranca</code>.</td></tr>
+    <tr><td><code>backend/src/main/resources/db/migration</code></td><td>Scripts do Flyway que criam o banco.</td></tr>
+    <tr><td><code>docs/roteiro-de-teste.md</code></td><td>Lista passo a passo para testar tudo no emulador.</td></tr>
+  </table>
+
+  <h3>Se algo der errado</h3>
+  <ul>
+    <li>Toda tela mostra "Não foi possível conectar": a API não está no ar ou a porta não é 8084.</li>
+    <li>"Sessão expirada": é só entrar de novo.</li>
+    <li>Gradle não sincroniza: em File, Sync Project with Gradle Files, e conferir o SDK do Android instalado.</li>
+  </ul>
+
+  <div class="foot"><span>Sobra · Apresentação do projeto</span><span>12</span></div>
+</section>
+
+</body>
+</html>
