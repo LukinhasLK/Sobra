@@ -55,6 +55,18 @@ Content-Type: application/json
 GET {{base}}/despesas?mes=2026-11
 Authorization: Bearer {{token}}
 
+### Editar despesa (mesmo corpo e validações do POST; 200 com a despesa; 404 se não for sua)
+# Troque 1 pelo id devolvido no POST acima
+PUT {{base}}/despesas/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"descricao": "Supermercado do mês", "categoria_codigo": "ALIMENTACAO", "data": "2026-11-06", "valor": "135.40"}
+
+### Apagar despesa (definitivo; 204 sem corpo; 404 se não existir ou não for sua)
+DELETE {{base}}/despesas/1
+Authorization: Bearer {{token}}
+
 ### OP-10 Home
 GET {{base}}/home?mes=2026-11
 Authorization: Bearer {{token}}

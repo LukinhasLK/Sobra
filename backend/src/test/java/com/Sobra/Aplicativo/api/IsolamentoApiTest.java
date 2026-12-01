@@ -15,7 +15,8 @@ class IsolamentoApiTest extends ApiTeste {
         Long idA = usuarioDoToken(a);
 
         put("/api/v1/configuracao/renda", "{\"valor\": \"4000.00\"}", a);
-        post("/api/v1/despesas", HomeEGastosApiTest.despesa("Despesa de A", "LAZER", "2026-09-10", "77.00"), a);
+        String despesaA = post("/api/v1/despesas", HomeEGastosApiTest.despesa("Despesa de A", "LAZER", "2026-09-10", "77.00"), a)
+                .texto("id");
         post("/api/v1/simulacoes", SimulacaoApiTest.ENTRADA, a);
         String objetivoA = post("/api/v1/objetivos", "{\"nome\": \"Objetivo de A\", \"valor_meta\": \"1000.00\", \"prazo_meses\": 10}", a)
                 .texto("id");
@@ -39,6 +40,13 @@ class IsolamentoApiTest extends ApiTeste {
                 404, "NAO_ENCONTRADO");
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM aporte WHERE objetivo_id = ?", Integer.class,
                 Long.parseLong(objetivoA)));
+
+        // B tenta editar e apagar a despesa de A: 404 e a despesa continua igual
+        erro(put("/api/v1/despesas/" + despesaA, HomeEGastosApiTest.despesa("De B", "OUTROS", "2026-09-10", "1.00"), b),
+                404, "NAO_ENCONTRADO");
+        erro(enviar("DELETE", "/api/v1/despesas/" + despesaA, null, b), 404, "NAO_ENCONTRADO");
+        assertEquals("77.00", jdbc.queryForObject("SELECT valor::text FROM despesa WHERE id = ?", String.class,
+                Long.parseLong(despesaA)));
 
         // usuario_id enviado pelo cliente é ignorado
         Resposta d = post("/api/v1/despesas", """

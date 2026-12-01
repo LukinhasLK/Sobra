@@ -2,7 +2,7 @@
 
 API REST do app Android **Sobra** (finanças pessoais), feita a partir da
 *Especificação de Trabalho de Back End v1.0*. Implementa o banco de dados (10 tabelas),
-as **22 operações** do contrato (`/api/v1`), as regras de negócio RN-01 a RN-09 e os
+as **22 operações** do contrato (`/api/v1`) mais editar/apagar despesa, as regras de negócio RN-01 a RN-09 e os
 requisitos não funcionais que cabem no código.
 
 **Stack:** Java 21 · Spring Boot 4.1 · Spring Data JPA (Hibernate) · PostgreSQL 16 · Flyway · Argon2id.
@@ -71,6 +71,7 @@ FROM usuario WHERE email = 'lucas@exemplo.com';
 | `api/AutenticacaoApiTest` | E2 e E8: cadastro, login, sessão expirada × token inventado, logout idempotente, sessão deslizante, recuperação e redefinição de senha, limites de taxa. |
 | `api/ConfiguracaoApiTest` | E3: renda (substitui no mesmo mês, preserva meses anteriores), 7 categorias tudo-ou-nada. |
 | `api/HomeEGastosApiTest` | E4 e E5: números da Home (5200 / 3480 / 1720), fronteiras de mês (31/08 e 01/10 ficam de fora), disponível negativo, validações. |
+| `api/DespesasEdicaoApiTest` | Editar e apagar despesa: lista e Home refletem a mudança (inclusive troca de mês), 422 no PUT, apagar duas vezes = 404, despesa de outro usuário = 404 e intacta, id não numérico, 401. |
 | `api/ObjetivosApiTest` | E6: percentuais, aporte sugerido, previsões (2027-11, 2028-03, 2027-03, 2027-10), objetivo concluído, lista vazia. |
 | `api/SimulacaoApiTest` | E7: 14680.67 e a série (mês 0, 1, 2, 12, 24), resultado do cliente ignorado, taxa gravada. |
 | `api/IsolamentoApiTest` | 10.3: usuário B nunca lê nem altera dados de A (404 igual a inexistente), `usuario_id` do cliente ignorado. |
@@ -127,7 +128,7 @@ Todas seguem a recomendação da seção 8. Para mudar, os pontos estão indicad
 | D-08 | Link por e-mail para a página web `/redefinir-senha.html` (token no `#`, válido 30 min, uso único; revoga sessões e avisa por e-mail) | `service/AuthService`, `static/redefinir-senha.html` |
 | D-09 | Estimativas por categoria só como referência | — |
 | D-10 | Catálogo de URLs; objetivo novo nasce com `imagem_url` nulo (o app mostra o padrão) | `service/ObjetivoService#criar` |
-| D-11 | Só criar e listar (sem editar/apagar) | — |
+| D-11 | Despesas: criar, listar, editar (`PUT /despesas/{id}`, mesmo corpo e validações do POST) e apagar (`DELETE /despesas/{id}`, definitivo, 204). Objetivos e aportes: só criar e listar | `service/DespesaService` |
 
 ---
 

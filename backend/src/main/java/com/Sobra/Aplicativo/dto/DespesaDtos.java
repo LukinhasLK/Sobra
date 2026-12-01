@@ -6,7 +6,7 @@ import com.Sobra.Aplicativo.dto.ConfiguracaoDtos.CategoriaRef;
 
 import java.util.List;
 
-/** OP-11 e OP-12. */
+/** OP-11 e OP-12; DespesaRequest também é o corpo do PUT /despesas/{id} (editar). */
 public final class DespesaDtos {
 
     private DespesaDtos() {
