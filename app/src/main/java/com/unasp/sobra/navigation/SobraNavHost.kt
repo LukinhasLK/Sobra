@@ -617,6 +617,11 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 onNotificationsChange = vm::setNotifications,
                 perdidinhoEnabled = perdidinho.enabled,
                 onPerdidinhoChange = perdidinho::changeEnabled,
+                // Mesmas telas da configuração inicial (08 e 09), já com os valores atuais.
+                onBudgetClick = {
+                    setup.loadCurrent()
+                    nav.navigate(Routes.INCOME)
+                },
                 // As quatro linhas abrem diálogos (não há telas para elas no Figma).
                 onPersonalDataClick = { dialog = ProfileDialog.PersonalData },
                 onSecurityClick = { dialog = ProfileDialog.Security },

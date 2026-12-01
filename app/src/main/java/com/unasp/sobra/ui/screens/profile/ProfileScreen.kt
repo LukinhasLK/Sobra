@@ -71,6 +71,8 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     perdidinhoEnabled: Boolean = true,
     onPerdidinhoChange: (Boolean) -> Unit = {},
+    // Abre a configuração inicial já preenchida para corrigir a renda ou as estimativas.
+    onBudgetClick: () -> Unit = {},
 ) {
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -113,6 +115,7 @@ fun ProfileScreen(
                 SettingsCard {
                     SettingsRow(stringResource(R.string.profile_personal_data), onPersonalDataClick)
                     SettingsRow(stringResource(R.string.profile_security), onSecurityClick)
+                    SettingsRow(stringResource(R.string.profile_budget), onBudgetClick)
                     SettingsRow(
                         text = stringResource(R.string.profile_notifications),
                         subtitle = stringResource(R.string.profile_notifications_hint),

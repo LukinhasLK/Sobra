@@ -311,4 +311,5 @@
     <string name="perdidinho_level_info">Dica</string>
     <string name="perdidinho_level_good">Boa notícia</string>
     <string name="profile_perdidinho_hint">Seu guia com avisos sobre o mês e as metas</string>
+    <string name="profile_budget">Renda e categorias</string>
 </resources>
