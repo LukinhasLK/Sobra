@@ -47,8 +47,8 @@ class PerdidinhoSavingsTest {
         assertEquals("troquinho:2026-11-15:37.4", tip.id)
         assertEquals(TipLevel.Good, tip.level)
         assertEquals("Guarda o troquinho?", tip.title)
-        assertEquals("Que tal mandar R$ 2,60 para \"Viagem\"?", tip.text)
-        assertEquals("Guardar R$ 2,60", tip.actionLabel)
+        assertEquals("Que tal mandar R$\u00A02,60 para \"Viagem\"?", tip.text)
+        assertEquals("Guardar R$\u00A02,60", tip.actionLabel)
         val action = tip.action as PerdidinhoAction.QuickSave
         assertEquals(3L, action.goalId)
         assertMoney("2.60", action.amount)
@@ -73,7 +73,7 @@ class PerdidinhoSavingsTest {
 
     @Test fun dicaTroquinho_naoPassaDoQueFalta() {
         val tip = PerdidinhoRoundUp.roundUpTip(snap(goals = listOf(goal(1, "999", "1000"))), bd("37.40"))!!
-        assertEquals("Guardar R$ 1,00", tip.actionLabel)
+        assertEquals("Guardar R$\u00A01,00", tip.actionLabel)
         assertMoney("1", (tip.action as PerdidinhoAction.QuickSave).amount)
     }
 
@@ -85,7 +85,7 @@ class PerdidinhoSavingsTest {
         assertEquals(TipLevel.Good, tip.level)
         assertEquals(Mood.Happy, tip.mood)
         assertTrue(tip.title.startsWith("Guardado!"))
-        assertEquals("R$ 2,60 foram para \"Viagem\", que já tem 45%.", tip.text)
+        assertEquals("R$\u00A02,60 foram para \"Viagem\", que já tem 45%.", tip.text)
         val done = PerdidinhoRoundUp.afterQuickSave(goal(1, "1000", "1000", "Viagem"), bd("2.60"))
         assertTrue(done.text.contains("chegou lá"))
     }
@@ -134,7 +134,7 @@ class PerdidinhoSavingsTest {
         assertEquals("nivel:2", up.id)
         assertEquals(StageTone.Great, up.tone)
         assertEquals("Subi de nível! Agora sou Broto", up.lines[0].title)
-        assertEquals("Faltam R$ 400,00 para virar Poupador.", up.lines[1].text)
+        assertEquals("Faltam R$\u00A0400,00 para virar Poupador.", up.lines[1].text)
         val max = PerdidinhoLevels.levelUpStage(3, level("10000"))!!
         assertEquals("nivel:5", max.id)
         assertTrue(max.lines[1].title.startsWith("Nível máximo"))

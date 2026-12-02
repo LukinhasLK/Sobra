@@ -21,7 +21,11 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,7 +39,9 @@ import com.unasp.sobra.data.CreditCardCatalog
 import com.unasp.sobra.ui.components.AmountCard
 import com.unasp.sobra.ui.components.AuthHeader
 import com.unasp.sobra.ui.components.Badge
+import com.unasp.sobra.ui.components.CardChoiceList
 import com.unasp.sobra.ui.components.CreditCardArt
+import com.unasp.sobra.ui.components.SecondaryButton
 import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.FormScreen
 import com.unasp.sobra.ui.components.PrimaryButton
@@ -50,6 +56,7 @@ import com.unasp.sobra.ui.theme.SobraTheme
 import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.theme.manrope
 import java.math.BigDecimal
+import java.util.Locale
 
 private val MiniCardWidth = 64.dp
 
@@ -86,6 +93,9 @@ fun CardAdvisorScreen(
     onRecommend: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    // Cartão que a pessoa usa hoje: id do catálogo, "outro", "nenhum" ou null (não respondeu).
+    currentCardId: String? = null,
+    onCurrentCardChange: (String) -> Unit = {},
 ) {
     // Ao aparecer um resultado novo, rola a tela até ele (o botão fica no rodapé).
     val resultRequester = remember { BringIntoViewRequester() }
@@ -123,6 +133,7 @@ fun CardAdvisorScreen(
                 prefixGap = Dimens.Space12,
                 radius = Dimens.Radius20,
             )
+            CurrentCardSection(income, currentCardId, onCurrentCardChange)
             InfoCard {
                 Text(stringResource(R.string.cards_why_title), style = SectionTitle, color = SobraColors.TextPrimary)
                 Text(stringResource(R.string.cards_why_body), style = Body, color = SobraColors.TextSecondary)
@@ -142,6 +153,84 @@ fun CardAdvisorScreen(
                 }
                 Text(stringResource(R.string.cards_disclaimer), style = Caption, color = SobraColors.TextSecondary)
             }
+        }
+    }
+}
+
+private const val MAX_BETTER = 3
+
+/** "Seu cartão hoje" + "Cartões melhores que o seu": reage à renda digitada e à troca de cartão. */
+@Composable
+private fun CurrentCardSection(income: BigDecimal, currentId: String?, onChange: (String) -> Unit) {
+    // Lista de troca aberta/fechada; rememberSaveable sobrevive à rotação da tela.
+    var changing by rememberSaveable { mutableStateOf(false) }
+    val current = CreditCardCatalog.byId(currentId)
+    val better = CreditCardCatalog.betterCardsThan(currentId, income)
+
+    InfoCard {
+        Text(stringResource(R.string.cards_current_title), style = SectionTitle, color = SobraColors.TextPrimary)
+        when {
+            current != null -> Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CreditCardArt(current, compact = true, radius = Dimens.Radius8, modifier = Modifier.width(MiniCardWidth))
+                Text(current.name, style = AltName, color = SobraColors.TextPrimary)
+            }
+            currentId == CreditCardCatalog.CURRENT_OTHER ->
+                Text(stringResource(R.string.card_choice_other), style = AltName, color = SobraColors.TextPrimary)
+            currentId == CreditCardCatalog.CURRENT_NONE ->
+                Text(stringResource(R.string.card_choice_none), style = AltName, color = SobraColors.TextPrimary)
+            else -> Text(stringResource(R.string.cards_current_unknown), style = Body, color = SobraColors.TextSecondary)
+        }
+        SecondaryButton(
+            stringResource(if (changing) R.string.cards_current_close else R.string.cards_current_change),
+            onClick = { changing = !changing },
+        )
+        if (changing) {
+            CardChoiceList(
+                selectedId = currentId,
+                onSelect = {
+                    onChange(it)
+                    changing = false // escolheu: a lista fecha sozinha
+                },
+            )
+        }
+    }
+
+    // Sem resposta ainda: não mostra a seção de comparação (não há "cartão atual" para vencer).
+    if (currentId == null) return
+    val titleRes = if (current == null) R.string.cards_better_title_no_card else R.string.cards_better_title
+    Text(stringResource(titleRes), style = SectionTitle, color = SobraColors.TextPrimary)
+    if (better.isEmpty()) {
+        InfoCard { Text(stringResource(R.string.cards_better_none), style = Body, color = SobraColors.TextPrimary) }
+    } else {
+        better.take(MAX_BETTER).forEach { BetterCardRow(it, current) }
+    }
+}
+
+/** Linha de um cartão melhor, com o motivo resumido ("+1,2 pt por dólar, sala VIP"). */
+@Composable
+private fun BetterCardRow(card: CreditCardOffer, current: CreditCardOffer?) {
+    val reasons = buildList {
+        val points = String.format(Locale("pt", "BR"), "%.1f", if (current == null) card.pointsPerUsd else card.pointsPerUsd - current.pointsPerUsd)
+        if (current == null) add(stringResource(R.string.cards_reason_points, points))
+        else add(stringResource(R.string.cards_reason_points_more, points))
+        if (card.vipLounge && current?.vipLounge != true) add(stringResource(R.string.cards_reason_vip))
+        if (card.annualFee == "Grátis" && current?.annualFee != "Grátis") add(stringResource(R.string.cards_reason_free_fee))
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .sobraCard(Dimens.Radius16)
+            .padding(Dimens.Space12),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CreditCardArt(card, compact = true, radius = Dimens.Radius8, modifier = Modifier.width(MiniCardWidth))
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
+            Text(card.name, style = AltName, color = SobraColors.TextPrimary)
+            Text(reasons.joinToString(stringResource(R.string.cards_reason_separator)), style = AltDetail, color = SobraColors.TealDark)
         }
     }
 }
@@ -304,6 +393,7 @@ private fun CardAdvisorScreenPreview() {
             recommendation = CreditCardCatalog.recommend(income),
             tab = CardTab.ForYou, onTabChange = {},
             onRecommend = {}, onBack = {},
+            currentCardId = "inter_gold",
         )
     }
 }

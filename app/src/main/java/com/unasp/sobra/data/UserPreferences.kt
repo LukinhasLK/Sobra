@@ -27,11 +27,30 @@ class UserPreferences(context: Context) {
         _income.value = value
     }
 
+    private val _currentCard = MutableStateFlow(prefs.getString(KEY_CURRENT_CARD, null))
+
+    /** Cartão que a pessoa usa hoje: id do catálogo, [CreditCardCatalog.CURRENT_OTHER], [CreditCardCatalog.CURRENT_NONE] ou null (não respondeu). */
+    val currentCard: StateFlow<String?> = _currentCard.asStateFlow()
+
+    /** Guarda o cartão atual (id do catálogo, "outro" ou "nenhum"). */
+    fun saveCurrentCard(id: String) {
+        prefs.edit { putString(KEY_CURRENT_CARD, id) }
+        _currentCard.value = id
+    }
+
+    /** Troca de conta no mesmo aparelho: o cartão e a renda eram da pessoa anterior. */
+    fun clearForNewAccount() {
+        prefs.edit { remove(KEY_CURRENT_CARD); remove(KEY_INCOME) }
+        _currentCard.value = null
+        _income.value = null
+    }
+
     private fun readIncome(): BigDecimal? = prefs.getString(KEY_INCOME, null)?.toBigDecimalOrNull()
 
     // companion object = membros "static" da classe, como no Java.
     private companion object {
         const val FILE_NAME = "sobra_user"
         const val KEY_INCOME = "monthly_income"
+        const val KEY_CURRENT_CARD = "current_card"
     }
 }

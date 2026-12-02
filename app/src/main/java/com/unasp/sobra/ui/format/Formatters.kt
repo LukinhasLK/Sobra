@@ -16,7 +16,8 @@ import java.util.Locale
 private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
 private val SYMBOLS = DecimalFormatSymbols(PT_BR) // ponto no milhar, vírgula no decimal
 
-private const val CURRENCY_PREFIX = "R$ "
+// Espaço NÃO separável (U+00A0): "R$" nunca fica numa linha e o número na outra.
+private const val CURRENCY_PREFIX = "R$\u00A0"
 private const val CENTS_SCALE = 2
 
 // TODO: limites monetários não definidos no design. Qual o valor máximo aceito nos campos?

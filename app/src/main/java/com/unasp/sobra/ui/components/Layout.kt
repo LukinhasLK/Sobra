@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -74,6 +79,13 @@ fun SobraScreen(
 }
 
 /**
+ * Rolagem (em px) do formulário visível. O Perdidinho é desenhado FORA das telas (no NavHost), então
+ * o formulário publica a rolagem aqui e o mascote sobe junto com o conteúdo, como parte do cabeçalho.
+ * `null` = ninguém escutando (prévias e testes).
+ */
+val LocalFormScroll = staticCompositionLocalOf<MutableIntState?> { null }
+
+/**
  * Esqueleto das telas de formulário: parte de cima rolável e ações presas no rodapé.
  * `imePadding()` sobe o conteúdo quando o teclado abre.
  * TODO: comportamento com teclado além do imePadding() não definido (ex.: rolar até o campo focado?).
@@ -84,6 +96,14 @@ fun FormScreen(
     footer: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // rememberScrollState guarda a posição da rolagem entre recomposições.
+    val scroll = rememberScrollState()
+    val published = LocalFormScroll.current
+    if (published != null) {
+        // snapshotFlow transforma a leitura do estado em um fluxo: cada mudança de rolagem é publicada.
+        LaunchedEffect(scroll) { snapshotFlow { scroll.value }.collect { published.intValue = it } }
+        DisposableEffect(published) { onDispose { published.intValue = 0 } } // ao sair, o mascote volta ao topo
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -96,8 +116,7 @@ fun FormScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                // rememberScrollState guarda a posição da rolagem entre recomposições.
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scroll),
             content = content,
         )
         footer()

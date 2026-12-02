@@ -59,6 +59,8 @@ public class TratadorErros {
         RESTRICOES.put("ck_renda_vigencia_valor", campo("valor", "DEVE_SER_POSITIVO"));
         RESTRICOES.put("ck_orcamento_categoria_valor", campo("valor_estimado", "DEVE_SER_POSITIVO"));
         RESTRICOES.put("ck_simulacao_valores", campo("aporte_mensal", "DEVE_SER_POSITIVO"));
+        RESTRICOES.put("uq_conta_pagamento_mes", ErroApi.contaJaPaga());          // pagamento concorrente
+        RESTRICOES.put("uq_conta_pagamento_despesa", ErroApi.contaJaPaga());
         RESTRICOES.put("ck_simulacao_prazo", campo("prazo_meses", "FORA_DO_LIMITE"));
     }
 

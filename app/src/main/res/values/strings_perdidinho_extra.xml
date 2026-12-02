@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos novos do Perdidinho: fantasias (skins) e personalidades (seletor de aparência).
+     As falas de cada personalidade ficam no código (perdidinho/PerdidinhoVoice.kt), como as demais
+     falas do Perdidinho, para o cérebro continuar testável com JUnit comum. -->
+<resources>
+    <!-- Perfil e cabeçalho do seletor -->
+    <string name="profile_perdidinho_style">Aparência do Perdidinho</string>
+    <string name="profile_perdidinho_style_hint">Fantasia e jeito de falar</string>
+    <string name="perdidinho_style_title">Aparência do Perdidinho</string>
+    <string name="perdidinho_style_subtitle">Ele continua o mesmo, só muda o estilo.</string>
+    <string name="perdidinho_style_preview">%1$s · %2$s</string>
+
+    <!-- Personalidade -->
+    <string name="perdidinho_persona_section">Jeito de falar</string>
+    <string name="perdidinho_persona_calmo">Calmo</string>
+    <string name="perdidinho_persona_calmo_desc">Acolhedor e tranquilo, do jeito de sempre.</string>
+    <string name="perdidinho_persona_animado">Animado</string>
+    <string name="perdidinho_persona_animado_desc">Comemora tudo e pula mais.</string>
+    <string name="perdidinho_persona_professor">Professor</string>
+    <string name="perdidinho_persona_professor_desc">Explica o porquê e usa o nome certo das coisas.</string>
+    <string name="perdidinho_persona_treinador">Treinador</string>
+    <string name="perdidinho_persona_treinador_desc">Direto e motivador: constância vence.</string>
+    <string name="perdidinho_persona_zen">Zen</string>
+    <string name="perdidinho_persona_zen_desc">Fala pouco. Só puxa assunto em avisos importantes; o resto, quando você chama.</string>
+    <string name="perdidinho_persona_piadista">Piadista</string>
+    <string name="perdidinho_persona_piadista_desc">Trocadilhos de dinheiro a cada passo, sem perder a seriedade nos avisos.</string>
+    <string name="perdidinho_persona_suggest">Usar a fantasia %1$s, que combina</string>
+
+    <!-- Fantasias -->
+    <string name="perdidinho_skin_section">Fantasia</string>
+    <string name="perdidinho_skin_description">%1$s: %2$s</string>
+    <string name="perdidinho_next">Próximo</string>
+    <string name="perdidinho_skin_selected">Selecionada</string>
+    <string name="perdidinho_skin_locked_months">Disponível em %1$s</string>
+    <string name="perdidinho_skin_locked_cup">Disponível em %1$s de ano de Copa</string>
+    <string name="perdidinho_skin_group_classic">Clássicas</string>
+    <string name="perdidinho_skin_group_finance">Finanças</string>
+    <string name="perdidinho_skin_group_fun">Divertidas</string>
+    <string name="perdidinho_skin_group_dates">Datas especiais</string>
+    <string name="perdidinho_skin_auto">Automática</string>
+    <string name="perdidinho_skin_auto_desc">Veste a fantasia da data (Natal, Halloween, Festa Junina...) e, fora delas, o Clássico.</string>
+    <string name="perdidinho_skin_auto_today">Hoje: %1$s</string>
+
+    <string name="perdidinho_skin_classico">Clássico</string>
+    <string name="perdidinho_skin_classico_pieces">sem acessórios</string>
+    <string name="perdidinho_skin_cavalheiro">Cavalheiro</string>
+    <string name="perdidinho_skin_cavalheiro_pieces">cartola e gravata-borboleta</string>
+    <string name="perdidinho_skin_executivo">Executivo</string>
+    <string name="perdidinho_skin_executivo_pieces">gravata</string>
+    <string name="perdidinho_skin_formando">Formando</string>
+    <string name="perdidinho_skin_formando_pieces">capelo</string>
+    <string name="perdidinho_skin_mago">Mago do orçamento</string>
+    <string name="perdidinho_skin_mago_pieces">chapéu de mago</string>
+    <string name="perdidinho_skin_foco">Foco total</string>
+    <string name="perdidinho_skin_foco_pieces">fone de ouvido</string>
+    <string name="perdidinho_skin_investidor">Investidor</string>
+    <string name="perdidinho_skin_investidor_pieces">cartola dourada e moeda</string>
+    <string name="perdidinho_skin_cofrinho">Cofrinho</string>
+    <string name="perdidinho_skin_cofrinho_pieces">orelhas de porquinho e moedas</string>
+    <string name="perdidinho_skin_analista">Analista</string>
+    <string name="perdidinho_skin_analista_pieces">óculos e gráfico subindo</string>
+    <string name="perdidinho_skin_pirata">Pirata</string>
+    <string name="perdidinho_skin_pirata_pieces">bandana e tapa-olho</string>
+    <string name="perdidinho_skin_astronauta">Astronauta</string>
+    <string name="perdidinho_skin_astronauta_pieces">capacete e antena</string>
+    <string name="perdidinho_skin_chef">Chef</string>
+    <string name="perdidinho_skin_chef_pieces">chapéu de cozinheiro e lenço no pescoço</string>
+    <string name="perdidinho_skin_detetive">Detetive</string>
+    <string name="perdidinho_skin_detetive_pieces">chapéu de detetive e lupa</string>
+    <string name="perdidinho_skin_ninja">Ninja</string>
+    <string name="perdidinho_skin_ninja_pieces">faixa na testa</string>
+    <string name="perdidinho_skin_rockstar">Rockstar</string>
+    <string name="perdidinho_skin_rockstar_pieces">óculos de estrela e raio</string>
+    <string name="perdidinho_skin_treinador">Treinador</string>
+    <string name="perdidinho_skin_treinador_pieces">boné e apito</string>
+    <string name="perdidinho_skin_natal">Natal</string>
+    <string name="perdidinho_skin_natal_pieces">gorro de Papai Noel</string>
+    <string name="perdidinho_skin_halloween">Halloween</string>
+    <string name="perdidinho_skin_halloween_pieces">chapéu de bruxa</string>
+    <string name="perdidinho_skin_junina">Festa Junina</string>
+    <string name="perdidinho_skin_junina_pieces">chapéu de palha e lenço xadrez</string>
+    <string name="perdidinho_skin_copa">Copa</string>
+    <string name="perdidinho_skin_copa_pieces">cachecol verde e amarelo</string>
+</resources>

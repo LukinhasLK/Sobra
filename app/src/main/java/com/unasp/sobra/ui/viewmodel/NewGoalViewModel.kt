@@ -10,6 +10,9 @@ import com.unasp.sobra.data.Graph
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
+/** O objetivo que acabou de ser criado. */
+data class NewGoal(val name: String, val target: BigDecimal, val months: Int)
+
 /** Formulário da tela 14 (Novo objetivo). */
 class NewGoalViewModel : ViewModel() {
     var name by mutableStateOf("")
@@ -27,8 +30,8 @@ class NewGoalViewModel : ViewModel() {
     fun changeTarget(value: BigDecimal) { target = value }
     fun changeMonths(value: Int) { months = value }
 
-    /** Objetivo criado (a tela volta para a lista). */
-    val created = Event<Unit>()
+    /** Objetivo criado, com o que foi salvo (o Perdidinho comenta e a tela volta para a lista). */
+    val created = Event<NewGoal>()
 
     fun create() {
         if (loading) return
@@ -42,10 +45,12 @@ class NewGoalViewModel : ViewModel() {
         }
         loading = true
         error = null
+        // Copia os valores antes de lançar: o formulário pode mudar enquanto a rede responde.
+        val sent = NewGoal(name.trim(), target, months)
         viewModelScope.launch {
             val message = runSubmit { Graph.goals.create(name, target, months) }
             loading = false
-            if (message == null) created.send(Unit) else error = message
+            if (message == null) created.send(sent) else error = message
         }
     }
 

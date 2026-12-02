@@ -3,6 +3,15 @@ package com.unasp.sobra.navigation
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.IntOffset
+import com.unasp.sobra.ui.components.LocalFormScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,11 +29,16 @@ import com.unasp.sobra.ui.perdidinho.PerdidinhoStage
 import com.unasp.sobra.ui.perdidinho.PerdidinhoFloating
 import com.unasp.sobra.perdidinho.PerdidinhoScreen
 import com.unasp.sobra.perdidinho.PerdidinhoAction
+import com.unasp.sobra.perdidinho.withoutActionOn
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import com.unasp.sobra.ui.components.MessageDialog
@@ -45,7 +59,14 @@ import com.unasp.sobra.R
 import com.unasp.sobra.data.Graph
 import java.time.LocalDate
 import com.unasp.sobra.ui.viewmodel.PerdidinhoViewModel
+import com.unasp.sobra.ui.viewmodel.MonthSummaryViewModel
+import com.unasp.sobra.ui.screens.summary.MonthSummaryScreen
+import com.unasp.sobra.ui.screens.summary.totalSaved
+import com.unasp.sobra.perdidinho.MonthComparison
+import com.unasp.sobra.perdidinho.PerdidinhoSummary
 import com.unasp.sobra.perdidinho.buildSnapshot
+import com.unasp.sobra.perdidinho.buildCardHint
+import com.unasp.sobra.data.clearAccountLocalData
 import com.unasp.sobra.perdidinho.notify.PerdidinhoReminders
 import com.unasp.sobra.perdidinho.notify.rememberNotificationPermissionRequest
 import com.unasp.sobra.perdidinho.Achievement
@@ -70,6 +91,15 @@ import com.unasp.sobra.ui.model.Category
 import com.unasp.sobra.ui.screens.auth.LoginScreen
 import com.unasp.sobra.ui.screens.auth.RecoverPasswordScreen
 import com.unasp.sobra.ui.screens.auth.RegisterScreen
+import com.unasp.sobra.bills.notify.BillReminders
+import com.unasp.sobra.budget.notify.BudgetAlertNotifications
+import com.unasp.sobra.domain.Bill
+import com.unasp.sobra.perdidinho.notify.rememberNotificationPermissionRequest
+import com.unasp.sobra.ui.screens.bills.BillFormScreen
+import com.unasp.sobra.ui.screens.bills.BillsScreen
+import com.unasp.sobra.ui.viewmodel.BillArgs
+import com.unasp.sobra.ui.viewmodel.BillFormViewModel
+import com.unasp.sobra.ui.viewmodel.BillsViewModel
 import com.unasp.sobra.ui.screens.expenses.ExpensesScreen
 import com.unasp.sobra.ui.screens.expenses.NewExpenseScreen
 import com.unasp.sobra.ui.screens.goals.GoalDetailScreen
@@ -81,6 +111,7 @@ import com.unasp.sobra.ui.screens.onboarding.OnboardingPages
 import com.unasp.sobra.ui.screens.onboarding.SplashScreen
 import com.unasp.sobra.ui.screens.profile.ProfileScreen
 import com.unasp.sobra.ui.screens.setup.CategoriesScreen
+import com.unasp.sobra.ui.screens.setup.CurrentCardScreen
 import com.unasp.sobra.ui.screens.setup.IncomeScreen
 import com.unasp.sobra.ui.screens.simulate.SavedSimulationsScreen
 import com.unasp.sobra.ui.screens.simulate.SimulateScreen
@@ -125,6 +156,7 @@ object Routes {
     const val REGISTER = "register"                     // 06
     const val RECOVER_PASSWORD = "recover_password"     // 07
     const val INCOME = "setup/income"                   // 08
+    const val SETUP_CARD = "setup/card"                 // passo 2 de 3 (fora do Figma): cartão atual
     const val CATEGORIES = "setup/categories"           // 09
     const val HOME = "home"                             // 10
     const val EXPENSES = "expenses"                     // 11
@@ -140,6 +172,16 @@ object Routes {
         "&${ExpenseArgs.CATEGORY}={${ExpenseArgs.CATEGORY}}" +
         "&${ExpenseArgs.DATE}={${ExpenseArgs.DATE}}" +
         "&${ExpenseArgs.AMOUNT}={${ExpenseArgs.AMOUNT}}"
+
+    // Contas do mês (fora do Figma): contas fixas com dia de vencimento. Mesmo esquema das despesas:
+    // a edição leva os dados atuais da conta na rota.
+    const val BILLS = "bills"
+    const val NEW_BILL = "bills/new"
+    const val EDIT_BILL = "bills/{${BillArgs.ID}}/edit" +
+        "?${BillArgs.DESCRIPTION}={${BillArgs.DESCRIPTION}}" +
+        "&${BillArgs.CATEGORY}={${BillArgs.CATEGORY}}" +
+        "&${BillArgs.DAY}={${BillArgs.DAY}}" +
+        "&${BillArgs.AMOUNT}={${BillArgs.AMOUNT}}"
     const val SIMULATE = "simulate"                     // 16
     const val SIMULATION_RESULT = "simulate/result"     // 17
     const val SAVED_SIMULATIONS = "simulate/saved"      // 18
@@ -152,14 +194,25 @@ object Routes {
     const val SESSION_EXPIRED = "session_expired"       // 24
     const val CARD_ADVISOR = "profile/card_advisor"     // fora do Figma: cartão ideal
     const val INVEST = "profile/invest"                 // fora do Figma: onde investir
+    const val ARG_SUMMARY_MONTH = "mes"
+    const val SUMMARY = "summary?$ARG_SUMMARY_MONTH={$ARG_SUMMARY_MONTH}" // fora do Figma: resumo de um mês fechado
 
     fun goalDetail(goalId: Long) = "goals/$goalId"
+
+    /** Resumo do mês; sem mês, abre o mês passado. */
+    fun summary(month: YearMonth? = null) = if (month == null) "summary" else "summary?$ARG_SUMMARY_MONTH=$month"
 
     /**
      * Rota de edição já preenchida. `Uri.encode` troca espaços, acentos, "&", "?" e "/" da
      * descrição por códigos `%XX`; sem isso, "Pão & leite" quebraria a rota no "&". A Navigation
      * desfaz a codificação antes de entregar o texto ao ViewModel.
      */
+    fun editBill(bill: Bill) = "bills/${bill.id}/edit" +
+        "?${BillArgs.DESCRIPTION}=${Uri.encode(bill.description)}" +
+        "&${BillArgs.CATEGORY}=${categoryToCode(bill.category)}" +
+        "&${BillArgs.DAY}=${bill.dueDay}" +
+        "&${BillArgs.AMOUNT}=${bill.amount.toMoney()}"
+
     fun editExpense(expense: Expense) = "expenses/${expense.id}/edit" +
         "?${ExpenseArgs.DESCRIPTION}=${Uri.encode(expense.title)}" +
         "&${ExpenseArgs.CATEGORY}=${categoryToCode(expense.category)}" +
@@ -298,6 +351,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             PerdidinhoAction.NewGoal -> nav.navigate(Routes.NEW_GOAL)
             is PerdidinhoAction.OpenGoal -> nav.navigate(Routes.goalDetail(action.goalId))
             PerdidinhoAction.OpenSimulate -> onTab(BottomTab.Simulate)
+            PerdidinhoAction.OpenCardAdvisor -> nav.navigate(Routes.CARD_ADVISOR)
+            is PerdidinhoAction.OpenMonthSummary -> nav.navigate(Routes.summary(action.month))
             // Reaproveita a configuração inicial: renda e depois categorias (também serve para corrigir).
             PerdidinhoAction.OpenIncome -> {
                 setup.loadCurrent() // já preenchida: não apaga as estimativas ao concluir
@@ -311,7 +366,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     OnEvent(simulation.calculated) { nav.navigate(Routes.SIMULATION_RESULT) }
     OnEvent(simulation.saved) { nav.navigate(Routes.SAVED_SIMULATIONS) }
 
-    // Rota visível agora: o Perdidinho só aparece nas abas (não em login, formulários e diálogos).
+    // Rota visível agora: o Perdidinho aparece nas abas e nas telas de adicionar/editar (não em login, cadastro, splash e diálogos).
     val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
     val perdidinhoScreen = perdidinhoScreenFor(currentRoute)
     // Ao entrar em Gastos, Objetivos ou Simular, o Perdidinho pode puxar uma dica do mês.
@@ -320,8 +375,22 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
         perdidinhoScreen?.let(perdidinho::onScreenShown)
     }
 
+    // Rolagem do formulário visível (publicada pelo FormScreen): o mascote compacto sobe junto.
+    val formScroll = remember { mutableIntStateOf(0) }
+    CompositionLocalProvider(LocalFormScroll provides formScroll) {
     Box(modifier = modifier.fillMaxSize()) {
-    NavHost(navController = nav, startDestination = Routes.SPLASH, modifier = Modifier.fillMaxSize()) {
+    // Transição curta: a tela nova entra por cima em 120 ms e a antiga não some aos poucos. O Perdidinho
+    // muda de canto entre abas e formulários; com o fade padrão (~700 ms) ele "pulava" sobre a tela velha
+    // (ex.: em cima do botão Contas). Assim a troca de posição acompanha a troca de tela.
+    NavHost(
+        navController = nav,
+        startDestination = Routes.SPLASH,
+        modifier = Modifier.fillMaxSize(),
+        enterTransition = { fadeIn(tween(NAV_FADE_MS)) },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { fadeOut(tween(NAV_FADE_MS)) },
+    ) {
 
         // ---- 01 Splash ----
         composable(Routes.SPLASH) {
@@ -406,6 +475,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             // Limpa a pilha: "voltar" na Renda não deve reabrir o cadastro de uma conta que já existe.
             OnEvent(auth.registered) {
                 perdidinho.resetForNewAccount() // conta nova: boas-vindas do Perdidinho de novo
+                clearAccountLocalData(appContext, userPreferences)
                 resetSession(Routes.INCOME)
             }
         }
@@ -437,8 +507,25 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             )
             OnEvent(setup.incomeSaved) {
                 userPreferences.saveIncome(setup.income) // cópia local: preenche a tela de cartões
-                nav.navigate(Routes.CATEGORIES)
+                nav.navigate(Routes.SETUP_CARD)
             }
+        }
+
+        // ---- Passo 2 de 3: cartão que a pessoa usa hoje (só local, não vai ao servidor) ----
+        composable(Routes.SETUP_CARD) {
+            val saved by userPreferences.currentCard.collectAsState()
+            // Começa na escolha já salva (útil ao refazer o cadastro) e sobrevive à rotação.
+            var picked by rememberSaveable { mutableStateOf(saved) }
+            CurrentCardScreen(
+                selectedId = picked,
+                onSelect = { picked = it },
+                onBack = back,
+                onContinue = {
+                    picked?.let(userPreferences::saveCurrentCard)
+                    nav.navigate(Routes.CATEGORIES)
+                },
+                onSkip = { nav.navigate(Routes.CATEGORIES) },
+            )
         }
 
         // ---- 09 Categorias ----
@@ -471,6 +558,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             // Roda toda vez que a Home volta a aparecer (ex.: depois de salvar uma despesa) e
             // quando o Perdidinho guarda um troquinho (dataVersion muda).
             LaunchedEffect(perdidinho.dataVersion) { vm.refresh() }
+            // Liga o aviso de vencimento de contas (uma tarefa por dia; chamar de novo não duplica).
+            val context = LocalContext.current
+            LaunchedEffect(Unit) { BillReminders.schedule(context) }
             // Toda vez que os dados do mês chegam, o Perdidinho analisa e decide se fala algo.
             val loaded = vm.state as? Load.Success
             LaunchedEffect(loaded) {
@@ -479,11 +569,15 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                         buildSnapshot(
                             LocalDate.now(), ui.summary, ui.estimates, ui.goals,
                             ui.previousMonth, ui.expenses, ui.simulations, ui.history,
+                            cardHint = buildCardHint(userPreferences.currentCard.value, ui.summary.income),
+                            forecast = ui.summary.forecast,
                         ),
                         ui.summary.firstName,
                     )
                 }
             }
+            // Notificação local de orçamento: só a primeira vez que cada categoria passa de 80% e de 100%.
+            LaunchedEffect(loaded) { loaded?.data?.let { BudgetAlertNotifications.notifyNew(context, it.budgetAlerts) } }
             // As três telas que o design já tinha: skeleton (21), erro (22) e a Home (10).
             when (val state = vm.state) {
                 Load.Loading -> HomeSkeletonScreen(onTabSelected = onTab)
@@ -503,6 +597,16 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     onAddGoal = { nav.navigate(Routes.NEW_GOAL) },
                     onNotificationsClick = { /* TODO: tela de notificações não existe no Figma */ },
                     onTabSelected = onTab,
+                    upcomingBills = state.data.upcomingBills,
+                    hasBills = state.data.hasBills,
+                    allBillsPaid = state.data.billsAllPaid,
+                    onBillsClick = { nav.navigate(Routes.BILLS) },
+                    forecast = state.data.summary.forecast,
+                    budgetAlerts = state.data.budgetAlerts,
+                    budgetUsages = state.data.budgetUsages,
+                    summaryMonth = state.data.summaryMonth,
+                    onSummaryClick = { nav.navigate(Routes.summary(state.data.summaryMonth)) },
+                    onSummaryDismiss = vm::dismissSummaryCard,
                 )
             }
         }
@@ -517,9 +621,12 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     month = vm.month,
                     expenses = (state as? Load.Success)?.data?.expenses.orEmpty(),
                     loading = state == Load.Loading,
+                    monthsAhead = vm.monthsAhead,
+                    receivedBack = (state as? Load.Success)?.data?.receivedBack ?: java.math.BigDecimal.ZERO,
                     onMonthSelected = vm::selectMonth,
                     onAddExpense = { nav.navigate(Routes.NEW_EXPENSE) },
                     onExpenseClick = { nav.navigate(Routes.editExpense(it)) },
+                    onBillsClick = { nav.navigate(Routes.BILLS) },
                     onTabSelected = onTab,
                 )
             }
@@ -559,6 +666,59 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             OnEvent(vm.changed) { back() }
         }
 
+        // ---- Contas do mês (fora do Figma) ----
+        composable(Routes.BILLS) {
+            val vm: BillsViewModel = viewModel()
+            LaunchedEffect(Unit) { vm.refresh() }
+            // Primeira vez que a lista do mês chega: o Perdidinho avisa das contas atrasadas.
+            // (A chave é só "chegou?" e o mês: atualizar depois de pagar não dispara de novo.)
+            val billsLoaded = vm.state as? Load.Success
+            LaunchedEffect(billsLoaded != null, vm.month) { billsLoaded?.data?.let(perdidinho::onBillsShown) }
+            OnEvent(vm.paid) { paid -> perdidinho.onBillPaid(paid.bill, paid.monthBills, paid.month) }
+            when (val state = vm.state) {
+                Load.Error -> ErrorScreen(onBack = back, onRetry = vm::load, onTabSelected = onTab)
+                else -> BillsScreen(
+                    month = vm.month,
+                    bills = (state as? Load.Success)?.data.orEmpty(),
+                    loading = state == Load.Loading,
+                    busyId = vm.busyId,
+                    errorMessage = vm.error,
+                    onMonthSelected = vm::selectMonth,
+                    onBack = back,
+                    onAddBill = { nav.navigate(Routes.NEW_BILL) },
+                    onBillClick = { nav.navigate(Routes.editBill(it)) },
+                    onToggle = vm::togglePaid,
+                    onTabSelected = onTab,
+                )
+            }
+        }
+
+        composable(Routes.NEW_BILL) {
+            val vm: BillFormViewModel = viewModel()
+            BillForm(vm, back)
+            // Conta criada: pede a licença de notificação (Android 13+) para o aviso de vencimento e volta.
+            val askNotifications = rememberNotificationPermissionRequest { back() }
+            OnEvent(vm.created) { created ->
+                perdidinho.onBillCreated(created.description, created.dueDay)
+                askNotifications()
+            }
+        }
+
+        composable(
+            route = Routes.EDIT_BILL,
+            arguments = listOf(
+                navArgument(BillArgs.ID) { type = NavType.LongType },
+                navArgument(BillArgs.DESCRIPTION) { type = NavType.StringType; nullable = true },
+                navArgument(BillArgs.CATEGORY) { type = NavType.StringType; nullable = true },
+                navArgument(BillArgs.DAY) { type = NavType.StringType; nullable = true },
+                navArgument(BillArgs.AMOUNT) { type = NavType.StringType; nullable = true },
+            ),
+        ) {
+            val vm: BillFormViewModel = viewModel()
+            BillForm(vm, back)
+            OnEvent(vm.changed) { back() }
+        }
+
         // ---- 13 Objetivos (e 20 Estado vazio, quando a lista vem vazia) ----
         composable(Routes.GOALS) {
             val vm: GoalsViewModel = viewModel()
@@ -589,7 +749,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 onBack = back,
                 onCreate = { vm.create() },
             )
-            OnEvent(vm.created) { back() } // a lista se atualiza ao reaparecer
+            OnEvent(vm.created) { goal ->
+                perdidinho.onGoalCreated(goal.name, goal.target, goal.months)
+                back() // a lista se atualiza ao reaparecer
+            }
         }
 
         // ---- 15 Detalhe do objetivo ----
@@ -717,6 +880,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 // Mesmas telas da configuração inicial (08 e 09), já com os valores atuais.
                 onCardAdvisorClick = { nav.navigate(Routes.CARD_ADVISOR) },
                 onInvestClick = { nav.navigate(Routes.INVEST) },
+                onSummariesClick = { nav.navigate(Routes.summary()) },
                 onBudgetClick = {
                     setup.loadCurrent()
                     nav.navigate(Routes.INCOME)
@@ -775,11 +939,46 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                         // Saiu de propósito: a próxima pessoa ganha as boas-vindas. (Sessão expirada
                         // não zera: costuma ser a mesma pessoa entrando de novo.)
                         perdidinho.resetForNewAccount()
+                        clearAccountLocalData(appContext, userPreferences)
                         resetSession(Routes.LOGIN)
                     },
                 ) { DialogBody(stringResource(R.string.profile_logout_body)) }
                 null -> Unit
             }
+        }
+
+        // ---- Resumo do mês (fora do Figma): aberto pelo card da Home, pelo Perdidinho ou pelo Perfil ----
+        composable(
+            route = Routes.SUMMARY,
+            arguments = listOf(navArgument(Routes.ARG_SUMMARY_MONTH) { type = NavType.StringType; nullable = true }),
+        ) { entry ->
+            val vm: MonthSummaryViewModel = viewModel()
+            // "2026-11" -> YearMonth; texto inválido vira null (o ViewModel cai no mês passado).
+            val requested = entry.arguments?.getString(Routes.ARG_SUMMARY_MONTH)
+                ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+            LaunchedEffect(requested) { vm.open(requested) }
+            MonthSummaryScreen(
+                state = vm.state,
+                months = vm.months,
+                selected = vm.month,
+                onSelectMonth = vm::select,
+                onRetry = vm::retry,
+                onBack = back,
+                // A frase passa pela personalidade escolhida (a mesma das falas do Perdidinho).
+                recap = { report ->
+                    perdidinho.summaryVoice(
+                        PerdidinhoSummary.recap(
+                            month = report.month,
+                            income = report.income,
+                            spent = report.spent,
+                            saved = report.goals?.totalSaved(),
+                            comparison = report.comparison ?: MonthComparison.NoBase,
+                            previous = report.month.minusMonths(1),
+                        ),
+                    )
+                },
+                onTabSelected = onTab,
+            )
         }
 
         // ---- Cartão ideal (fora do Figma) ----
@@ -789,8 +988,14 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             // Renda usada na última indicação; null = o usuário ainda não pediu.
             var recommendedFor by rememberSaveable { mutableStateOf<BigDecimal?>(null) }
             var tab by rememberSaveable { mutableStateOf(CardTab.ForYou) }
+            val currentCard by userPreferences.currentCard.collectAsState()
             CardAdvisorScreen(
                 income = income, onIncomeChange = { typed = it },
+                currentCardId = currentCard,
+                onCurrentCardChange = {
+                    userPreferences.saveCurrentCard(it)
+                    perdidinho.onCardChanged(it, income) // elogia ou sugere o melhor para a renda
+                },
                 recommendation = recommendedFor?.let { CreditCardCatalog.recommend(it) },
                 tab = tab, onTabChange = { tab = it },
                 // Ao pedir a indicação, volta para a aba "Para você" para mostrar o resultado.
@@ -879,23 +1084,43 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
 
     // ---- Perdidinho, por cima de tudo ----
     if (perdidinho.enabled && perdidinhoScreen != null) {
+        val compact = isPerdidinhoCompact(perdidinhoScreen)
+        // Teclado aberto = alguém digitando: nos formulários o mascote e o balão se escondem.
+        val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         PerdidinhoFloating(
             mood = perdidinho.bubble?.mood ?: perdidinho.mood,
-            bubble = perdidinho.bubble,
+            // Botão que levaria para a própria tela some (ex.: "Ver gastos" dentro de Gastos).
+            bubble = perdidinho.bubble?.withoutActionOn(perdidinhoScreen),
             onTap = { perdidinho.openTips(perdidinhoScreen) },
             onBubbleAction = onPerdidinhoAction,
             onBubbleDismiss = perdidinho::dismissBubble,
-            alignEnd = false,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .navigationBarsPadding()
-                // Acima da barra de navegação (67 de altura) com folga.
-                .padding(start = Dimens.Space16, end = Dimens.ScreenMargin, bottom = PERDIDINHO_BOTTOM_OFFSET),
+            alignEnd = compact,
+            compact = compact,
+            visible = !(compact && imeOpen),
+            modifier = if (compact) {
+                // Formulário: pequeno, no canto de cima à direita (longe dos campos e do botão principal).
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(
+                        top = Dimens.Space8,
+                        end = if (hasCloseButtonCorner(perdidinhoScreen)) PERDIDINHO_FORM_END_WITH_CLOSE else Dimens.Space16,
+                    )
+                    // Rola junto com o conteúdo (cabeçalho): ao descer o formulário ele sai pelo topo
+                    // e não cobre mais os campos. offset{} lê o valor só ao posicionar (sem recompor).
+                    .offset { IntOffset(0, -formScroll.intValue) }
+            } else {
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    // Acima da barra de navegação (67 de altura) com folga.
+                    .padding(start = Dimens.Space16, end = Dimens.ScreenMargin, bottom = PERDIDINHO_BOTTOM_OFFSET)
+            },
         )
     }
     perdidinho.sheetTips?.let { tips ->
         PerdidinhoTipsSheet(
-            tips = tips,
+            tips = tips.map { it.withoutActionOn(perdidinhoScreen) },
             hub = perdidinho.hub,
             onAsk = perdidinho::ask,
             onAcceptChallenge = perdidinho::acceptChallenge,
@@ -905,13 +1130,27 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             onTurnOff = { perdidinho.closeTips(); perdidinho.changeEnabled(false) },
         )
     }
-    perdidinho.stage?.let { stage -> PerdidinhoStage(stage, onDismiss = perdidinho::dismissStage) }
+    perdidinho.stage?.let { stage ->
+        PerdidinhoStage(
+            stage,
+            onDismiss = perdidinho::dismissStage,
+            // O botão extra (ex.: "Ver o resumo") fecha a apresentação e abre a tela.
+            onAction = { perdidinho.dismissStage(); onPerdidinhoAction(it) },
+        )
+    }
+    }
     }
 }
 
 
+/** Duração do fade entre telas (ms). */
+private const val NAV_FADE_MS = 120
+
 /** Distância do Perdidinho até a base: altura da navegação inferior (67) + folga. */
 private val PERDIDINHO_BOTTOM_OFFSET = 79.dp
+
+/** Formulário com botão de fechar: margem (24) + botão (48) + folga, para o mascote ficar ao lado dele. */
+private val PERDIDINHO_FORM_END_WITH_CLOSE = 76.dp
 
 /**
  * Formulário de despesa com os diálogos que ele abre (calendário, confirmação de apagar e
@@ -970,14 +1209,78 @@ private fun ExpenseForm(vm: NewExpenseViewModel, back: () -> Unit) {
     }
 }
 
-/** Em quais telas o Perdidinho aparece, e com quais dicas. */
+/** Formulário de conta fixa com os diálogos dele (desativar e "conta não existe mais"). */
+@Composable
+private fun BillForm(vm: BillFormViewModel, back: () -> Unit) {
+    var confirmingDeactivate by rememberSaveable { mutableStateOf(false) }
+    BillFormScreen(
+        amount = vm.amount, onAmountChange = vm::changeAmount,
+        description = vm.description, onDescriptionChange = vm::changeDescription,
+        category = vm.category, onCategorySelected = vm::changeCategory,
+        dueDay = vm.dueDay, onDueDayChange = vm::changeDueDay,
+        errorMessage = vm.error,
+        saving = vm.loading,
+        onClose = back,
+        onSave = { vm.save() },
+        onCancel = back,
+        editing = vm.isEditing,
+        onDeactivate = { confirmingDeactivate = true },
+        deactivating = vm.deleting,
+    )
+    if (confirmingDeactivate) {
+        val cancel = { confirmingDeactivate = false }
+        MessageDialog(
+            title = stringResource(R.string.edit_bill_deactivate_title),
+            primaryText = stringResource(R.string.edit_bill_keep), // a ação em destaque é a segura
+            onPrimary = cancel,
+            onDismiss = cancel,
+            secondaryText = stringResource(R.string.edit_bill_deactivate),
+            onSecondary = {
+                confirmingDeactivate = false
+                vm.deactivate()
+            },
+        ) { DialogBody(stringResource(R.string.edit_bill_deactivate_body, vm.description.trim())) }
+    }
+    if (vm.missing) {
+        MessageDialog(
+            title = stringResource(R.string.edit_bill_missing_title),
+            primaryText = stringResource(R.string.edit_bill_back_to_list),
+            onPrimary = back,
+            onDismiss = back,
+        ) { DialogBody(stringResource(R.string.edit_bill_missing_body)) }
+    }
+}
+
+/**
+ * Em quais telas o Perdidinho aparece, e com quais dicas: nas abas e nas telas de adicionar/editar.
+ * Fica escondido em login, cadastro, splash, configuração inicial e diálogos (rota nula aqui).
+ */
 private fun perdidinhoScreenFor(route: String?): PerdidinhoScreen? = when (route) {
     Routes.HOME -> PerdidinhoScreen.Home
     Routes.EXPENSES -> PerdidinhoScreen.Expenses
+    Routes.NEW_EXPENSE, Routes.EDIT_EXPENSE -> PerdidinhoScreen.NewExpense
     Routes.GOALS -> PerdidinhoScreen.Goals
+    Routes.NEW_GOAL -> PerdidinhoScreen.NewGoal
+    Routes.BILLS -> PerdidinhoScreen.Bills
+    Routes.NEW_BILL -> PerdidinhoScreen.NewBill
+    Routes.EDIT_BILL -> PerdidinhoScreen.EditBill
     Routes.SIMULATE -> PerdidinhoScreen.Simulate
     Routes.PROFILE -> PerdidinhoScreen.Profile
+    Routes.CARD_ADVISOR -> PerdidinhoScreen.CardAdvisor
     else -> null
+}
+
+/** Telas de formulário: o Perdidinho fica pequeno no canto de cima e some com o teclado aberto. */
+private fun isPerdidinhoCompact(screen: PerdidinhoScreen?): Boolean = when (screen) {
+    PerdidinhoScreen.NewExpense, PerdidinhoScreen.NewGoal, PerdidinhoScreen.NewBill,
+    PerdidinhoScreen.EditBill, PerdidinhoScreen.CardAdvisor -> true
+    else -> false
+}
+
+/** Nessas telas o canto de cima à direita tem o botão de fechar (48): o mascote fica ao lado dele. */
+private fun hasCloseButtonCorner(screen: PerdidinhoScreen?): Boolean = when (screen) {
+    PerdidinhoScreen.NewExpense, PerdidinhoScreen.NewBill, PerdidinhoScreen.EditBill -> true
+    else -> false
 }
 
 /** Diálogos abertos pelas linhas do Perfil. */

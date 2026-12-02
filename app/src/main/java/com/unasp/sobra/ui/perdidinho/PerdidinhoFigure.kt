@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
 import com.unasp.sobra.perdidinho.Mood
+import com.unasp.sobra.perdidinho.Skin
+import com.unasp.sobra.perdidinho.SkinSlot
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
@@ -59,6 +61,9 @@ private const val FACE_X = 6f
 private const val FACE_Y = 14f
 private const val FACE_SIDE = 44f
 private const val FACE_RADIUS = 12f
+
+/** Abaixo deste tamanho a fantasia usa a versão mini (só a peça principal). */
+private val MINI_BELOW = 48.dp
 
 /** Espessura: a mesma forma repetida 4 unidades para cima e para a direita, em passos de 0,5. */
 private val DepthSteps = floatArrayOf(4f, 3.5f, 3f, 2.5f, 2f, 1.5f, 1f, 0.5f)
@@ -98,6 +103,9 @@ private val SwayRotationValues = floatArrayOf(0f, -1.5f, 1.5f, 0f) // em graus
  * @param motion gestos extras (pulinho, inclinar, acenar, olhar...). Crie com
  *   [rememberPerdidinhoMotion] e chame os gestos numa coroutine. `null` = só o balanço e o
  *   piscar automáticos de sempre.
+ * @param skin fantasia. O padrão é a escolhida pela pessoa (vale no app inteiro, ver [PerdidinhoLook]).
+ *   Abaixo de 48 dp usa a versão mini (só a peça principal), que ainda se lê.
+ * @param animate `false` = desenho parado (as prévias do seletor de fantasias usam, são muitas).
  */
 @Composable
 fun PerdidinhoFigure(
@@ -106,10 +114,15 @@ fun PerdidinhoFigure(
     size: Dp = 56.dp,
     contentDescription: String? = stringResource(R.string.perdidinho_figure_description),
     motion: PerdidinhoMotion? = null,
+    skin: Skin = rememberCurrentSkin(),
+    animate: Boolean = true,
 ) {
     val reduceMotion = rememberReduceMotion()
+    // App em segundo plano: as animações em loop param (não gastam bateria à toa).
+    val visible = rememberAppVisible()
     // "loop" = as animações que se repetem sempre (balanço e piscar); "motion" = gestos avulsos.
-    val loop = rememberFigureMotion(animate = !reduceMotion)
+    val loop = rememberFigureMotion(animate = animate && !reduceMotion && visible)
+    val mini = size < MINI_BELOW
     val description = contentDescription
     val semanticsModifier =
         if (description != null) Modifier.semantics { this.contentDescription = description } else Modifier
@@ -144,7 +157,7 @@ fun PerdidinhoFigure(
         val blink = keyframe(loop.blinkPhase.value, BlinkTimes, BlinkValues) * (motion?.eyeOpen?.value ?: 1f)
         val lookX = (motion?.lookX?.value ?: 0f) * LOOK_RANGE_X
         val lookY = (motion?.lookY?.value ?: 0f) * LOOK_RANGE_Y
-        drawCube(mood, blink, lookX, lookY)
+        drawCube(mood, blink, lookX, lookY, skin, mini)
     }
 }
 
@@ -209,12 +222,22 @@ private fun Path.quadTo(fromX: Float, fromY: Float, ctrlX: Float, ctrlY: Float, 
  * Desenha o cubo inteiro. `blink` = altura dos olhos (1 aberto, perto de 0 fechado).
  * `lookX`/`lookY` = quanto os olhos andam (em unidades do desenho) para "olhar" para um lado.
  */
-private fun DrawScope.drawCube(mood: Mood, blink: Float, lookX: Float = 0f, lookY: Float = 0f) {
+private fun DrawScope.drawCube(
+    mood: Mood,
+    blink: Float,
+    lookX: Float = 0f,
+    lookY: Float = 0f,
+    skin: Skin? = null,
+    mini: Boolean = false,
+) {
     // `u` converte 1 unidade do SVG em pixels.
     val u = size.minDimension / VIEWBOX
     val faceSize = Size(FACE_SIDE * u, FACE_SIDE * u)
     val faceCorner = CornerRadius(FACE_RADIUS * u)
     val faceTopLeft = Offset(FACE_X * u, FACE_Y * u)
+
+    // 0) Fantasia: o que fica ATRÁS do corpo (ex.: a bolha do astronauta).
+    skin?.let { drawSkinParts(it, SkinSlot.Back, mini) }
 
     // 1) Espessura: várias cópias da face, deslocadas na diagonal (para cima e para a direita).
     //    Desenhamos da mais distante para a mais próxima.
@@ -227,14 +250,8 @@ private fun DrawScope.drawCube(mood: Mood, blink: Float, lookX: Float = 0f, look
         )
     }
 
-    // 2) Aresta de trás: um fio claro, como luz vindo de cima (M22 10 H44 Q54 10 54 20 V42).
-    val edge = Path().apply {
-        moveTo(22f * u, 10f * u)
-        lineTo(44f * u, 10f * u)
-        quadTo(44f * u, 10f * u, 54f * u, 10f * u, 54f * u, 20f * u)
-        lineTo(54f * u, 42f * u)
-    }
-    drawPath(edge, EdgeColor, style = Stroke(width = 1f * u, cap = StrokeCap.Round))
+    // (Sem "fio de luz" na aresta de trás: no fundo escuro dos modais ele aparecia como um contorno
+    // fantasma ao redor do cubo.)
 
     // 3) Face da frente, no tom escuro do app.
     drawRoundRect(color = FaceColor, topLeft = faceTopLeft, size = faceSize, cornerRadius = faceCorner)
@@ -258,8 +275,12 @@ private fun DrawScope.drawCube(mood: Mood, blink: Float, lookX: Float = 0f, look
     }
     drawPath(glint, GlintColor, style = Stroke(width = 2.4f * u, cap = StrokeCap.Round))
 
+    // 5b) Fantasia no pescoço (gravata, lenço): em cima da face, embaixo dos olhos.
+    skin?.let { drawSkinParts(it, SkinSlot.Neck, mini) }
+
     // 6) Olhos, conforme o humor. translate: arrasta o "papel" antes de desenhar, então os
     //    olhos saem deslocados para onde ele está olhando (o resto do cubo fica no lugar).
+    //    Peças de rosto (óculos) andam junto com os olhos, por isso são desenhadas aqui dentro.
     translate(left = lookX * u, top = lookY * u) {
         when (mood) {
             Mood.Normal -> drawPillEyes(u, blink, width = 6f, height = 12f, tiltDegrees = 0f, dropY = 0f)
@@ -267,6 +288,13 @@ private fun DrawScope.drawCube(mood: Mood, blink: Float, lookX: Float = 0f, look
             Mood.Worried -> drawPillEyes(u, blink, width = 5f, height = 10f, tiltDegrees = 10f, dropY = 1.5f)
             Mood.Happy -> drawHappyEyes(u)
         }
+        skin?.let { drawSkinParts(it, SkinSlot.Face, mini) }
+    }
+
+    // 7) Fantasia na cabeça (chapéus, boné) e o objeto ao lado (lupa, moeda...).
+    skin?.let {
+        drawSkinParts(it, SkinSlot.Head, mini)
+        drawSkinParts(it, SkinSlot.Prop, mini)
     }
 }
 

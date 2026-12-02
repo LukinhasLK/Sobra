@@ -1,5 +1,6 @@
 package com.unasp.sobra.data.remote
 
+import android.util.Log
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -65,6 +66,7 @@ class ApiClient(
                 if (error.isSessionExpired) onSessionExpired()
                 throw error
             } catch (e: IOException) {
+                Log.w("ApiClient", "Falha de rede em $method $path", e) // mostra no Logcat o erro real por trás da mensagem genérica
                 throw ApiException(0, ApiException.CODE_NETWORK, "Não foi possível conectar ao servidor. Verifique a conexão.")
             } catch (e: JSONException) {
                 throw ApiException(0, "RESPOSTA_INVALIDA", "Resposta inesperada do servidor.")

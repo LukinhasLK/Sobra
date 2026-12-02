@@ -16,6 +16,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +41,7 @@ import com.unasp.sobra.ui.components.SobraSwitch
 import com.unasp.sobra.ui.components.TitleHeader
 import com.unasp.sobra.ui.components.figmaShadow
 import com.unasp.sobra.ui.components.sobraCard
+import com.unasp.sobra.ui.perdidinho.PerdidinhoStyleSheet
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
@@ -79,7 +84,13 @@ fun ProfileScreen(
     achievementsUnlocked: Int = 0,
     achievementsTotal: Int = 0,
     onAchievementsClick: () -> Unit = {},
+    // Resumos dos meses anteriores (tela "Resumo do mês", com seletor de mês).
+    onSummariesClick: () -> Unit = {},
 ) {
+    // Folha de fantasia e personalidade do Perdidinho (rememberSaveable: sobrevive a girar a tela).
+    var showStyleSheet by rememberSaveable { mutableStateOf(false) }
+    if (showStyleSheet) PerdidinhoStyleSheet(onDismiss = { showStyleSheet = false })
+
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             TitleHeader(stringResource(R.string.profile_title))
@@ -114,7 +125,8 @@ fun ProfileScreen(
             // Cards com gap 16.
             Column(
                 modifier = Modifier.padding(
-                    start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.Space24,
+                    start = Dimens.ScreenMargin, end = Dimens.ScreenMargin,
+                    bottom = Dimens.ListBottomReserve, // espaço para rolar "Sair da conta" acima do Perdidinho
                 ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
             ) {
@@ -129,6 +141,13 @@ fun ProfileScreen(
                         text = stringResource(R.string.profile_invest_advisor),
                         onClick = onInvestClick,
                         textColor = SobraColors.Teal,
+                    )
+                    SettingsRow(
+                        text = stringResource(R.string.profile_summaries),
+                        subtitle = stringResource(R.string.profile_summaries_hint),
+                        onClick = onSummariesClick,
+                        textColor = SobraColors.Teal,
+                        height = SwitchRowHeight,
                         showDivider = false,
                     )
                 }
@@ -150,6 +169,13 @@ fun ProfileScreen(
                         onClick = { onPerdidinhoChange(!perdidinhoEnabled) },
                         height = SwitchRowHeight,
                         trailing = { SobraSwitch(perdidinhoEnabled, onPerdidinhoChange) },
+                    )
+                    // Fantasia e jeito de falar do Perdidinho (abre uma folha, sem rota nova).
+                    SettingsRow(
+                        text = stringResource(R.string.profile_perdidinho_style),
+                        subtitle = stringResource(R.string.profile_perdidinho_style_hint),
+                        onClick = { showStyleSheet = true },
+                        height = SwitchRowHeight,
                     )
                     // Abre a tela de Conquistas (o que o Perdidinho já comemorou com a pessoa).
                     SettingsRow(

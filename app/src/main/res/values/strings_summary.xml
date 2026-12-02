@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resumo do mês: como foi um mês fechado (tela, card da Home e atalho do Perfil). -->
+<resources>
+    <!-- Tela -->
+    <string name="summary_title">Resumo do mês</string>
+    <string name="summary_month_selector">Escolha o mês</string>
+    <string name="summary_loading">Carregando o resumo</string>
+
+    <!-- Quanto entrou, saiu e sobrou -->
+    <string name="summary_left_positive">Sobrou no mês</string>
+    <string name="summary_left_zero">Zero a zero</string>
+    <string name="summary_left_negative">Faltou no mês</string>
+    <string name="summary_left_unknown">Sobra não calculada</string>
+    <string name="summary_income">Entrou</string>
+    <string name="summary_spent">Saiu</string>
+    <string name="summary_no_income_note">A renda deste mês não foi informada, então não dá para calcular a sobra.</string>
+
+    <!-- Categorias -->
+    <string name="summary_top_title">Onde mais gastou</string>
+    <string name="summary_category_share">%1$d%% dos gastos</string>
+    <string name="summary_category_a11y">%1$s, %2$s, %3$d%% dos gastos</string>
+
+    <!-- Comparação com o mês anterior -->
+    <string name="summary_compare_title">Comparando com %1$s</string>
+    <string name="summary_compare_less">Você gastou %1$d%% menos que em %2$s</string>
+    <string name="summary_compare_more">Você gastou %1$d%% a mais que em %2$s</string>
+    <string name="summary_compare_same">Você gastou quase o mesmo que em %1$s</string>
+    <string name="summary_compare_nobase">Em %1$s não há gastos registrados, então não dá para comparar.</string>
+    <string name="summary_compare_previous">Gastos em %1$s: %2$s</string>
+
+    <!-- Objetivos -->
+    <string name="summary_goals_title">Objetivos que avançaram</string>
+    <string name="summary_goals_total">Guardado no mês: %1$s</string>
+    <string name="summary_goal_saved">+ %1$s no mês</string>
+    <string name="summary_goal_progress">Hoje: %1$d%% da meta</string>
+    <string name="summary_goals_empty">Nenhum aporte em %1$s. Um valor pequeno já faz o objetivo andar.</string>
+
+    <!-- Contas -->
+    <string name="summary_bills_title">Contas do mês</string>
+    <string name="summary_bills_on_time">Pagas em dia</string>
+    <string name="summary_bills_late">Pagas com atraso</string>
+    <string name="summary_bills_overdue">Sem pagamento</string>
+    <string name="summary_bills_a11y">%1$d pagas em dia, %2$d pagas com atraso, %3$d sem pagamento</string>
+
+    <!-- Dados que não puderam ser carregados (o resto da tela aparece normalmente) -->
+    <string name="summary_missing_previous">Não foi possível carregar o mês anterior, então a comparação não aparece.</string>
+    <string name="summary_missing_goals">Não foi possível carregar os aportes dos objetivos.</string>
+    <string name="summary_missing_bills">Não foi possível carregar as contas deste mês.</string>
+
+    <!-- Mês sem movimento -->
+    <string name="summary_empty_title">Sem movimento em %1$s</string>
+    <string name="summary_empty_description">Não há renda nem gastos registrados neste mês.</string>
+
+    <!-- Card da Home (dia 1 a 5) -->
+    <string name="summary_card_title">Resumo de %1$s pronto</string>
+    <string name="summary_card_text">Veja como foi o mês e o que dá para melhorar.</string>
+    <string name="summary_card_dismiss">Dispensar o resumo de %1$s</string>
+
+    <!-- Perfil -->
+    <string name="profile_summaries">Resumos do mês</string>
+    <string name="profile_summaries_hint">Veja como foram os meses anteriores</string>
+</resources>

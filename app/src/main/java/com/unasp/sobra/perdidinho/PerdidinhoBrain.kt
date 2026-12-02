@@ -1,5 +1,7 @@
 package com.unasp.sobra.perdidinho
 
+import com.unasp.sobra.domain.BudgetLevel
+import com.unasp.sobra.domain.budgetAlerts
 import com.unasp.sobra.ui.format.toBrl
 import com.unasp.sobra.ui.format.toBrlShort
 import com.unasp.sobra.ui.format.toMonthYear
@@ -104,6 +106,8 @@ object PerdidinhoBrain {
         val available = s.income - spent
         val overspent = hasIncome && spent > s.income
         val fastPace = hasIncome && !overspent && isFastPace(s, spent)
+        // Previsão do mês negativa (Home): a falta prevista. Quem já passou da renda tem o alerta próprio.
+        val forecastShort = s.forecastLeft?.takeIf { hasIncome && !overspent && it.signum() < 0 }?.negate()
 
         if (!hasIncome) {
             tips += Tip(
@@ -134,12 +138,15 @@ object PerdidinhoBrain {
                 id = "ritmo",
                 level = TipLevel.Warning,
                 title = "Os gastos estão rápidos",
+                // Com previsão negativa, a mesma fala (id "ritmo") já traz o aviso: não vira duas.
                 text = "Você já usou ${percent(spent, s.income)}% da renda e ${monthPhrase(s.today)}. " +
-                    "Dá para ir com mais calma.",
+                    (if (forecastShort != null) "Nesse ritmo, o mês fecha faltando ${forecastShort.toBrl()}." else "Dá para ir com mais calma."),
                 actionLabel = "Ver gastos",
                 action = PerdidinhoAction.OpenExpenses,
             )
         }
+
+        if (forecastShort != null && !fastPace) tips += forecastTip(forecastShort)
 
         val withEstimate = s.categories.filter { it.estimate != null && it.estimate.signum() > 0 }
 
@@ -174,7 +181,7 @@ object PerdidinhoBrain {
             }
 
         val open = s.goals.filter { it.isOpen() }
-        val suggestion = if (hasIncome && !overspent && !fastPace && available.signum() > 0) {
+        val suggestion = if (hasIncome && !overspent && !fastPace && forecastShort == null && available.signum() > 0) {
             suggestContribution(s, available, open)
         } else {
             null
@@ -230,6 +237,7 @@ object PerdidinhoBrain {
 
         // Novas fontes de dados (Info), depois das falas acima para perderem no corte de MAX_MONTH_TIPS.
         forecastTip(s, open)?.let { tips += it }
+        cardTip(s)?.let { tips += it }
         repeatedExpenseTip(s)?.let { tips += it }
         topExpenseTip(s)?.let { tips += it }
         val previous = previousMonthTip(s, spent, overspent, fastPace)
@@ -307,6 +315,36 @@ object PerdidinhoBrain {
             mood = if (pace == Pace.Less) Mood.Happy else Mood.Normal,
             actionLabel = if (pace == Pace.More) "Ver gastos" else null,
             action = if (pace == Pace.More) PerdidinhoAction.OpenExpenses else null,
+        )
+    }
+
+    /** Previsão do mês negativa (sem ritmo acelerado): avisa quanto deve faltar no fim do mês. */
+    private fun forecastTip(short: BigDecimal) = Tip(
+        id = "previsao-negativa",
+        level = TipLevel.Warning,
+        title = "O mês pode fechar no vermelho",
+        text = "Pela previsão, vão faltar ${short.toBrl()} no fim do mês. Dá para segurar os gastos que não são urgentes.",
+        mood = Mood.Worried,
+        actionLabel = "Ver gastos",
+        action = PerdidinhoAction.OpenExpenses,
+    )
+
+    /** Dica do Cartão ideal: existe um cartão que pontua mais que o atual e cabe na renda. */
+    internal fun cardTip(s: FinanceSnapshot): Tip? {
+        val hint = s.cardHint ?: return null
+        val points = pointsLabel(hint.extraPoints)
+        val text = if (hint.currentName != null) {
+            "Com a sua renda, o ${hint.bestName} dá $points a mais por dólar que o ${hint.currentName}. Vale comparar!"
+        } else {
+            "Com a sua renda, o ${hint.bestName} junta $points por dólar gasto. Quer ver se compensa?"
+        }
+        return Tip(
+            id = "cartao-melhor",
+            level = TipLevel.Info,
+            title = "Tem cartão melhor pra você",
+            text = text,
+            actionLabel = "Ver cartões",
+            action = PerdidinhoAction.OpenCardAdvisor,
         )
     }
 
@@ -523,28 +561,30 @@ object PerdidinhoBrain {
         }
 
         // Categoria que não está na foto do mês: sem estimativa, só "Anotado!".
+        // O limite de aviso (passou de 80% / de 100%) é o mesmo da Home: vem de domain/Budget.kt.
         val category = before.categories.firstOrNull { it.code == categoryCode }
         val estimate = category?.estimate?.takeIf { it.signum() > 0 }
         if (category != null && estimate != null) {
-            val catBefore = category.spent
-            val catAfter = catBefore + amount
-            if (catBefore <= estimate && catAfter > estimate) {
-                return Tip(
-                    id = "despesa-categoria-acima:${category.code}",
-                    level = TipLevel.Warning,
-                    title = "${category.name} passou do previsto",
-                    text = "Agora são ${catAfter.toBrl()} de ${estimate.toBrl()} previstos para ${category.name}.",
-                    actionLabel = "Ver gastos",
-                    action = PerdidinhoAction.OpenExpenses,
-                )
-            }
-            val near = estimate * NEAR_FRACTION
-            if (catBefore < near && catAfter >= near && catAfter <= estimate) {
+            val catAfter = category.spent + amount
+            val levelBefore = budgetLevelOf(category.code, category.name, category.spent, estimate)?.level
+            val alertAfter = budgetLevelOf(category.code, category.name, catAfter, estimate)
+            // Só fala quando ESTE gasto fez a categoria subir de nível (nada, 80%, 100%).
+            if (alertAfter != null && alertAfter.level.ordinal > (levelBefore?.ordinal ?: -1)) {
+                if (alertAfter.level == BudgetLevel.ESTOUROU) {
+                    return Tip(
+                        id = "despesa-categoria-acima:${category.code}",
+                        level = TipLevel.Warning,
+                        title = "${category.name} passou do previsto",
+                        text = "Agora são ${catAfter.toBrl()} de ${estimate.toBrl()} previstos para ${category.name}.",
+                        actionLabel = "Ver gastos",
+                        action = PerdidinhoAction.OpenExpenses,
+                    )
+                }
                 return Tip(
                     id = "despesa-categoria-perto:${category.code}",
                     level = TipLevel.Info,
                     title = "${category.name} perto do limite",
-                    text = "Já foram ${catAfter.toBrl()} de ${estimate.toBrl()} (${percent(catAfter, estimate)}%). " +
+                    text = "Já foram ${catAfter.toBrl()} de ${estimate.toBrl()} (${alertAfter.percent}%). " +
                         "Ainda cabem ${(estimate - catAfter).toBrl()}.",
                 )
             }
@@ -576,6 +616,10 @@ object PerdidinhoBrain {
             )
         }
     }
+
+    /** O aviso de orçamento (80% / 100%) de uma categoria com este gasto; null se ainda está abaixo de 80%. */
+    private fun budgetLevelOf(code: String, name: String, spent: BigDecimal, limit: BigDecimal) =
+        budgetAlerts(mapOf(code to spent), mapOf(code to limit), mapOf(code to name)).firstOrNull()
 
     // ---- 3. Depois de um aporte ----
 
@@ -726,6 +770,30 @@ object PerdidinhoBrain {
                 tip(2, "Prévia ao vivo", "A estimativa muda na hora enquanto você mexe nos valores e no prazo."),
                 tip(3, "Guarde a simulação", "Salve e encontre em \"Salvas\". Se ela chegar à meta de um objetivo seu, eu te aviso."),
             )
+            PerdidinhoScreen.NewGoal -> listOf(
+                tip(1, "Dê um nome claro", "\"Viagem de julho\" ajuda mais do que \"Meta 1\": você lembra por que está guardando."),
+                tip(2, "Valor e prazo", "Mexa no prazo e veja o aporte por mês mudar embaixo. Escolha um valor que caiba no mês."),
+            )
+            PerdidinhoScreen.Bills -> listOf(
+                tip(1, "Contas fixas do mês", "Aluguel, luz, internet... Cadastre uma vez e elas voltam todo mês."),
+                tip(2, "Marque como paga", "Toque no botão da conta quando pagar. Eu anoto o gasto e confiro se o mês está em dia."),
+                tip(3, "Toque para editar", "Para mudar o valor, o dia ou desativar uma conta, toque nela."),
+            )
+            PerdidinhoScreen.NewBill -> listOf(
+                tip(1, "Dia do vencimento", "Coloque o dia do vencimento que vem no boleto; eu te aviso um dia antes."),
+                tip(2, "Valor aproximado serve", "Se a conta varia, como a luz, coloque uma média. Dá para corrigir depois."),
+                tip(3, "Só contas fixas", "Gastos que mudam toda hora, como o mercado, ficam melhor em Gastos."),
+            )
+            PerdidinhoScreen.EditBill -> listOf(
+                tip(1, "Mudou o valor?", "Atualize o valor aqui para os próximos avisos e totais ficarem certos."),
+                tip(2, "Mudou o dia?", "Troque o dia do vencimento e eu passo a avisar na data certa."),
+                tip(3, "Não paga mais?", "Quando a conta acabar, use \"Desativar conta\": ela deixa de aparecer na lista."),
+            )
+            PerdidinhoScreen.CardAdvisor -> listOf(
+                tip(1, "Informe sua renda", "Alguns cartões só liberam acima de uma renda mínima. Com o valor certo, a indicação fica certa."),
+                tip(2, "Diga o cartão que usa", "Assim eu comparo com o seu cartão e só sugiro troca se valer a pena."),
+                tip(3, "Veja todos os cartões", "Na aba com todos os cartões dá para comparar as opções com calma."),
+            )
             PerdidinhoScreen.Profile -> listOf(
                 tip(1, "Seus dados", "Aqui ficam seus dados, a troca de senha e os lembretes do app."),
                 tip(2, "Me desligar", "Se preferir ficar sem mim, dá para me desligar aqui. Dá para religar quando quiser."),
@@ -818,12 +886,14 @@ object PerdidinhoBrain {
             // A sugestão de aporte serve tanto para os objetivos quanto para quem está simulando.
             "aporte" to goals + PerdidinhoScreen.Simulate,
             "falta-pouco" to goals,
+            "previsao-negativa" to expenses,
             "previsao" to goals,
             "simulacao-objetivo" to goals + PerdidinhoScreen.Simulate,
             "simular" to setOf(PerdidinhoScreen.Simulate),
             "sem-objetivo" to setOf(PerdidinhoScreen.Goals),
             "proximo-objetivo" to setOf(PerdidinhoScreen.Goals),
             "tudo-certo" to emptySet(),
+            "cartao-melhor" to setOf(PerdidinhoScreen.CardAdvisor), // Home e Cartão ideal (o Perfil não tem fala do mês)
         )
     }
 
@@ -925,6 +995,9 @@ object PerdidinhoBrain {
             tone = if (great) StageTone.Great else StageTone.Calm,
             lines = lines,
             confirmLabel = if (great) "Valeu!" else "Vamos lá",
+            // O resumo completo mora numa tela própria; aqui só fica o caminho até ela.
+            actionLabel = "Ver o resumo",
+            action = PerdidinhoAction.OpenMonthSummary(prev.month),
         )
     }
 

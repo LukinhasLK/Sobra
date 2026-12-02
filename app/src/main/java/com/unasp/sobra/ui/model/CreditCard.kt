@@ -14,6 +14,8 @@ data class CardArt(val start: Color, val end: Color, val accent: Color, val cont
  * Um cartão do mercado que o app pode indicar.
  *
  * @param minIncome renda mensal mínima exigida pelo emissor (ou a faixa em que o app passa a indicar).
+ * @param pointsPerUsd devolução estimada em pontos por US$ 1 (cashback de 1% = 1); base do "cartão melhor".
+ * @param vipLounge `true` se o cartão dá acesso a sala VIP em aeroportos.
  * @param officialImage imagem oficial do cartão em `res/drawable`; `null` = desenha a partir de [art].
  */
 data class CreditCardOffer(
@@ -27,6 +29,8 @@ data class CreditCardOffer(
     val rewards: String,
     val highlight: String,
     val art: CardArt,
+    val pointsPerUsd: Double = 0.0,
+    val vipLounge: Boolean = false,
     @param:DrawableRes val officialImage: Int? = null,
 )
 

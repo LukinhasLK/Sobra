@@ -137,4 +137,29 @@ class HomeEGastosApiTest extends ApiTeste {
                 {"descricao": "%s", "categoria_codigo": "%s", "data": "%s", "valor": "%s"}
                 """.formatted(descricao, categoria, data, valor);
     }
+
+    @Test
+    void previsaoDoMesSomaContasNaoPagasEIgnoraPagasNaMedia() {
+        String t = novoUsuario();
+        put("/api/v1/configuracao/renda", "{\"valor\": \"5000.00\"}", t);
+        post("/api/v1/despesas", "{\"descricao\": \"Mercado\", \"categoria_codigo\": \"ALIMENTACAO\", \"data\": \"2026-09-10\", \"valor\": \"180.00\"}", t);
+        String aluguel = ContasApiTest.conta("Aluguel", "1000.00", "MORADIA", 5);
+        String id = post("/api/v1/contas", aluguel, t).texto("id");
+        post("/api/v1/contas", ContasApiTest.conta("Luz", "200.00", "MORADIA", 25), t);
+        post("/api/v1/contas/" + id + "/pagamento", null, t);
+
+        Resposta r = get("/api/v1/home?mes=2026-09", t);
+        assertEquals(true, r.em("previsao.estavel"));
+        assertEquals(12, ((Number) r.em("previsao.dias_restantes")).intValue());
+        dinheiro("10.00", r.em("previsao.media_diaria"));
+        dinheiro("120.00", r.em("previsao.projecao_variaveis"));
+        dinheiro("200.00", r.em("previsao.contas_a_pagar"));
+        dinheiro("3500.00", r.em("previsao.sobra_prevista"));
+    }
+
+    @Test
+    void previsaoSoNoMesCorrenteEComRenda() {
+        assertNull(get("/api/v1/home?mes=2026-07", TOKEN_LUCAS).em("previsao"));   // mês passado
+        assertNull(get("/api/v1/home", novoUsuario()).em("previsao"));            // sem renda
+    }
 }

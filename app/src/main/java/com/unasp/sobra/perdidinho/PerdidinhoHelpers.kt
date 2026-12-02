@@ -66,5 +66,12 @@ internal fun monthName(month: YearMonth): String = month.month.getDisplayName(Te
 
 internal fun String.capitalized(): String = replaceFirstChar { it.titlecase(PT_BR) }
 
+/** "2,1 pontos", "1 ponto", "2 pontos": uma casa decimal (sem ",0") e o plural certo. */
+internal fun pointsLabel(points: Double): String {
+    val tenths = Math.round(points * 10).toInt()
+    val number = if (tenths % 10 == 0) (tenths / 10).toString() else String.format(PT_BR, "%.1f", tenths / 10.0)
+    return if (tenths == 10) "$number ponto" else "$number pontos"
+}
+
 /** "1 dia" / "3 dias" (e o mesmo para meses etc.). */
 internal fun plural(n: Long, one: String, many: String): String = if (n == 1L) "1 $one" else "$n $many"

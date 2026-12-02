@@ -58,6 +58,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.unasp.sobra.R
+import com.unasp.sobra.perdidinho.PerdidinhoAction
 import com.unasp.sobra.perdidinho.Stage
 import com.unasp.sobra.perdidinho.StageLine
 import com.unasp.sobra.perdidinho.StageTone
@@ -148,7 +149,12 @@ private val CalmOutEasing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
  * - Com reduzir movimento, aparece direto e sem confete.
  */
 @Composable
-fun PerdidinhoStage(stage: Stage, onDismiss: () -> Unit) {
+fun PerdidinhoStage(
+    stage: Stage,
+    onDismiss: () -> Unit,
+    // Chamado pelo botão extra da última página (stage.action); quem chama decide a tela.
+    onAction: (PerdidinhoAction) -> Unit = {},
+) {
     // Sem frases não há o que mostrar: avisamos quem chamou para limpar o estado.
     if (stage.lines.isEmpty()) {
         LaunchedEffect(stage.id) { onDismiss() }
@@ -157,13 +163,13 @@ fun PerdidinhoStage(stage: Stage, onDismiss: () -> Unit) {
 
     Dialog(onDismissRequest = onDismiss, properties = PerdidinhoDialogProperties) {
         ZeroDialogDim()
-        StageContent(stage, onDismiss)
+        StageContent(stage, onDismiss, onAction)
     }
 }
 
 /** Conteúdo da apresentação, separado do Dialog para aparecer no @Preview. */
 @Composable
-private fun StageContent(stage: Stage, onDismiss: () -> Unit) {
+private fun StageContent(stage: Stage, onDismiss: () -> Unit, onAction: (PerdidinhoAction) -> Unit = {}) {
     val reduceMotion = rememberReduceMotion()
     // No @Preview estático só aparece o primeiro quadro: lá mostramos direto o estado final.
     val settled = reduceMotion || LocalInspectionMode.current
@@ -320,9 +326,17 @@ private fun StageContent(stage: Stage, onDismiss: () -> Unit) {
                         ) {
                             Text(stringResource(R.string.perdidinho_close), style = StageCloseStyle, color = SobraColors.TextSecondary)
                         }
+                        // Na última página, uma fala com caminho (ex.: o resumo do mês) troca o botão
+                        // principal pelo atalho; "Fechar" continua ao lado para quem não quiser abrir.
+                        val action = stage.action.takeIf { index >= lastIndex && stage.actionLabel != null }
                         CompactButton(
-                            text = stage.confirmLabel,
-                            onClick = advance,
+                            // Páginas do meio: "Próximo"; só a última leva o texto de fechar ("Vamos lá!").
+                            text = when {
+                                index < lastIndex -> stringResource(R.string.perdidinho_next)
+                                action != null -> stage.actionLabel.orEmpty()
+                                else -> stage.confirmLabel
+                            },
+                            onClick = if (action != null) ({ onAction(action) }) else advance,
                             modifier = Modifier.weight(1f),
                             height = StageButtonHeight,
                             radius = Dimens.Radius24,
