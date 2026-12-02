@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versão de uma cor só (ícones temáticos do Android 13+): o cubo com os olhos vazados. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M42,28h24a13,13 0,0 1,13 13v24a13,13 0,0 1,-13 13h-24a13,13 0,0 1,-13 -13v-24a13,13 0,0 1,13 -13z M46,46a3,3 0,0 0,-3 3v7a3,3 0,0 0,6 0v-7a3,3 0,0 0,-3 -3z M62,46a3,3 0,0 0,-3 3v7a3,3 0,0 0,6 0v-7a3,3 0,0 0,-3 -3z" />
+</vector>
