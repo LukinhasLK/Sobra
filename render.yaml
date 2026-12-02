@@ -1,0 +1,16 @@
+# Configuração do Render (render.com): cria o serviço do back end a partir da pasta backend/.
+# As credenciais do banco são preenchidas no painel do Render, nunca aqui.
+services:
+  - type: web
+    name: sobra-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /api/v1/saude
+    envVars:
+      - key: SOBRA_DB_URL
+        sync: false
+      - key: SOBRA_DB_USUARIO
+        sync: false
+      - key: SOBRA_DB_SENHA
+        sync: false

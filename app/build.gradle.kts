@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Chave de assinatura da loja: lida de keystore.properties (fora do Git). Sem o arquivo, a release sai sem assinatura.
+val keystoreFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
+
+// Endereço do back end na versão da loja: -PsobraApiUrl=https://... (ou em gradle.properties). Sem ele, usa o emulador.
+val releaseApiUrl = (findProperty("sobraApiUrl") as String?) ?: "http://10.0.2.2:8084/api/v1"
 
 android {
     namespace = "com.unasp.sobra"
@@ -17,10 +26,24 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "API_URL", "\"http://10.0.2.2:8084/api/v1\"")
+    }
+
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            buildConfigField("String", "API_URL", "\"$releaseApiUrl\"")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             optimization {
                 enable = false
             }
@@ -32,6 +55,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

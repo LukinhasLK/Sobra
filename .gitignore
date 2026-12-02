@@ -16,3 +16,8 @@ local.properties
 
 # Cópias temporárias do repositório usadas por agentes do Claude Code
 .claude/worktrees/
+
+# Chave de assinatura da Google Play: nunca vai para o Git.
+keystore.properties
+*.jks
+*.keystore
