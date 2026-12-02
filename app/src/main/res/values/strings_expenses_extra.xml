@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gastos: compra parcelada, divisão de conta (a receber) e exportar planilha. -->
+<resources>
+    <!-- Parcelado (formulário) -->
+    <string name="installments_switch">Parcelado</string>
+    <string name="installments_count">%1$dx</string>
+    <string name="installments_less">Menos uma parcela</string>
+    <string name="installments_more">Mais uma parcela</string>
+    <string name="installments_each">%1$dx de %2$s, uma por mês a partir da data escolhida</string>
+    <string name="installments_each_first">1ª de %1$s e mais %2$dx de %3$s, uma por mês a partir da data escolhida</string>
+    <string name="installments_edit_note">Parcela %1$s de uma compra parcelada. As mudanças valem só para esta parcela.</string>
+
+    <!-- Dividi com alguém (formulário) -->
+    <string name="split_switch">Dividi com alguém</string>
+    <string name="split_person_label">Nome de quem dividiu</string>
+    <string name="split_amount_label">Quanto a pessoa deve</string>
+    <string name="split_half">Metade</string>
+    <string name="split_hint">O gasto continua com o valor total que você pagou. Só entra como “a receber” até você marcar que recebeu.</string>
+
+    <!-- Lista de Gastos -->
+    <string name="split_line_pending">Dividido com %1$s · deve %2$s</string>
+    <string name="split_line_received">Dividido com %1$s · já recebido</string>
+    <string name="expenses_receivable_chip">A receber: %1$s</string>
+    <string name="expenses_received_back">%1$s já recebidos de volta</string>
+    <string name="expenses_export">Exportar</string>
+
+    <!-- A receber -->
+    <string name="receivable_title">A receber</string>
+    <string name="receivable_total">Total: %1$s</string>
+    <string name="receivable_empty">Ninguém está devendo nada para você.</string>
+    <string name="receivable_received">Recebi</string>
+    <string name="receivable_item_meta">%1$s · %2$s</string>
+    <string name="receivable_received_description">Marcar como recebido: %1$s, %2$s</string>
+
+    <!-- Apagar parcela -->
+    <string name="installment_dialog_body">Parcela %1$s de %2$s. O que você quer fazer?</string>
+    <string name="installment_edit">Editar esta parcela</string>
+    <string name="installment_delete_one">Apagar só esta</string>
+    <string name="installment_delete_next">Apagar esta e as próximas</string>
+    <string name="installment_delete_all">Apagar a compra toda</string>
+
+    <!-- Exportar -->
+    <string name="export_chooser_title">Compartilhar planilha</string>
+    <string name="export_subject">Gastos de %1$s</string>
+    <string name="export_empty">Não há gastos neste mês para exportar.</string>
+    <string name="export_failed">Não foi possível gerar a planilha.</string>
+
+    <!-- Erro de ação -->
+    <string name="expenses_action_error_title">Não deu certo</string>
+</resources>

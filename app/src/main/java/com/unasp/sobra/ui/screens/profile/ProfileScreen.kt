@@ -16,6 +16,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +41,7 @@ import com.unasp.sobra.ui.components.SobraSwitch
 import com.unasp.sobra.ui.components.TitleHeader
 import com.unasp.sobra.ui.components.figmaShadow
 import com.unasp.sobra.ui.components.sobraCard
+import com.unasp.sobra.ui.perdidinho.PerdidinhoStyleSheet
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
@@ -54,7 +59,7 @@ private val UserEmail = manrope(13, FontWeight.W400)
 private val RowText = manrope(15, FontWeight.W500)
 private val RowSubtitle = manrope(12, FontWeight.W400)
 
-/** 19 Perfil. Rolável: os 897 do frame do Figma são o conteúdo crescendo. */
+/** 19 Perfil (+ atalhos "Cartão ideal" e "Onde investir", que não estão no Figma). Rolável: os 897 do frame do Figma são o conteúdo crescendo. */
 @Composable
 fun ProfileScreen(
     initials: String,
@@ -62,6 +67,8 @@ fun ProfileScreen(
     email: String,
     notificationsEnabled: Boolean,
     onNotificationsChange: (Boolean) -> Unit,
+    onCardAdvisorClick: () -> Unit,
+    onInvestClick: () -> Unit,
     onPersonalDataClick: () -> Unit,
     onSecurityClick: () -> Unit,
     onAboutClick: () -> Unit,
@@ -77,9 +84,15 @@ fun ProfileScreen(
     achievementsUnlocked: Int = 0,
     achievementsTotal: Int = 0,
     onAchievementsClick: () -> Unit = {},
+    // Resumos dos meses anteriores (tela "Resumo do mês", com seletor de mês).
+    onSummariesClick: () -> Unit = {},
     // Exclusão da conta (exigência do Google Play): abre a confirmação com senha.
     onDeleteAccountClick: () -> Unit = {},
 ) {
+    // Folha de fantasia e personalidade do Perdidinho (rememberSaveable: sobrevive a girar a tela).
+    var showStyleSheet by rememberSaveable { mutableStateOf(false) }
+    if (showStyleSheet) PerdidinhoStyleSheet(onDismiss = { showStyleSheet = false })
+
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             TitleHeader(stringResource(R.string.profile_title))
@@ -111,13 +124,35 @@ fun ProfileScreen(
                 }
             }
 
-            // Três cards com gap 16.
+            // Cards com gap 16.
             Column(
                 modifier = Modifier.padding(
-                    start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.Space24,
+                    start = Dimens.ScreenMargin, end = Dimens.ScreenMargin,
+                    bottom = Dimens.ListBottomReserve, // espaço para rolar "Sair da conta" acima do Perdidinho
                 ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
             ) {
+                // Fora do Figma: atalhos para "Cartão ideal" e "Onde investir".
+                SettingsCard {
+                    SettingsRow(
+                        text = stringResource(R.string.profile_card_advisor),
+                        onClick = onCardAdvisorClick,
+                        textColor = SobraColors.Teal,
+                    )
+                    SettingsRow(
+                        text = stringResource(R.string.profile_invest_advisor),
+                        onClick = onInvestClick,
+                        textColor = SobraColors.Teal,
+                    )
+                    SettingsRow(
+                        text = stringResource(R.string.profile_summaries),
+                        subtitle = stringResource(R.string.profile_summaries_hint),
+                        onClick = onSummariesClick,
+                        textColor = SobraColors.Teal,
+                        height = SwitchRowHeight,
+                        showDivider = false,
+                    )
+                }
                 SettingsCard {
                     SettingsRow(stringResource(R.string.profile_personal_data), onPersonalDataClick)
                     SettingsRow(stringResource(R.string.profile_security), onSecurityClick)
@@ -136,6 +171,13 @@ fun ProfileScreen(
                         onClick = { onPerdidinhoChange(!perdidinhoEnabled) },
                         height = SwitchRowHeight,
                         trailing = { SobraSwitch(perdidinhoEnabled, onPerdidinhoChange) },
+                    )
+                    // Fantasia e jeito de falar do Perdidinho (abre uma folha, sem rota nova).
+                    SettingsRow(
+                        text = stringResource(R.string.profile_perdidinho_style),
+                        subtitle = stringResource(R.string.profile_perdidinho_style_hint),
+                        onClick = { showStyleSheet = true },
+                        height = SwitchRowHeight,
                     )
                     // Abre a tela de Conquistas (o que o Perdidinho já comemorou com a pessoa).
                     SettingsRow(
@@ -232,7 +274,7 @@ private fun ProfileScreenPreview() {
     SobraTheme {
         ProfileScreen(
             initials = DemoData.USER_INITIALS, name = DemoData.USER_FULL_NAME, email = DemoData.USER_EMAIL,
-            notificationsEnabled = true, onNotificationsChange = {},
+            notificationsEnabled = true, onNotificationsChange = {}, onCardAdvisorClick = {}, onInvestClick = {},
             onPersonalDataClick = {}, onSecurityClick = {}, onAboutClick = {}, onTermsClick = {},
             onLogout = {}, onTabSelected = {},
             achievementsUnlocked = 3, achievementsTotal = 8,

@@ -81,6 +81,14 @@ public class ErroApi extends RuntimeException {
                 List.of(new CampoErro("email", "EMAIL_JA_CADASTRADO", "Este e-mail já está cadastrado.")), null);
     }
 
+    public static ErroApi contaJaPaga() {
+        return new ErroApi(409, "CONTA_JA_PAGA", "Esta conta já foi paga neste mês.");
+    }
+
+    public static ErroApi contaNaoPaga() {
+        return new ErroApi(409, "CONTA_NAO_PAGA", "Esta conta não está paga neste mês.");
+    }
+
     public static ErroApi validacao(List<CampoErro> campos) {
         return new ErroApi(422, "VALIDACAO", "Há campos inválidos.", campos, null);
     }

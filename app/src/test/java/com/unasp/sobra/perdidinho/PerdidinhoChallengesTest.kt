@@ -46,7 +46,7 @@ class PerdidinhoChallengesTest {
         assertEquals(listOf(ChallengeType.SaveAmount, ChallengeType.CategoryCap, ChallengeType.NoSpendDays), list.map { it.type })
         // 15% de 2.250 = 337,50 → 330.
         assertEquals(0, list[0].target.compareTo(bd("330")))
-        assertEquals("Guarde R$ 330,00 na semana", list[0].title)
+        assertEquals("Guarde R$\u00A0330,00 na semana", list[0].title)
         // 750 em 15 dias = 350 por semana × 80% = 280.
         assertEquals(0, list[1].target.compareTo(bd("280")))
         assertEquals("MORADIA", list[1].categoryCode)
@@ -106,11 +106,11 @@ class PerdidinhoChallengesTest {
         val contribs = listOf(contrib(14, "40"), contrib(15, "60"), contrib(21, "30"), contrib(22, "50"))
         val p = progress(c, 21, contributions = contribs)
         assertEquals(ChallengeStatus.Running, p.status)
-        assertEquals("Faltam R$ 10,00 para vencer", p.text)
+        assertEquals("Faltam R$\u00A010,00 para vencer", p.text)
         assertEquals(0.9f, p.fraction, 0.001f)
         val lost = progress(c, 22, contributions = contribs)
         assertEquals(ChallengeStatus.Lost, lost.status)
-        assertEquals("Você guardou R$ 90,00 de R$ 100,00.", lost.text)
+        assertEquals("Você guardou R$\u00A090,00 de R$\u00A0100,00.", lost.text)
     }
 
     @Test fun guardar_vence() {
@@ -134,7 +134,7 @@ class PerdidinhoChallengesTest {
         assertEquals(1f / 7, first.fraction, 0.001f)
         val last = progress(c, 21, exps)
         assertEquals(ChallengeStatus.Running, last.status)
-        assertEquals("Ainda cabem R$ 0,00 até 21/11", last.text)
+        assertEquals("Ainda cabem R$\u00A00,00 até 21/11", last.text)
         assertEquals(1f, last.fraction, 0.001f)
         assertEquals(ChallengeStatus.Won, progress(c, 22, exps).status)
     }
@@ -143,7 +143,7 @@ class PerdidinhoChallengesTest {
         val c = challenge(ChallengeType.CategoryCap, "100", "LAZER")
         val p = progress(c, 16, listOf(exp(15, "100.01")))
         assertEquals(ChallengeStatus.Lost, p.status)
-        assertEquals("Passou R$ 0,01 do limite de R$ 100,00.", p.text)
+        assertEquals("Passou R$\u00A00,01 do limite de R$\u00A0100,00.", p.text)
     }
 
     @Test fun teto_antesDoInicio() {
@@ -218,10 +218,10 @@ class PerdidinhoChallengesTest {
         assertEquals(StageTone.Great, won.tone)
         assertEquals("Desafio vencido! 🏆", won.lines[0].title)
 
-        val lost = PerdidinhoChallenges.challengeStage(c, ChallengeProgress(0.9f, ChallengeStatus.Lost, "Você guardou R$ 90,00 de R$ 100,00."))!!
+        val lost = PerdidinhoChallenges.challengeStage(c, ChallengeProgress(0.9f, ChallengeStatus.Lost, "Você guardou R$\u00A090,00 de R$\u00A0100,00."))!!
         assertEquals("desafio-fim:${c.id}", lost.id)
         assertEquals(StageTone.Calm, lost.tone)
         assertEquals("Quase! Bora tentar de novo?", lost.lines[0].title)
-        assertTrue(lost.lines[0].text.contains("R$ 90,00"))
+        assertTrue(lost.lines[0].text.contains("R$\u00A090,00"))
     }
 }

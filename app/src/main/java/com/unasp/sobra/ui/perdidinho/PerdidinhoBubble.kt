@@ -124,6 +124,7 @@ fun PerdidinhoBubble(
         onDismiss = onDismiss,
         announce = true,
         elevated = true,
+        typing = true, // só o balão solto "digita"; a lista de dicas mostra tudo de uma vez
         modifier = modifier.graphicsLayer {
             val p = pop.value
             alpha = p.coerceIn(0f, 1f) // a curva passa de 1; a opacidade não pode
@@ -140,6 +141,7 @@ fun PerdidinhoBubble(
  * Visual do balão, reaproveitado na lista de dicas ([PerdidinhoTipsSheet]).
  *
  * @param onDismiss `null` esconde o "×" (na lista não se fecha dica por dica).
+ * @param typing `true` = o texto aparece digitando (só no balão solto; some com reduzir movimento).
  * @param announce `true` marca o conteúdo como live region (só para o balão solto; na lista,
  *   ler todas as dicas de uma vez seria cansativo).
  * @param elevated `true` = sombra e sem borda (balão flutuando); `false` = borda fina, sem sombra.
@@ -152,6 +154,7 @@ internal fun TipCard(
     announce: Boolean,
     elevated: Boolean,
     modifier: Modifier = Modifier,
+    typing: Boolean = false,
 ) {
     val accent = tip.level.accentColor()
     val shadow = if (elevated) {
@@ -200,7 +203,11 @@ internal fun TipCard(
                 Text(stringResource(tip.level.labelRes()), style = LevelLabelStyle, color = SobraColors.TextSecondary)
             }
             Text(tip.title, style = TipTitleStyle, color = SobraColors.TextPrimary)
-            Text(tip.text, style = TipTextStyle, color = SobraColors.TextSecondary)
+            if (typing) {
+                TypingText(tip.text, style = TipTextStyle, color = SobraColors.TextSecondary)
+            } else {
+                Text(tip.text, style = TipTextStyle, color = SobraColors.TextSecondary)
+            }
             if (action != null && actionLabel != null) {
                 // Botão de texto: área de toque com pelo menos 48 de altura.
                 Box(

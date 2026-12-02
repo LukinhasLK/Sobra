@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Para buscar as taxas do Banco Central (tela "Onde investir") e para falar com o back end. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 13+: pedir licença para a notificação diária do Perdidinho. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -27,6 +28,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Compartilhar a planilha de gastos (CSV do cache) com outros apps, sem permissão de armazenamento. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

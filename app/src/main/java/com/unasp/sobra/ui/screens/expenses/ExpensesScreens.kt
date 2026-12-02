@@ -19,8 +19,22 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import com.unasp.sobra.domain.netTotal
+import com.unasp.sobra.domain.receivableTotal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -97,9 +111,13 @@ private val LoadingTopPadding = 48.dp
 /** Meses na fileira: o atual e os 11 anteriores (a API guarda tudo; 12 cobre o uso diário). */
 private const val MONTHS_IN_STRIP = 12
 
-/** Os 12 meses da fileira, do mais antigo (esquerda) ao atual (direita), como uma linha do tempo. */
-internal fun stripMonths(current: YearMonth): List<YearMonth> =
-    (MONTHS_IN_STRIP - 1 downTo 0).map { current.minusMonths(it.toLong()) }
+/**
+ * Os 12 meses da fileira, do mais antigo (esquerda) ao atual (direita), como uma linha do tempo.
+ * [monthsAhead] > 0 acrescenta meses futuros no fim (Contas: o back end aceita pagar até o mês seguinte;
+ * Gastos: até a última parcela futura, veja [installmentsMonthsAhead]).
+ */
+internal fun stripMonths(current: YearMonth, monthsAhead: Int = 0): List<YearMonth> =
+    (MONTHS_IN_STRIP - 1 downTo -monthsAhead).map { current.minusMonths(it.toLong()) }
 
 /** Agrupa por dia, do mais recente para o mais antigo, mantendo a ordem dentro do dia. */
 internal fun groupByDay(expenses: List<Expense>): List<Pair<LocalDate, List<Expense>>> =
@@ -122,18 +140,44 @@ fun ExpensesScreen(
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    // Meses futuros na fileira (até a última parcela existente); 0 = só até o mês atual.
+    monthsAhead: Int = 0,
+    // Quanto do mês já foi devolvido por quem dividiu a conta (abate do total, como na Home).
+    receivedBack: BigDecimal = BigDecimal.ZERO,
     // Tocar numa despesa abre a edição (valor padrão vazio: as prévias não navegam).
     onExpenseClick: (Expense) -> Unit = {},
+    // Abre as "Contas do mês" (contas fixas com vencimento).
+    onBillsClick: () -> Unit = {},
+    // A receber (divisão de conta) e ações sobre parcelas; o padrão liga ao ViewModel da rota.
+    actions: ExpensesActions = rememberExpensesActions(),
 ) {
-    val total = expenses.map { it.amount }.total()
+    // Total líquido: o que foi pago menos o que já voltou ("Recebi"), igual ao que a Home mostra.
+    val total = netTotal(expenses.map { it.amount }.total(), receivedBack)
+    var showReceivable by rememberSaveable { mutableStateOf(false) }
+    var parcelTarget by remember { mutableStateOf<Expense?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportFailedText = stringResource(R.string.export_failed)
     SobraScreen(
         modifier = modifier,
         bottomTab = BottomTab.Expenses,
         onTabSelected = onTabSelected,
         floatingAction = { Fab(onAddExpense, stringResource(R.string.expenses_add)) },
     ) {
-        TitleHeader(title = stringResource(R.string.expenses_title), bottomPadding = 0.dp)
-        MonthStrip(selected = month, onSelect = onMonthSelected)
+        TitleHeader(
+            title = stringResource(R.string.expenses_title),
+            bottomPadding = 0.dp,
+            // Chip com ícone de calendário (altura 44): leva às contas fixas do mês.
+            trailing = {
+                SelectChip(
+                    text = stringResource(R.string.bills_button),
+                    selected = false,
+                    onClick = onBillsClick,
+                    icon = R.drawable.ic_calendar_16,
+                )
+            },
+        )
+        MonthStrip(selected = month, onSelect = onMonthSelected, monthsAhead = monthsAhead)
 
         // Banner do total: padding 20, gap 4, raio 20, Teal cheio.
         Column(
@@ -154,8 +198,29 @@ fun ExpensesScreen(
                     pluralStringResource(R.plurals.expenses_count, expenses.size, expenses.size),
                     style = BannerCount, color = SobraColors.TealLight,
                 )
+                if (receivedBack.signum() > 0) {
+                    Text(
+                        stringResource(R.string.expenses_received_back, receivedBack.toBrl()),
+                        style = BannerCount, color = SobraColors.TealLight,
+                    )
+                }
             }
         }
+
+        ExpensesToolbar(
+            receivableText = actions.receivable.takeIf { it.isNotEmpty() }
+                ?.let { stringResource(R.string.expenses_receivable_chip, it.receivableTotal().toBrl()) },
+            onReceivableClick = { showReceivable = true },
+            // Mês sem gastos (ou ainda carregando): o botão nem aparece.
+            showExport = !loading && expenses.isNotEmpty(),
+            onExportClick = {
+                // Grava o arquivo fora da thread da tela; o compartilhamento abre de volta nela.
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { shareExpensesCsv(context, month, expenses) }
+                    if (!ok) Toast.makeText(context, exportFailedText, Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
 
         when {
             loading -> Box(
@@ -168,8 +233,49 @@ fun ExpensesScreen(
 
             expenses.isEmpty() -> EmptyMonth(month, onAddExpense, Modifier.weight(1f))
 
-            else -> ExpenseList(expenses, onExpenseClick, Modifier.weight(1f))
+            else -> ExpenseList(
+                expenses,
+                // Parcela: pergunta o que fazer (editar / apagar só esta, as próximas, a compra toda).
+                onExpenseClick = { if (it.installment != null) parcelTarget = it else onExpenseClick(it) },
+                modifier = Modifier.weight(1f),
+            )
         }
+    }
+
+    if (showReceivable) {
+        ReceivableDialog(actions.receivable, actions.onReceived) { showReceivable = false }
+    }
+    parcelTarget?.let { target ->
+        val close = { parcelTarget = null }
+        InstallmentDialog(
+            expense = target,
+            onEdit = { close(); onExpenseClick(target) },
+            onDelete = { scopeChosen -> close(); actions.onDeleteInstallment(target, scopeChosen) },
+            onDismiss = close,
+        )
+    }
+    actions.actionError?.let { ActionErrorDialog(it, actions.onDismissError) }
+}
+
+/** Faixa sob o total: "A receber: R$ X" (só se houver) abre a lista de quem deve; "Exportar" gera a planilha. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ExpensesToolbar(
+    receivableText: String?,
+    onReceivableClick: () -> Unit,
+    showExport: Boolean,
+    onExportClick: () -> Unit,
+) {
+    if (receivableText == null && !showExport) return // nada a mostrar: não ocupa espaço
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.ScreenMargin),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        if (receivableText != null) SelectChip(receivableText, selected = false, onClick = onReceivableClick)
+        if (showExport) SelectChip(stringResource(R.string.expenses_export), selected = false, onClick = onExportClick)
     }
 }
 
@@ -178,8 +284,8 @@ fun ExpensesScreen(
  * o escolhido fica em Teal cheio. Cada pílula tem 64×56 (área de toque acima de 48).
  */
 @Composable
-private fun MonthStrip(selected: YearMonth, onSelect: (YearMonth) -> Unit) {
-    val months = remember { stripMonths(YearMonth.now()) }
+internal fun MonthStrip(selected: YearMonth, onSelect: (YearMonth) -> Unit, monthsAhead: Int = 0) {
+    val months = remember(monthsAhead) { stripMonths(YearMonth.now(), monthsAhead) }
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = months.indexOf(selected).coerceAtLeast(0),
     )
@@ -246,10 +352,12 @@ private fun ExpenseList(expenses: List<Expense>, onExpenseClick: (Expense) -> Un
             }
             // `key` identifica cada item de forma estável (melhora rolagem e animações).
             items(items, key = { it.id }) { expense ->
+                // A linha "Dividido com Ana · deve R$ 80,00" fica dentro do card do gasto.
                 ExpenseRow(
                     expense,
                     modifier = Modifier.padding(bottom = Dimens.Space8),
                     onClick = { onExpenseClick(expense) },
+                    caption = expense.split?.let { splitCaptionText(it) },
                 )
             }
         }
@@ -311,6 +419,8 @@ fun NewExpenseScreen(
     // Só na edição: abre a confirmação (quem decide apagar de fato é o diálogo).
     onDelete: () -> Unit = {},
     deleting: Boolean = false,
+    // Parcelado e "Dividi com alguém"; o padrão liga ao ViewModel da rota.
+    extras: ExpenseFormExtras = rememberExpenseFormExtras(),
 ) {
     // Textos que mudam entre criar e editar ficam aqui, num lugar só.
     val saveText = when {
@@ -396,6 +506,7 @@ fun NewExpenseScreen(
             }
 
             DateChips(date, onDateSelected, onPickOtherDate)
+            ExpenseFormExtrasSection(amount, extras)
             ErrorText(errorMessage)
             if (editing) DeleteExpenseButton(deleting = deleting, onClick = onDelete)
         }

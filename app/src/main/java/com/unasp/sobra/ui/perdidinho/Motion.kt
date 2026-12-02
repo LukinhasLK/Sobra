@@ -2,8 +2,15 @@ package com.unasp.sobra.ui.perdidinho
 
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * Diz se a pessoa pediu para "reduzir movimento" no aparelho.
@@ -30,4 +37,23 @@ fun rememberReduceMotion(): Boolean {
         }.getOrDefault(1f)
         scale == 0f
     }
+}
+
+/**
+ * `true` enquanto o app está visível (STARTED ou mais). Em segundo plano vira `false`: as animações
+ * em loop e a "vida própria" do Perdidinho usam isso para parar e não gastar bateria.
+ * (Parecido com registrar um LifecycleObserver numa Activity Java, mas já devolvido como estado.)
+ */
+@Composable
+fun rememberAppVisible(): Boolean {
+    val owner = LocalLifecycleOwner.current
+    var visible by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, _ ->
+            visible = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    return visible
 }

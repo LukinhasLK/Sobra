@@ -58,7 +58,7 @@ class PerdidinhoBrainTest {
         assertEquals("passou-renda", t.id)
         assertEquals(TipLevel.Alert, t.level)
         assertEquals(Mood.Worried, t.mood)
-        assertTrue(t.text, t.text.contains("R$ 250,50"))
+        assertTrue(t.text, t.text.contains("R$\u00A0250,50"))
         assertEquals(PerdidinhoAction.OpenExpenses, t.action)
         // estourado não é "ritmo" e não sugere aporte
         val all = ids(PerdidinhoBrain.monthTips(s))
@@ -104,7 +104,7 @@ class PerdidinhoBrainTest {
         val a = over.first()
         assertEquals(TipLevel.Warning, a.level)
         assertEquals("Alimentação passou do previsto", a.title)
-        assertTrue(a.text, a.text.contains("R$ 900,00") && a.text.contains("R$ 600,00") && a.text.contains("R$ 300,00"))
+        assertTrue(a.text, a.text.contains("R$\u00A0900,00") && a.text.contains("R$\u00A0600,00") && a.text.contains("R$\u00A0300,00"))
         assertEquals(PerdidinhoAction.OpenExpenses, a.action)
     }
 
@@ -125,16 +125,16 @@ class PerdidinhoBrainTest {
         val near = tips.filter { it.id.startsWith("categoria-perto:") }
         assertEquals(listOf("categoria-perto:LAZER", "categoria-perto:MORADIA"), near.map { it.id })
         assertTrue(near.all { it.level == TipLevel.Info })
-        assertTrue(near[1].text, near[1].text.contains("90%") && near[1].text.contains("R$ 100,00"))
+        assertTrue(near[1].text, near[1].text.contains("90%") && near[1].text.contains("R$\u00A0100,00"))
         assertTrue(ids(tips).none { it.startsWith("categoria-acima:") })
     }
 
     @Test fun aporte_metadeArredondadaParaBaixoEmDezenas() {
-        // sobra 3000 - 1135 = 1865 → metade 932,50 → R$ 930
+        // sobra 3000 - 1135 = 1865 → metade 932,50 → R$\u00A0930
         val s = snap(categories = listOf(cat("MORADIA", "1135", null)), goals = listOf(goal(12, "0", "5000")))
         val t = PerdidinhoBrain.monthTips(s).first { it.id == "aporte:12" }
-        assertTrue(t.text, t.text.contains("R$ 930,00"))
-        assertTrue(t.text, t.text.contains("R$ 1.865,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A0930,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A01.865,00"))
         assertEquals(PerdidinhoAction.OpenGoal(12), t.action)
         assertTrue(t.level == TipLevel.Info || t.level == TipLevel.Good)
     }
@@ -143,7 +143,7 @@ class PerdidinhoBrainTest {
         // sobra 12 → metade 6 → sobe para 10
         val s = snap(income = "1000", categories = listOf(cat("OUTROS", "988", null)), today = LocalDate.of(2026, 11, 29))
         val t = PerdidinhoBrain.monthTips(s).first { it.id.startsWith("aporte:") }
-        assertTrue(t.text, t.text.contains("mandar R$ 10,00"))
+        assertTrue(t.text, t.text.contains("mandar R$\u00A010,00"))
     }
 
     @Test fun aporte_sobraMenorQueDez_naoSugere() {
@@ -155,14 +155,14 @@ class PerdidinhoBrainTest {
         // metade de 2500 = 1250, mas faltam 333,33
         val s = snap(goals = listOf(goal(3, "666.67", "1000")))
         val t = PerdidinhoBrain.monthTips(s).first { it.id == "aporte:3" }
-        assertTrue(t.text, t.text.contains("Com R$ 333,33 você conclui"))
+        assertTrue(t.text, t.text.contains("Com R$\u00A0333,33 você conclui"))
     }
 
     @Test fun aporte_depoisDoDia25SugereParteMaior() {
         // sobra 2500; dia 26 → 75% = 1875 → 1870
         val s = snap(goals = listOf(goal(1, "0", "10000")), today = LocalDate.of(2026, 11, 26))
         val t = PerdidinhoBrain.monthTips(s).first { it.id == "aporte:1" }
-        assertTrue(t.text, t.text.contains("R$ 1.870,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A01.870,00"))
     }
 
     @Test fun aporte_escolheObjetivoMaisPertoDeTerminar() {
@@ -190,7 +190,7 @@ class PerdidinhoBrainTest {
         val tips = PerdidinhoBrain.monthTips(s)
         val fp = tips.filter { it.id.startsWith("falta-pouco:") }
         assertEquals(listOf("falta-pouco:6"), fp.map { it.id })
-        assertTrue(fp[0].text, fp[0].text.contains("R$ 100,00"))
+        assertTrue(fp[0].text, fp[0].text.contains("R$\u00A0100,00"))
         assertEquals(TipLevel.Info, fp[0].level)
         assertEquals(PerdidinhoAction.OpenGoal(6), fp[0].action)
     }
@@ -228,7 +228,7 @@ class PerdidinhoBrainTest {
         val good = tips.last()
         assertEquals("tudo-certo", good.id)
         assertEquals(TipLevel.Good, good.level)
-        assertTrue(good.text, good.text.contains("R$ 2.500,00"))
+        assertTrue(good.text, good.text.contains("R$\u00A02.500,00"))
     }
 
     @Test fun tudoEmOrdem_ausenteQuandoHaAviso() {
@@ -260,7 +260,7 @@ class PerdidinhoBrainTest {
     @Test fun semCategorias_naoQuebra() {
         val tips = PerdidinhoBrain.monthTips(snap(categories = emptyList(), today = LocalDate.of(2026, 11, 2)))
         assertEquals("tudo-certo", tips.last().id)
-        assertTrue(tips.last().text.contains("R$ 3.000,00"))
+        assertTrue(tips.last().text.contains("R$\u00A03.000,00"))
     }
 
     @Test fun idsEstaveis() {
@@ -276,14 +276,14 @@ class PerdidinhoBrainTest {
         assertEquals("despesa-passou-renda", t.id)
         assertEquals(TipLevel.Alert, t.level)
         assertEquals(Mood.Worried, t.mood)
-        assertTrue(t.text, t.text.contains("R$ 30,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A030,00"))
     }
 
     @Test fun despesa_jaEstavaAcimaDaRenda_naoRepeteAlerta() {
         val s = snap(income = "1000", categories = listOf(cat("LAZER", "1100", null)))
         val t = PerdidinhoBrain.afterExpense(s, "LAZER", bd("50"), mid)
         assertEquals("despesa-anotada", t.id)
-        assertTrue(t.text, t.text.contains("R$ 150,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A0150,00"))
     }
 
     @Test fun despesa_categoriaPassouDaEstimativaAgora() {
@@ -291,7 +291,7 @@ class PerdidinhoBrainTest {
         val t = PerdidinhoBrain.afterExpense(s, "ALIMENTACAO", bd("100"), mid)
         assertEquals("despesa-categoria-acima:ALIMENTACAO", t.id)
         assertEquals(TipLevel.Warning, t.level)
-        assertTrue(t.text, t.text.contains("R$ 650,00") && t.text.contains("R$ 600,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A0650,00") && t.text.contains("R$\u00A0600,00"))
     }
 
     @Test fun despesa_categoriaChegouA90() {
@@ -302,13 +302,51 @@ class PerdidinhoBrainTest {
         assertTrue(t.text, t.text.contains("92%"))
     }
 
+    // O aviso depois da despesa usa os mesmos limites da Home (domain/Budget.kt): passou de 80% e de 100%.
+
+    @Test fun despesa_passaDe80_avisaPerto() {
+        val s = snap(categories = listOf(cat("LAZER", "70", "100")))
+        val t = PerdidinhoBrain.afterExpense(s, "LAZER", bd("15"), mid)
+        assertEquals("despesa-categoria-perto:LAZER", t.id)
+        assertTrue(t.text, t.text.contains("85%"))
+    }
+
+    @Test fun despesa_exatamente80_aindaNaoAvisa() {
+        val s = snap(categories = listOf(cat("LAZER", "70", "100")))
+        assertEquals("despesa-anotada", PerdidinhoBrain.afterExpense(s, "LAZER", bd("10"), mid).id)
+    }
+
+    @Test fun despesa_jaEstavaEntre80e100_naoRepeteAviso() {
+        val s = snap(categories = listOf(cat("LAZER", "85", "100")))
+        assertEquals("despesa-anotada", PerdidinhoBrain.afterExpense(s, "LAZER", bd("10"), mid).id)
+    }
+
+    @Test fun despesa_pulaDireto_de70Para110_avisaSoOEstouro() {
+        val s = snap(categories = listOf(cat("LAZER", "70", "100")))
+        val t = PerdidinhoBrain.afterExpense(s, "LAZER", bd("40"), mid)
+        assertEquals("despesa-categoria-acima:LAZER", t.id)
+        assertEquals(TipLevel.Warning, t.level)
+    }
+
+    @Test fun despesa_de85Para100Exato_avisaPertoSemEstouro() {
+        val s = snap(categories = listOf(cat("LAZER", "70", "100")))
+        // 100% exato ainda não "passou de": é "perto", como na Home.
+        val t = PerdidinhoBrain.afterExpense(s, "LAZER", bd("30"), mid)
+        assertEquals("despesa-categoria-perto:LAZER", t.id)
+    }
+
+    @Test fun despesa_jaEstourada_naoRepeteAviso() {
+        val s = snap(categories = listOf(cat("LAZER", "120", "100")))
+        assertEquals("despesa-anotada", PerdidinhoBrain.afterExpense(s, "LAZER", bd("10"), mid).id)
+    }
+
     @Test fun despesa_normal_anotadoComSobra() {
         val s = snap(categories = listOf(cat("MORADIA", "500", "1000")))
         val t = PerdidinhoBrain.afterExpense(s, "MORADIA", bd("100"), mid)
         assertEquals("despesa-anotada", t.id)
         assertEquals(TipLevel.Good, t.level)
         assertEquals("Anotado!", t.title)
-        assertTrue(t.text, t.text.contains("R$ 2.400,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A02.400,00"))
     }
 
     @Test fun despesa_rendaTemPrioridadeSobreCategoria() {
@@ -320,7 +358,7 @@ class PerdidinhoBrainTest {
         val s = snap()
         val t = PerdidinhoBrain.afterExpense(s, "NAO_EXISTE", bd("10"), mid)
         assertEquals("despesa-anotada", t.id)
-        assertTrue(t.text, t.text.contains("R$ 2.490,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A02.490,00"))
     }
 
     @Test fun despesa_categoriaDesconhecidaAindaPodePassarDaRenda() {
@@ -361,7 +399,7 @@ class PerdidinhoBrainTest {
         assertNull(stage)
         tip!!
         assertEquals(TipLevel.Good, tip.level)
-        assertTrue(tip.text, tip.text.contains("R$ 120,00") && tip.text.contains("R$ 180,00") && tip.text.contains("82%"))
+        assertTrue(tip.text, tip.text.contains("R$\u00A0120,00") && tip.text.contains("R$\u00A0180,00") && tip.text.contains("82%"))
     }
 
     @Test fun aporteEmObjetivoJaConcluido_semNovaComemoracao() {
@@ -383,7 +421,7 @@ class PerdidinhoBrainTest {
         assertEquals(StageTone.Calm, st.tone)
         assertEquals("mes-estourado:2026-11", st.id)
         assertEquals(2, st.lines.size)
-        assertTrue(st.lines[0].text.contains("R$ 300,00"))
+        assertTrue(st.lines[0].text.contains("R$\u00A0300,00"))
     }
 
     @Test fun stage_mesControladoDepoisDo25() {
@@ -391,7 +429,7 @@ class PerdidinhoBrainTest {
         val st = PerdidinhoBrain.monthStage(s)!!
         assertEquals(StageTone.Great, st.tone)
         assertEquals("mes-controlado:2026-11", st.id)
-        assertTrue(st.lines[0].text, st.lines[0].text.contains("4 dias") && st.lines[0].text.contains("R$ 2.500,00"))
+        assertTrue(st.lines[0].text, st.lines[0].text.contains("4 dias") && st.lines[0].text.contains("R$\u00A02.500,00"))
     }
 
     @Test fun stage_nulaNosCasosComuns() {
@@ -482,7 +520,7 @@ class PerdidinhoBrainTest {
         val t = PerdidinhoBrain.monthTips(s).first { it.id == "mes-anterior" }
         assertEquals(TipLevel.Good, t.level)
         assertEquals(Mood.Happy, t.mood)
-        assertEquals("No mês passado sobraram R$ 800. Neste, você está gastando menos até agora. Boa!", t.text)
+        assertEquals("No mês passado sobraram R$\u00A0800. Neste, você está gastando menos até agora. Boa!", t.text)
     }
 
     @Test fun mesAnterior_mesmoRitmoDentroDaMargem() {
@@ -508,12 +546,12 @@ class PerdidinhoBrainTest {
     @Test fun mesAnterior_semRendaNoMesPassado_comparaSoGastos() {
         val s = snap(categories = listOf(cat("OUTROS", "400", null))).copy(previousMonth = MonthSummary(oct, bd("0"), bd("2300")))
         val t = PerdidinhoBrain.monthTips(s).first { it.id == "mes-anterior" }
-        assertTrue(t.text, t.text.startsWith("No mês passado você gastou R$ 2.300."))
+        assertTrue(t.text, t.text.startsWith("No mês passado você gastou R$\u00A02.300."))
     }
 
     @Test fun mesAnterior_gastosPassaramOuZeraramARenda() {
         val over = snap(categories = listOf(cat("OUTROS", "400", null))).copy(previousMonth = MonthSummary(oct, bd("2000"), bd("2300")))
-        assertTrue(PerdidinhoBrain.monthTips(over).first { it.id == "mes-anterior" }.text.contains("passaram R$ 300 da renda"))
+        assertTrue(PerdidinhoBrain.monthTips(over).first { it.id == "mes-anterior" }.text.contains("passaram R$\u00A0300 da renda"))
         val zero = over.copy(previousMonth = MonthSummary(oct, bd("2300"), bd("2300")))
         assertTrue(PerdidinhoBrain.monthTips(zero).first { it.id == "mes-anterior" }.text.contains("renda foi toda usada"))
     }
@@ -547,7 +585,7 @@ class PerdidinhoBrainTest {
         val t = PerdidinhoBrain.monthTips(s).first { it.id == "maior-gasto" }
         assertEquals(TipLevel.Info, t.level)
         assertEquals(PerdidinhoAction.OpenExpenses, t.action)
-        assertEquals("Seu maior gasto foi Aluguel, R$ 1.200 (60% do que saiu no mês).", t.text)
+        assertEquals("Seu maior gasto foi Aluguel, R$\u00A01.200 (60% do que saiu no mês).", t.text)
     }
 
     @Test fun maiorGasto_limites() {
@@ -580,7 +618,7 @@ class PerdidinhoBrainTest {
         assertEquals("gasto-repetido:uber", t.id)
         assertEquals(TipLevel.Info, t.level)
         assertEquals(PerdidinhoAction.OpenExpenses, t.action)
-        assertTrue(t.text, t.text.startsWith("Uber apareceu 6 vezes este mês: R$ 180 no total."))
+        assertTrue(t.text, t.text.startsWith("Uber apareceu 6 vezes este mês: R$\u00A0180 no total."))
     }
 
     @Test fun gastoRepetido_limiteDeQuatroEMaiorTotal() {
@@ -599,19 +637,19 @@ class PerdidinhoBrainTest {
 
     @Test fun previsao_dizQuandoTerminaEQuantoAdiantaComMais20() {
         // hoje nov/2026; faltam 3000; aporte 100 → previsão (API) mar/2029.
-        // +20% = 20 → sobe para R$ 20; 3000 ÷ 120 = 25 meses → dez/2028
+        // +20% = 20 → sobe para R$\u00A020; 3000 ÷ 120 = 25 meses → dez/2028
         val g = fgoal(9, "0", "3000", "100", YearMonth.of(2029, 3), "Viagem Europa")
         val t = PerdidinhoBrain.monthTips(snap(goals = listOf(g))).first { it.id == "previsao:9" }
         assertEquals(TipLevel.Info, t.level)
         assertEquals(PerdidinhoAction.OpenGoal(9), t.action)
-        assertEquals("No ritmo planejado, \"Viagem Europa\" chega lá em Março 2029. Com +R$ 20 por mês, em Dezembro 2028.", t.text)
+        assertEquals("No ritmo planejado, \"Viagem Europa\" chega lá em Março 2029. Com +R$\u00A020 por mês, em Dezembro 2028.", t.text)
     }
 
     @Test fun previsao_aumentoArredondaParaCimaEmDezenas() {
-        // aporte 333 → 20% = 66,60 → R$ 70; faltam 4000 ÷ 403 = 9,9 → 10 meses → set/2027
+        // aporte 333 → 20% = 66,60 → R$\u00A070; faltam 4000 ÷ 403 = 9,9 → 10 meses → set/2027
         val g = fgoal(2, "1000", "5000", "333", YearMonth.of(2028, 1))
         val t = PerdidinhoBrain.monthTips(snap(goals = listOf(g))).first { it.id == "previsao:2" }
-        assertTrue(t.text, t.text.endsWith("Com +R$ 70 por mês, em Setembro 2027."))
+        assertTrue(t.text, t.text.endsWith("Com +R$\u00A070 por mês, em Setembro 2027."))
     }
 
     @Test fun previsao_semAdiantarSoDizAData() {
@@ -655,7 +693,7 @@ class PerdidinhoBrainTest {
         assertEquals("simulacao-objetivo:42:7", t.id)
         assertEquals(TipLevel.Good, t.level)
         assertEquals(PerdidinhoAction.OpenGoal(7), t.action)
-        assertEquals("Guardando R$ 300/mês, você chega a R$ 12.000 em 36 meses. Dá para \"Viagem Europa\"!", t.text)
+        assertEquals("Guardando R$\u00A0300/mês, você chega a R$\u00A012.000 em 36 meses. Dá para \"Viagem Europa\"!", t.text)
     }
 
     @Test fun simulacao_resultadoIgualAMetaConta_menorNao() {

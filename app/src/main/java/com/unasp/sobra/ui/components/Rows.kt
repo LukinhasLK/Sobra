@@ -123,16 +123,23 @@ private const val META_SEPARATOR = "·"
  * ("Mercado, Alimentação, 12 de setembro, R$ 120,50") e a dica "toque duas vezes para editar".
  */
 @Composable
-fun ExpenseRow(expense: Expense, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val description = stringResource(
+fun ExpenseRow(
+    expense: Expense,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    // Linha extra DENTRO do card, sob o valor (ex.: "Dividido com Ana · deve R$ 40,00").
+    caption: String? = null,
+) {
+    val baseDescription = stringResource(
         R.string.expense_row_description,
         expense.title,
         stringResource(expense.category.label),
         expense.date.toDayMonthLong(),
         expense.amount.toBrl(),
     )
+    val description = if (caption == null) baseDescription else "$baseDescription. $caption"
     val editLabel = stringResource(R.string.expense_row_edit_action)
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .sobraCard(Dimens.Radius16)
@@ -155,6 +162,10 @@ fun ExpenseRow(expense: Expense, modifier: Modifier = Modifier, onClick: (() -> 
                 }
             }
             .padding(Dimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
     ) {
@@ -177,6 +188,8 @@ fun ExpenseRow(expense: Expense, modifier: Modifier = Modifier, onClick: (() -> 
             }
         }
         Text(expense.amount.toBrl(), style = ExpenseValue, color = SobraColors.TextPrimary)
+    }
+    if (caption != null) Text(caption, style = ExpenseMeta, color = SobraColors.TextSecondary)
     }
 }
 

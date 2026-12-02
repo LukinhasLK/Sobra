@@ -52,12 +52,12 @@ class PerdidinhoQuestionsTest {
     @Test fun guardar_descontaReservaDoRitmo() {
         // Sobram 2.250; 750 em 15 dias = 50/dia × 16 dias = 800 de reserva → 1.450.
         val a = ask(snap(), Question.HowMuchCanISave)
-        assertEquals("Dá para guardar R$ 1.450,00", a.title)
+        assertEquals("Dá para guardar R$\u00A01.450,00", a.title)
         assertEquals(Mood.Happy, a.mood)
         assertEquals(PerdidinhoAction.OpenGoal(1), a.action)
-        assertTrue(a.text().contains("Sobram R$ 2.250,00"))
-        assertTrue(a.text().contains("R$ 50,00 por dia"))
-        assertTrue(a.text().contains("R$ 800,00"))
+        assertTrue(a.text().contains("Sobram R$\u00A02.250,00"))
+        assertTrue(a.text().contains("R$\u00A050,00 por dia"))
+        assertTrue(a.text().contains("R$\u00A0800,00"))
         assertTrue(a.text().contains("16 dias"))
         assertTrue(a.text().contains("\"Viagem\""))
     }
@@ -65,12 +65,12 @@ class PerdidinhoQuestionsTest {
     @Test fun guardar_arredondaParaBaixoEmDez() {
         // Sobram 2.255 - 800 = 1.455 → 1.450.
         val a = ask(snap(income = "3005"), Question.HowMuchCanISave)
-        assertEquals("Dá para guardar R$ 1.450,00", a.title)
+        assertEquals("Dá para guardar R$\u00A01.450,00", a.title)
     }
 
     @Test fun guardar_naoPassaDoQueFaltaNoObjetivo() {
         val a = ask(snap(goals = listOf(goal(1, "100", "1000", "Viagem"))), Question.HowMuchCanISave)
-        assertEquals("Dá para guardar R$ 900,00", a.title)
+        assertEquals("Dá para guardar R$\u00A0900,00", a.title)
         assertTrue(a.text().contains("você conclui \"Viagem\""))
     }
 
@@ -81,7 +81,7 @@ class PerdidinhoQuestionsTest {
 
     @Test fun guardar_semObjetivoConvidaACriar() {
         val a = ask(snap(goals = emptyList()), Question.HowMuchCanISave)
-        assertEquals("Dá para guardar R$ 1.450,00", a.title)
+        assertEquals("Dá para guardar R$\u00A01.450,00", a.title)
         assertEquals(PerdidinhoAction.NewGoal, a.action)
         // Objetivos todos concluídos também.
         assertEquals(PerdidinhoAction.NewGoal, ask(snap(goals = listOf(goal(1, "10", "10"))), Question.HowMuchCanISave).action)
@@ -92,23 +92,23 @@ class PerdidinhoQuestionsTest {
         val a = ask(snap(income = "1000"), Question.HowMuchCanISave)
         assertEquals("Melhor segurar por agora", a.title)
         assertEquals(PerdidinhoAction.OpenExpenses, a.action)
-        // Sobra 5 depois da reserva: para baixo em R$ 10 vira zero.
+        // Sobra 5 depois da reserva: para baixo em R$\u00A010 vira zero.
         assertEquals("Melhor segurar por agora", ask(snap(income = "1555"), Question.HowMuchCanISave).title)
         // Sobra 10 exatos: já dá.
-        assertEquals("Dá para guardar R$ 10,00", ask(snap(income = "1560"), Question.HowMuchCanISave).title)
+        assertEquals("Dá para guardar R$\u00A010,00", ask(snap(income = "1560"), Question.HowMuchCanISave).title)
     }
 
     @Test fun guardar_semGastos_limitaAMetade() {
         val a = ask(snap(categories = emptyList()), Question.HowMuchCanISave)
-        assertEquals("Dá para guardar R$ 1.500,00", a.title)
+        assertEquals("Dá para guardar R$\u00A01.500,00", a.title)
         assertTrue(a.text().contains("metade"))
     }
 
     @Test fun guardar_ultimoDia() {
         // 600 em 30 dias = 20/dia; resta 1 dia → reserva 20; sobram 400 → 380.
         val a = ask(snap(income = "1000", categories = listOf(cat("MORADIA", "600")), today = LocalDate.of(2026, 11, 30)), Question.HowMuchCanISave)
-        assertEquals("Dá para guardar R$ 380,00", a.title)
-        assertTrue(a.text().contains("R$ 20,00 para hoje, o último dia do mês"))
+        assertEquals("Dá para guardar R$\u00A0380,00", a.title)
+        assertTrue(a.text().contains("R$\u00A020,00 para hoje, o último dia do mês"))
     }
 
     @Test fun guardar_semRenda() {
@@ -123,7 +123,7 @@ class PerdidinhoQuestionsTest {
         assertEquals(Mood.Normal, zero.mood)
         val neg = ask(snap(income = "650"), Question.HowMuchCanISave)
         assertEquals(Mood.Worried, neg.mood)
-        assertTrue(neg.text().contains("passaram R$ 100,00"))
+        assertTrue(neg.text().contains("passaram R$\u00A0100,00"))
         assertEquals(PerdidinhoAction.OpenExpenses, neg.action)
     }
 
@@ -146,8 +146,8 @@ class PerdidinhoQuestionsTest {
         val a = ask(snap(), Question.CanISpend, "100")
         assertEquals("Pode sim!", a.title)
         assertEquals(Mood.Happy, a.mood)
-        assertTrue(a.text().contains("R$ 2.150,00"))
-        assertTrue(a.text().contains("R$ 134,37 por dia"))
+        assertTrue(a.text().contains("R$\u00A02.150,00"))
+        assertTrue(a.text().contains("R$\u00A0134,37 por dia"))
         assertTrue(a.text().contains("16 dias"))
     }
 
@@ -156,7 +156,7 @@ class PerdidinhoQuestionsTest {
         val a = ask(snap(income = "1600"), Question.CanISpend, "100")
         assertEquals("Pode, mas…", a.title)
         assertEquals(PerdidinhoAction.OpenExpenses, a.action)
-        assertTrue(a.text().contains("R$ 50,00 por dia"))
+        assertTrue(a.text().contains("R$\u00A050,00 por dia"))
         // Gastar exatamente o que sobra: zera, ainda não passa.
         assertEquals("Pode, mas…", ask(snap(income = "1600"), Question.CanISpend, "850").title)
     }
@@ -165,7 +165,7 @@ class PerdidinhoQuestionsTest {
         val a = ask(snap(income = "1600"), Question.CanISpend, "850.01")
         assertEquals("Melhor esperar", a.title)
         assertEquals(Mood.Worried, a.mood)
-        assertTrue(a.text().contains("passariam R$ 0,01"))
+        assertTrue(a.text().contains("passariam R$\u00A00,01"))
         // Mês já estourado.
         val over = ask(snap(income = "700"), Question.CanISpend, "10")
         assertEquals("Melhor esperar", over.title)
@@ -197,13 +197,13 @@ class PerdidinhoQuestionsTest {
         val a = ask(snap(goals = listOf(g)), Question.WhenReachGoal)
         assertEquals("Quando \"Viagem\" chega", a.title)
         assertEquals(PerdidinhoAction.OpenGoal(1), a.action)
-        assertEquals(listOf("\"Viagem\": chega em Agosto 2027. Com +R$ 50,00 por mês, 3 meses antes."), a.lines)
+        assertEquals(listOf("\"Viagem\": chega em Agosto 2027. Com +R$\u00A050,00 por mês, 3 meses antes."), a.lines)
     }
 
     @Test fun meta_semPrevisaoDaApi_calcula() {
         val g = goal(1, "100", "1000", "Viagem", monthly = "100")
         assertEquals(
-            listOf("\"Viagem\": chega em Agosto 2027. Com +R$ 50,00 por mês, 3 meses antes."),
+            listOf("\"Viagem\": chega em Agosto 2027. Com +R$\u00A050,00 por mês, 3 meses antes."),
             ask(snap(goals = listOf(g)), Question.WhenReachGoal).lines,
         )
         // Previsão da API no passado é ignorada.
@@ -227,7 +227,7 @@ class PerdidinhoQuestionsTest {
 
     @Test fun meta_semAporteMensal() {
         val g = goal(1, "100", "1000", "A")
-        assertTrue(ask(snap(goals = listOf(g)), Question.WhenReachGoal).lines[0].contains("faltam R$ 900,00"))
+        assertTrue(ask(snap(goals = listOf(g)), Question.WhenReachGoal).lines[0].contains("faltam R$\u00A0900,00"))
         // Com previsão da API mas sem aporte: só a previsão.
         val f = goal(1, "100", "1000", "A", forecast = YearMonth.of(2027, 3))
         assertEquals(listOf("\"A\": chega em Março 2027."), ask(snap(goals = listOf(f)), Question.WhenReachGoal).lines)
@@ -266,10 +266,10 @@ class PerdidinhoQuestionsTest {
         assertEquals("Alimentação lidera", a.title)
         assertEquals(
             listOf(
-                "1. Alimentação: R$ 450,00 (45%)",
-                "2. Moradia: R$ 400,00 (40%)",
-                "3. Lazer: R$ 100,00 (10%)",
-                "Maior gasto: Mercado, R$ 200,00 em 12/11.",
+                "1. Alimentação: R$\u00A0450,00 (45%)",
+                "2. Moradia: R$\u00A0400,00 (40%)",
+                "3. Lazer: R$\u00A0100,00 (10%)",
+                "Maior gasto: Mercado, R$\u00A0200,00 em 12/11.",
             ),
             a.lines,
         )
@@ -278,7 +278,7 @@ class PerdidinhoQuestionsTest {
 
     @Test fun onde_semListaDeDespesas_soCategorias() {
         val a = ask(snap(), Question.WhereSpendingMost)
-        assertEquals(listOf("1. Moradia: R$ 750,00 (100%)"), a.lines)
+        assertEquals(listOf("1. Moradia: R$\u00A0750,00 (100%)"), a.lines)
     }
 
     // ---------- Como está meu mês? ----------
@@ -286,7 +286,7 @@ class PerdidinhoQuestionsTest {
     @Test fun mes_semRenda() {
         val a = ask(snap(income = "0"), Question.HowAmIDoing)
         assertEquals(PerdidinhoAction.OpenIncome, a.action)
-        assertTrue(a.lines[0].contains("R$ 750,00"))
+        assertTrue(a.lines[0].contains("R$\u00A0750,00"))
         assertTrue(ask(snap(income = "0", categories = emptyList()), Question.HowAmIDoing).lines[0].contains("Ainda não tem gasto"))
     }
 
@@ -297,7 +297,7 @@ class PerdidinhoQuestionsTest {
         assertNull(a.action)
         assertEquals(
             listOf(
-                "Você usou 25% da renda e o mês está na metade. Sobram R$ 2.250,00.",
+                "Você usou 25% da renda e o mês está na metade. Sobram R$\u00A02.250,00.",
                 "O ritmo dos gastos está tranquilo.",
                 "Todas as categorias estão dentro do previsto.",
             ),
@@ -332,7 +332,7 @@ class PerdidinhoQuestionsTest {
         val a = ask(snap(income = "500"), Question.HowAmIDoing)
         assertEquals("Mês apertado", a.title)
         assertEquals(Mood.Worried, a.mood)
-        assertEquals("Os gastos passaram R$ 250,00 da renda.", a.lines[0])
+        assertEquals("Os gastos passaram R$\u00A0250,00 da renda.", a.lines[0])
         assertEquals(1, a.lines.size)
     }
 }
