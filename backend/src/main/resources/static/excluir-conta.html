@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sobra · Excluir conta</title>
+<style>
+  :root { --verde: #0d9488; --texto: #1f2937; --suave: #6b7280; --erro: #b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto);
+         background: #f3f4f6; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 16px; }
+  main { background: #fff; border-radius: 16px; padding: 28px 24px; width: 100%; max-width: 440px;
+         box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h1 { margin: 0 0 4px; font-size: 22px; color: var(--verde); }
+  h2 { margin: 22px 0 6px; font-size: 16px; }
+  p, li { color: var(--suave); font-size: 14px; }
+  p { margin: 0 0 12px; }
+  ul, ol { padding-left: 20px; margin: 0 0 12px; }
+  label { display: block; font-size: 14px; margin: 14px 0 6px; }
+  input[type=email], input[type=password] { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 16px; }
+  button { margin-top: 20px; width: 100%; padding: 13px; border: 0; border-radius: 10px; background: var(--verde);
+           color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  button.perigo { background: var(--erro); }
+  button.secundario { background: #e5e7eb; color: var(--texto); margin-top: 10px; }
+  .confirmar { margin-top: 20px; padding: 14px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 10px; }
+  .confirmar p { color: var(--erro); margin: 0; }
+  .msg { margin-top: 16px; font-size: 14px; }
+  .erro { color: var(--erro); }
+  .ok { color: var(--verde); }
+  a { color: var(--verde); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Excluir conta do Sobra</h1>
+  <p>Ao excluir a conta, apagamos <strong>na hora e para sempre</strong> o seu cadastro e todos os seus dados no
+    servidor: renda, categorias, despesas, objetivos e aportes, simulações e sessões. Não dá para desfazer.</p>
+
+  <h2>Pelo app (mais fácil)</h2>
+  <ol>
+    <li>Abra o Sobra e entre na sua conta.</li>
+    <li>Toque em <strong>Perfil</strong>.</li>
+    <li>Toque em <strong>Excluir conta</strong> e confirme com a sua senha.</li>
+  </ol>
+
+  <h2>Por aqui, sem o app</h2>
+  <form id="form" novalidate>
+    <label for="email">E-mail da conta</label>
+    <input id="email" type="email" autocomplete="username" maxlength="254" required>
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password" maxlength="64" required>
+    <button id="continuar" type="submit">Continuar</button>
+
+    <div id="confirmar" class="confirmar" hidden>
+      <p><strong>Tem certeza?</strong> Todos os seus dados serão apagados agora, sem volta.</p>
+      <button id="excluir" type="button" class="perigo">Sim, excluir minha conta</button>
+      <button id="cancelar" type="button" class="secundario">Cancelar</button>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
+  </form>
+
+  <p style="margin-top:20px">Não consegue entrar? Peça a exclusão pelo e-mail informado na
+    <a href="/privacidade.html">Política de Privacidade</a>.</p>
+</main>
+<script>
+  const form = document.getElementById('form');
+  const msg = document.getElementById('msg');
+  const continuar = document.getElementById('continuar');
+  const confirmar = document.getElementById('confirmar');
+  const excluir = document.getElementById('excluir');
+  const cancelar = document.getElementById('cancelar');
+  const campos = form.querySelectorAll('input');
+
+  function mostrar(texto, classe) { msg.textContent = texto; msg.className = 'msg ' + classe; }
+
+  function travar(sim) {
+    campos.forEach(i => i.disabled = sim);
+    continuar.disabled = sim;
+  }
+
+  async function erroDe(resp) {
+    const corpo = await resp.json().catch(() => null);
+    return corpo && corpo.erro;
+  }
+
+  function mensagemDeErro(erro) {
+    if (!erro) return 'Não foi possível excluir agora. Tente novamente.';
+    if (erro.codigo === 'VALIDACAO' && erro.campos.length) return erro.campos[0].mensagem;
+    if (erro.codigo === 'CREDENCIAIS_INVALIDAS') return 'E-mail ou senha incorretos.';
+    if (erro.codigo === 'LIMITE_REQUISICOES') return 'Muitas tentativas. Aguarde alguns minutos.';
+    return 'Não foi possível excluir agora. Tente novamente.';
+  }
+
+  // Passo 1: confere se os campos foram preenchidos e pede a confirmação.
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!document.getElementById('email').value.trim() || !document.getElementById('senha').value) {
+      mostrar('Preencha o e-mail e a senha.', 'erro');
+      return;
+    }
+    mostrar('', '');
+    travar(true);
+    confirmar.hidden = false;
+    excluir.focus();
+  });
+
+  cancelar.addEventListener('click', () => {
+    confirmar.hidden = true;
+    travar(false);
+    mostrar('Nada foi excluído.', '');
+  });
+
+  // Passo 2: entra na conta (para ganhar um token) e pede a exclusão com a mesma senha.
+  excluir.addEventListener('click', async () => {
+    const email = document.getElementById('email').value.trim();
+    const senha = document.getElementById('senha').value;
+    excluir.disabled = true;
+    cancelar.disabled = true;
+    mostrar('Excluindo...', '');
+    let token = null;
+    try {
+      const login = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, senha: senha })
+      });
+      if (login.status !== 200) {
+        throw await erroDe(login);
+      }
+      token = (await login.json()).sessao.token;
+
+      const resp = await fetch('/api/v1/perfil', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ senha: senha })
+      });
+      if (resp.status !== 204) {
+        throw await erroDe(resp);
+      }
+      document.getElementById('senha').value = '';
+      confirmar.hidden = true;
+      mostrar('Conta excluída. Seus dados foram apagados. Se o app ainda estiver instalado, pode desinstalá-lo.', 'ok');
+    } catch (erro) {
+      // Se chegou a entrar mas a exclusão falhou, encerra a sessão aberta por esta página.
+      if (token) {
+        fetch('/api/v1/auth/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } }).catch(() => {});
+      }
+      confirmar.hidden = true;
+      travar(false);
+      excluir.disabled = false;
+      cancelar.disabled = false;
+      mostrar(erro instanceof TypeError ? 'Sem conexão. Tente novamente.' : mensagemDeErro(erro), 'erro');
+    }
+  });
+</script>
+</body>
+</html>

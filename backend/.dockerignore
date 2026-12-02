@@ -1,0 +1,15 @@
+# Só o pom.xml e o src/ entram na imagem; o resto fica de fora (build mais rápido, sem lixo local).
+target/
+.mvn/
+mvnw
+mvnw.cmd
+.idea/
+.vscode/
+*.iml
+docs/
+scripts/
+docker-compose.yml
+README.md
+HELP.md
+.env
+*.log

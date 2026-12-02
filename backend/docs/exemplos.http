@@ -135,3 +135,12 @@ Content-Type: application/json
 ### OP-03 Logout
 POST {{base}}/auth/logout
 Authorization: Bearer {{token}}
+
+### Excluir conta (CUIDADO: apaga a conta e todos os dados, sem volta; faça login de novo antes, já que o logout acima encerrou o token)
+### 204 sem corpo · senha errada = 401 CREDENCIAIS_INVALIDAS · senha vazia = 422 VALIDACAO
+### Depois disso o token deixa de existir (401 NAO_AUTENTICADO). Faça o cadastro de novo para continuar testando.
+DELETE {{base}}/perfil
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"senha": "UmaSenhaBoa#2026"}

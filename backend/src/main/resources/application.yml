@@ -45,7 +45,8 @@ sobra:
   # Instante fixo (ISO-8601) para testes; vazio = relogio real.
   relogio-fixo:
   exigir-https: false
-  url-publica: ${SOBRA_URL_PUBLICA:http://localhost:8084}
+  # No Render, RENDER_EXTERNAL_URL ja vem preenchida com o endereco https do servico.
+  url-publica: ${SOBRA_URL_PUBLICA:${RENDER_EXTERNAL_URL:http://localhost:8084}}
   # D-01 (opcao A): 0,96% ao mes, provisoria. A taxa usada e gravada em cada simulacao.
   taxa-simulacao: 0.009600
   limites:
