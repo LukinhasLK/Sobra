@@ -7,7 +7,7 @@ guardar esse valor em objetivos. Em português do Brasil, só em reais.
 |---|---|
 | `app/` | App Android (Kotlin + Jetpack Compose), 24 telas |
 | `backend/` | API REST (Java 21 + Spring Boot + PostgreSQL + Flyway). Detalhes em [`backend/README.md`](backend/README.md) |
-| `docs/` | Documentos de apoio |
+| `docs/` | Documentos de apoio. Publicação na loja: [`docs/google-play/`](docs/google-play/README.md) |
 
 ## Como rodar tudo junto
 
@@ -36,7 +36,7 @@ A versão debug libera HTTP só para esse endereço.
 | Gastos e nova despesa | `GET /despesas`, `POST /despesas` |
 | Objetivos, detalhe, aporte | `GET/POST /objetivos`, `GET /objetivos/{id}`, `POST /objetivos/{id}/aportes` |
 | Simular e salvas | `POST /simulacoes/calcular`, `POST/GET /simulacoes` |
-| Perfil | `GET /perfil`, `PUT /perfil/notificacoes` |
+| Perfil | `GET /perfil`, `PUT /perfil/notificacoes`, `DELETE /perfil` (excluir conta, com a senha) |
 
 Sessão vencida ou token desconhecido leva à tela "Sessão expirada".
 
@@ -45,6 +45,13 @@ Sessão vencida ou token desconhecido leva à tela "Sessão expirada".
 - Despesas podem ser editadas e apagadas; objetivos e aportes só podem ser criados e listados (decisão D-11).
 - O envio real de e-mail da recuperação de senha ainda não existe no back end.
 - As imagens dos objetivos são as 3 do app; a API guarda `imagem_url`, mas o catálogo ainda não foi decidido.
+
+## Publicar no Google Play
+
+Passo a passo em [`docs/google-play/README.md`](docs/google-play/README.md): hospedar o back end (Render, com
+`render.yaml` e `backend/Dockerfile`), apontar o app para o servidor, criar a chave de upload, gerar o AAB e
+preencher a Play Console. O back end serve a Política de Privacidade (`/privacidade.html`) e a página de
+exclusão de conta (`/excluir-conta.html`), que a loja exige.
 
 ## Telas e apresentação
 

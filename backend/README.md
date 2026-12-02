@@ -2,7 +2,7 @@
 
 API REST do app Android **Sobra** (finanças pessoais), feita a partir da
 *Especificação de Trabalho de Back End v1.0*. Implementa o banco de dados (10 tabelas),
-as **22 operações** do contrato (`/api/v1`) mais editar/apagar despesa, as regras de negócio RN-01 a RN-09 e os
+as **22 operações** do contrato (`/api/v1`) mais editar/apagar despesa e excluir conta, as regras de negócio RN-01 a RN-09 e os
 requisitos não funcionais que cabem no código.
 
 **Stack:** Java 21 · Spring Boot 4.1 · Spring Data JPA (Hibernate) · PostgreSQL 16 · Flyway · Argon2id.
@@ -38,6 +38,7 @@ O Hibernate **não** cria nem altera tabelas (`ddl-auto: none`): o esquema é s�
 | `SOBRA_DB_URL_TESTE` | `jdbc:postgresql://localhost:5432/sobra_test` |
 | `SOBRA_URL_PUBLICA` | `http://localhost:8084` (vai no link de recuperação de senha) |
 | `PORT` | `8084` |
+| `DATABASE_URL` | vazio. Formato do Render (`postgresql://usuario:senha@host/banco`); só é usada se `SOBRA_DB_URL` não estiver definida |
 
 Se você já usa o banco antigo (porta 5434, usuário `lucas`), basta:
 `SOBRA_DB_URL=jdbc:postgresql://localhost:5434/sobra SOBRA_DB_USUARIO=lucas SOBRA_DB_SENHA=... ./mvnw spring-boot:run`
@@ -75,6 +76,9 @@ FROM usuario WHERE email = 'lucas@exemplo.com';
 | `api/ObjetivosApiTest` | E6: percentuais, aporte sugerido, previsões (2027-11, 2028-03, 2027-03, 2027-10), objetivo concluído, lista vazia. |
 | `api/SimulacaoApiTest` | E7: 14680.67 e a série (mês 0, 1, 2, 12, 24), resultado do cliente ignorado, taxa gravada. |
 | `api/IsolamentoApiTest` | 10.3: usuário B nunca lê nem altera dados de A (404 igual a inexistente), `usuario_id` do cliente ignorado. |
+| `api/ExcluirContaApiTest` | `DELETE /perfil`: apaga tudo (renda, orçamento, despesas, objetivos, aportes, simulações, sessões, recuperação) e o token vira 401; senha errada não apaga nada; 422 sem senha; 401 sem token e na segunda vez; usuário B intacto; 429 após 5 senhas erradas. |
+| `api/PaginasPublicasApiTest` | `privacidade.html`, `excluir-conta.html` e `redefinir-senha.html` abrem sem token. |
+| `config/UrlBancoTest` | Conversão do `DATABASE_URL` do Render para `SOBRA_DB_*`. Sem banco. |
 | `api/ContratoApiTest` | 10.4: formato de erro, `/saude`, JSON malformado, corpo > 10 KB, 120 req/min por token. |
 
 Os testes de API sobem a aplicação inteira contra o PostgreSQL com **relógio fixo em 2026-09-18**
@@ -140,10 +144,40 @@ Todas seguem a recomendação da seção 8. Para mudar, os pontos estão indicad
   e envie `X-Forwarded-Proto`. Sem proxy, configure `server.ssl.*`.
 - **Limite de taxa** é em memória: vale para uma instância só. Com mais de uma, use um armazenamento compartilhado (ex.: Redis).
 - **Backup diário com teste de restauração (RNF-09)** é infraestrutura, fora do código.
-- **Exclusão de conta (LGPD, RNF-10):** o banco já apaga tudo em cascata a partir de `usuario`, mas o contrato
-  não tem rota para isso. Se o produto pedir, é um `DELETE /perfil` que apaga a linha de `usuario`.
+- ~~**Exclusão de conta (LGPD, RNF-10)**~~ **feito**: `DELETE /perfil` (veja "Excluir conta" abaixo).
+- **Política de Privacidade:** `static/privacidade.html` tem campos marcados para o dono preencher
+  (`[NOME DO RESPONSÁVEL]`, `[E-MAIL DE CONTATO]`, provedor e prazo de backup).
 - **P-12 (aceite dos Termos)** continua como pergunta para o dono do produto.
 - Simulações do V003 usam os números do protótipo, que não batem com a fórmula (nota da seção 5.10); são só dados de tela.
+
+## Excluir conta (exigência do Google Play e da LGPD)
+
+`DELETE /api/v1/perfil` (com token), corpo `{"senha": "..."}`:
+
+| Caso | Resposta |
+|---|---|
+| Senha certa | **204** sem corpo. Apaga a linha de `usuario`; o `ON DELETE CASCADE` do V001 leva renda, orçamentos, despesas, objetivos, aportes, simulações, sessões e pedidos de recuperação. O token usado deixa de existir. |
+| Senha errada | **401** `CREDENCIAIS_INVALIDAS` ("Senha incorreta."), o mesmo código do login. Não é `NAO_AUTENTICADO`/`SESSAO_EXPIRADA`, então o app **não** deve tratar como sessão vencida. |
+| Sem senha / tipo errado | **422** `VALIDACAO`, campo `senha` com `OBRIGATORIO` ou `FORMATO_INVALIDO` |
+| Sem token, token desconhecido ou conta já excluída | **401** `NAO_AUTENTICADO` |
+| Mais de 5 tentativas em 15 min (mesmo limite do login por e-mail) ou 120 req/min | **429** `LIMITE_REQUISICOES` + `Retry-After` |
+
+A senha é pedida de novo para que um celular desbloqueado esquecido não baste para apagar tudo.
+Na web, `excluir-conta.html` faz login e chama a mesma rota (para quem não tem mais o app).
+
+## Páginas públicas e hospedagem
+
+- `static/privacidade.html`, `static/excluir-conta.html` e `static/redefinir-senha.html` são servidas pelo próprio
+  back end, sem login (o filtro de autenticação só olha `/api/v1/`). No perfil `prod` elas também exigem HTTPS.
+- `Dockerfile` (dois estágios: Maven + JDK 21 compila; só o JRE 21 roda, com usuário sem privilégios, perfil `prod`
+  e porta de `PORT`). Os testes não rodam no build da imagem (precisam de PostgreSQL): rode `./mvnw test` antes.
+- `render.yaml` (na raiz do repositório): Blueprint do Render com a API e o PostgreSQL.
+  O Render entrega `DATABASE_URL` (`postgresql://usuario:senha@host/banco`); `config/UrlBanco` converte para
+  `SOBRA_DB_URL/USUARIO/SENHA` na subida, a menos que `SOBRA_DB_URL` já esteja definida.
+  `sobra.url-publica` usa `SOBRA_URL_PUBLICA` ou, se faltar, a `RENDER_EXTERNAL_URL` do Render.
+- No perfil `prod`, `/api/v1/saude` responde também por HTTP, porque a checagem de saúde da hospedagem
+  chama a porta interna sem passar pelo proxy HTTPS.
+- Passo a passo completo de publicação: [`docs/google-play/README.md`](../docs/google-play/README.md).
 
 ## Mudanças em relação ao repositório anterior
 

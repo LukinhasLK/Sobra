@@ -64,6 +64,14 @@ public class ErroApi extends RuntimeException {
         return new ErroApi(401, "CREDENCIAIS_INVALIDAS", "E-mail ou senha incorretos.");
     }
 
+    /**
+     * Senha errada numa ação que pede a senha de novo (excluir conta). Mesmo código do login:
+     * o app só volta para o login com NAO_AUTENTICADO/SESSAO_EXPIRADA, então este 401 não derruba a sessão.
+     */
+    public static ErroApi senhaIncorreta() {
+        return new ErroApi(401, "CREDENCIAIS_INVALIDAS", "Senha incorreta.");
+    }
+
     public static ErroApi naoEncontrado() {
         return new ErroApi(404, "NAO_ENCONTRADO", "Recurso não encontrado.");
     }
