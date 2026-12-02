@@ -5,12 +5,24 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Chave de assinatura da loja: lida de keystore.properties (fora do Git). Sem o arquivo, a release sai sem assinatura.
-val keystoreFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
+// ---- Endereço da API na versão de produção (release) ----
+// Vem da propriedade SOBRA_API_URL, que pode ficar em ~/.gradle/gradle.properties (fora do Git),
+// no gradle.properties do projeto ou na linha de comando: ./gradlew bundleRelease -PSOBRA_API_URL=https://...
+// `providers.gradleProperty` é "preguiçoso" (parecido com um Supplier do Java): só lê quando alguém pede.
+val sobraApiUrl: Provider<String> = providers.gradleProperty("SOBRA_API_URL")
 
-// Endereço do back end na versão da loja: -PsobraApiUrl=https://... (ou em gradle.properties). Sem ele, usa o emulador.
-val releaseApiUrl = (findProperty("sobraApiUrl") as String?) ?: "http://10.0.2.2:8084/api/v1"
+// Sem a propriedade, a release compila com este endereço impossível (.invalid nunca existe),
+// mas a tarefa checkReleaseApiUrl (lá embaixo) barra o empacotamento antes de gerar o APK/AAB.
+val missingApiUrl = "https://sobra-api-url-nao-definida.invalid/api/v1"
+
+// ---- Assinatura da release ----
+// keystore.properties fica na raiz do repositório e NUNCA vai para o Git (está no .gitignore).
+// Modelo: keystore.properties.example. Sem o arquivo, a release sai sem assinatura
+// (o "Generate Signed Bundle" do Android Studio continua funcionando).
+val keystoreFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
+}
 
 android {
     namespace = "com.unasp.sobra"
@@ -22,11 +34,12 @@ android {
         applicationId = "com.unasp.sobra"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Cada envio para o Google Play precisa de um versionCode MAIOR que o anterior (some +1).
+        // O versionName é o que a pessoa vê na loja e em Perfil > Sobre.
+        versionCode = 2
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "API_URL", "\"http://10.0.2.2:8084/api/v1\"")
     }
 
     signingConfigs {
@@ -41,12 +54,23 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 10.0.2.2 = o computador visto de dentro do emulador; 8084 é a porta do back end local.
+            // HTTP sem criptografia só é liberado na debug (src/debug/res/xml/network_security_config.xml).
+            val debugApiUrl = "http://10.0.2.2:8084/api/v1"
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
+        }
         release {
-            buildConfigField("String", "API_URL", "\"$releaseApiUrl\"")
-            signingConfigs.findByName("release")?.let { signingConfig = it }
-            optimization {
-                enable = false
-            }
+            // R8 encolhe e ofusca o código; isShrinkResources tira imagens e textos que ninguém usa.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            val releaseApiUrl = sobraApiUrl.orElse(missingApiUrl).get().trim()
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiUrl\"")
+            if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -55,9 +79,34 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = true
+        buildConfig = true // gera a classe BuildConfig (com API_BASE_URL)
     }
 }
+
+// Confere o SOBRA_API_URL só quando a release vai ser empacotada (assembleRelease/bundleRelease).
+// Builds de debug, testes e lint não passam por aqui, então continuam funcionando sem a propriedade.
+val checkReleaseApiUrl by tasks.registering {
+    description = "Confere se SOBRA_API_URL foi definida (e usa https) antes de gerar a release."
+    val url = sobraApiUrl // captura só o Provider (compatível com o configuration cache)
+    doFirst {
+        val value = url.orNull?.trim()
+        if (value.isNullOrEmpty()) {
+            throw GradleException(
+                "SOBRA_API_URL não definida: a versão release precisa do endereço da API de produção.\n" +
+                    "Defina em ~/.gradle/gradle.properties (SOBRA_API_URL=https://seu-servidor/api/v1)\n" +
+                    "ou rode: ./gradlew bundleRelease -PSOBRA_API_URL=https://seu-servidor/api/v1",
+            )
+        }
+        if (!value.startsWith("https://")) {
+            throw GradleException(
+                "SOBRA_API_URL precisa começar com https:// (a release não aceita HTTP sem criptografia). Valor atual: $value",
+            )
+        }
+    }
+}
+tasks.matching {
+    it.name in setOf("assembleRelease", "bundleRelease", "packageRelease", "packageReleaseBundle")
+}.configureEach { dependsOn(checkReleaseApiUrl) }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))

@@ -14,10 +14,11 @@
 .cxx
 local.properties
 
-# Cópias temporárias do repositório usadas por agentes do Claude Code
-.claude/worktrees/
-
-# Chave de assinatura da Google Play: nunca vai para o Git.
+# Assinatura do app (chave de upload e senhas): nunca no Git. Ver docs/google-play/README.md
 keystore.properties
 *.jks
 *.keystore
+
+# Cópias temporárias do repositório usadas por agentes do Claude Code
+.claude/worktrees/
+

@@ -343,7 +343,7 @@
     <string name="profile_security_action">Trocar senha</string>
     <string name="profile_about_body">O Sobra mostra quanto sobra da sua renda depois dos gastos do mês e ajuda você a guardar esse valor em objetivos.</string>
     <string name="profile_about_version">Versão %1$s</string>
-    <string name="profile_terms_body">Guardamos seu nome, e-mail, renda, gastos, objetivos e simulações apenas para o funcionamento do app. Sua senha é guardada de forma criptografada e só você vê os seus dados. Você pode pedir a exclusão da conta a qualquer momento.</string>
+    <string name="profile_terms_body">Guardamos seu nome, e-mail, renda, gastos, objetivos e simulações apenas para o funcionamento do app. Sua senha é guardada de forma criptografada e só você vê os seus dados. Você pode excluir sua conta a qualquer momento, aqui no Perfil.</string>
     <string name="profile_logout_title">Sair da conta?</string>
     <string name="profile_logout_body">Para voltar, você vai precisar entrar de novo com e-mail e senha.</string>
     <string name="profile_logout_stay">Continuar conectado</string>
@@ -442,4 +442,15 @@
     <string name="achievement_hint_three_months">feche três meses seguidos sem passar da renda.</string>
     <string name="achievement_hint_first_simulation">salve uma simulação em Simular.</string>
     <string name="achievement_hint_saved_one_income">junte nos objetivos o valor de uma renda do mês.</string>
+
+    <!-- Política de privacidade (aberta no navegador, servida pelo back end) -->
+    <string name="profile_privacy_link">Ler a política de privacidade</string>
+
+    <!-- Excluir conta (exigência do Google Play) -->
+    <string name="profile_delete_account">Excluir conta</string>
+    <string name="profile_delete_title">Excluir sua conta?</string>
+    <string name="profile_delete_body">Isso não tem volta: apagamos sua conta e tudo o que está nela, como gastos, objetivos, aportes e simulações.</string>
+    <string name="profile_delete_password_hint">Para confirmar, digite sua senha.</string>
+    <string name="profile_deleting_account">Excluindo…</string>
+    <string name="login_account_deleted">Sua conta foi excluída.</string>
 </resources>

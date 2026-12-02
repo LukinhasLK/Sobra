@@ -118,6 +118,16 @@ public abstract class ApiTeste {
         }
     }
 
+    /** GET sem token e sem ler JSON (páginas HTML estáticas). */
+    protected HttpResponse<String> getPagina(String caminho) {
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + porta() + caminho)).GET().build();
+            return CLIENTE.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private String porta() {
         return env.getProperty("local.server.port");
     }

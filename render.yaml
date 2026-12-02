@@ -1,16 +1,27 @@
-# Configuração do Render (render.com): cria o serviço do back end a partir da pasta backend/.
-# As credenciais do banco são preenchidas no painel do Render, nunca aqui.
+# Render Blueprint do Sobra: a API (Docker, pasta backend/) + um banco PostgreSQL.
+# No Render: New + → Blueprint → escolha este repositório. Passo a passo em docs/google-play/README.md.
 services:
   - type: web
     name: sobra-api
     runtime: docker
-    rootDir: backend
-    plan: free
+    rootDir: backend              # Dockerfile e contexto do build ficam em backend/
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free                    # grátis "dorme" sem uso; troque por starter para ficar sempre ligado
     healthCheckPath: /api/v1/saude
     envVars:
-      - key: SOBRA_DB_URL
-        sync: false
-      - key: SOBRA_DB_USUARIO
-        sync: false
-      - key: SOBRA_DB_SENHA
-        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # O Render entrega postgresql://usuario:senha@host/banco; a API converte para o formato JDBC
+      # na subida (config/UrlBanco.java). Não precisa preencher SOBRA_DB_URL/USUARIO/SENHA.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sobra-db
+          property: connectionString
+
+databases:
+  - name: sobra-db
+    databaseName: sobra
+    user: sobra
+    postgresMajorVersion: "16"
+    plan: free                    # o banco grátis do Render expira; veja o aviso no guia

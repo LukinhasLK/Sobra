@@ -71,6 +71,9 @@ import com.unasp.sobra.perdidinho.notify.PerdidinhoReminders
 import com.unasp.sobra.perdidinho.notify.rememberNotificationPermissionRequest
 import com.unasp.sobra.perdidinho.Achievement
 import com.unasp.sobra.ui.screens.profile.AchievementsScreen
+import com.unasp.sobra.ui.screens.profile.DeleteAccountDialog
+import com.unasp.sobra.data.ApiConfig
+import androidx.compose.ui.platform.LocalUriHandler
 import org.json.JSONException
 import com.unasp.sobra.ui.viewmodel.OnEvent
 import com.unasp.sobra.data.remote.ApiException
@@ -323,6 +326,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
         if (nav.previousBackStackEntry != null) nav.popBackStack() else activity?.finish()
     }
 
+    // "Sua conta foi excluída.": mostrado uma vez na tela de login, logo depois da exclusão.
+    var accountDeletedNotice by rememberSaveable { mutableStateOf(false) }
+
     // Troca de conta: zera os estados compartilhados e o estado salvo das abas.
     val appContext = LocalContext.current.applicationContext
     val resetSession: (String) -> Unit = { route ->
@@ -437,15 +443,18 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 errorMessage = auth.error,
                 loading = auth.loading,
                 // Ao editar, a mensagem de erro antiga some (ela falava do valor anterior).
-                email = email, onEmailChange = { email = it; auth.clearError() },
-                password = password, onPasswordChange = { password = it; auth.clearError() },
+                email = email, onEmailChange = { email = it; auth.clearError(); accountDeletedNotice = false },
+                password = password, onPasswordChange = { password = it; auth.clearError(); accountDeletedNotice = false },
                 passwordVisible = passwordVisible,
                 onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
                 onBack = back,
                 onForgotPassword = { nav.navigate(Routes.RECOVER_PASSWORD) },
                 onLogin = { auth.login(email, password) },
                 onCreateAccount = { nav.navigate(Routes.REGISTER) },
+                // Aviso de "conta excluída": some quando a pessoa começa a digitar ou sai do login.
+                infoMessage = if (accountDeletedNotice) stringResource(R.string.login_account_deleted) else null,
             )
+            DisposableEffect(Unit) { onDispose { accountDeletedNotice = false } }
             // Outra pessoa pode ter usado o app antes: começa a sessão do zero.
             // Conta sem configuração concluída segue para renda e categorias.
             OnEvent(auth.loggedIn) { setupDone -> resetSession(if (setupDone) Routes.HOME else Routes.INCOME) }
@@ -844,6 +853,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             val vm: ProfileViewModel = viewModel()
             LaunchedEffect(Unit) { vm.refresh() }
             var dialog by remember { mutableStateOf<ProfileDialog?>(null) }
+            val uriHandler = LocalUriHandler.current
             // Android 13+: ao ligar as notificações, pede a permissão do sistema primeiro.
             val requestNotificationPermission = rememberNotificationPermissionRequest { _ ->
                 // A preferência vale mesmo se a pessoa negar a permissão: ela pode liberar
@@ -892,8 +902,18 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 onTermsClick = { dialog = ProfileDialog.Terms },
                 // Sair pede confirmação: um toque acidental não derruba a sessão.
                 onLogout = { dialog = ProfileDialog.Logout },
+                onDeleteAccountClick = { dialog = ProfileDialog.DeleteAccount },
                 onTabSelected = onTab,
             )
+            // Conta excluída no servidor: limpa tudo o que é dela no aparelho e volta ao login.
+            OnEvent(vm.accountDeleted) {
+                dialog = null
+                Graph.auth.forgetLocalSession() // não chama o logout: a sessão já não existe no servidor
+                perdidinho.resetForNewAccount()
+                PerdidinhoReminders.cancel(appContext)
+                accountDeletedNotice = true
+                resetSession(Routes.LOGIN)
+            }
             val close = { dialog = null }
             when (dialog) {
                 ProfileDialog.PersonalData -> MessageDialog(
@@ -925,6 +945,13 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     title = stringResource(R.string.profile_terms),
                     primaryText = stringResource(R.string.action_close_dialog),
                     onPrimary = close, onDismiss = close,
+                    // A política completa fica no servidor (<servidor>/privacidade.html) e abre no navegador.
+                    secondaryText = stringResource(R.string.profile_privacy_link),
+                    onSecondary = {
+                        dialog = null
+                        // Sem navegador instalado, openUri lança exceção: aí só fecha o diálogo.
+                        runCatching { uriHandler.openUri(ApiConfig.PRIVACY_URL) }
+                    },
                 ) { DialogBody(stringResource(R.string.profile_terms_body)) }
                 ProfileDialog.Logout -> MessageDialog(
                     title = stringResource(R.string.profile_logout_title),
@@ -943,6 +970,14 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                         resetSession(Routes.LOGIN)
                     },
                 ) { DialogBody(stringResource(R.string.profile_logout_body)) }
+                ProfileDialog.DeleteAccount -> DeleteAccountDialog(
+                    deleting = vm.deleting,
+                    passwordError = vm.deletePasswordError,
+                    errorMessage = vm.deleteError,
+                    onConfirm = vm::deleteAccount,
+                    onPasswordChange = vm::clearDeleteErrors,
+                    onDismiss = { vm.clearDeleteErrors(); dialog = null },
+                )
                 null -> Unit
             }
         }
@@ -1284,7 +1319,7 @@ private fun hasCloseButtonCorner(screen: PerdidinhoScreen?): Boolean = when (scr
 }
 
 /** Diálogos abertos pelas linhas do Perfil. */
-private enum class ProfileDialog { PersonalData, Security, About, Terms, Logout }
+private enum class ProfileDialog { PersonalData, Security, About, Terms, Logout, DeleteAccount }
 
 /** Versão do app (versionName do build.gradle), mostrada em "Sobre". */
 @Composable

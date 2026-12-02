@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sobra · Política de Privacidade</title>
+<style>
+  :root { --verde: #0d9488; --texto: #1f2937; --suave: #6b7280; --aviso: #92400e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto);
+         background: #f3f4f6; padding: 16px; line-height: 1.55; }
+  main { background: #fff; border-radius: 16px; padding: 28px 24px; width: 100%; max-width: 760px; margin: 0 auto;
+         box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h1 { margin: 0 0 4px; font-size: 24px; color: var(--verde); }
+  h2 { margin: 28px 0 8px; font-size: 18px; color: var(--verde); }
+  p, li { font-size: 15px; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  .data { margin: 0 0 20px; color: var(--suave); font-size: 14px; }
+  .preencher { background: #fef3c7; color: var(--aviso); padding: 0 4px; border-radius: 4px; font-weight: 600; }
+  a { color: var(--verde); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Política de Privacidade do Sobra</h1>
+  <p class="data">Última atualização: dezembro de 2026</p>
+
+  <p>O <strong>Sobra</strong> é um app de finanças pessoais: você informa sua renda e seus gastos e ele mostra
+    quanto sobra no mês e ajuda a guardar esse valor em objetivos. Esta política explica, de forma direta,
+    quais dados o app usa, por que, onde eles ficam e como você pode pedir para vê-los, corrigi-los ou apagá-los,
+    conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).</p>
+
+  <h2>1. Quem é o responsável</h2>
+  <p>Controlador dos dados: <span class="preencher">[NOME DO RESPONSÁVEL]</span>.<br>
+    Contato para qualquer assunto de privacidade: <span class="preencher">[E-MAIL DE CONTATO]</span>.</p>
+
+  <h2>2. Dados que ficam no nosso servidor</h2>
+  <p>Para o app funcionar, os dados da sua conta ficam guardados no nosso servidor (banco de dados PostgreSQL):</p>
+  <table>
+    <tr><th>Dado</th><th>Para quê</th></tr>
+    <tr><td>Nome completo e e-mail</td><td>Identificar sua conta, fazer login e enviar o link de recuperação de senha.</td></tr>
+    <tr><td>Senha</td><td>Login. <strong>Não guardamos a senha</strong>, só um resumo irreversível dela (hash Argon2id).</td></tr>
+    <tr><td>Renda mensal (e a partir de qual mês ela vale)</td><td>Calcular quanto sobra em cada mês.</td></tr>
+    <tr><td>Estimativa de gasto por categoria (Moradia, Alimentação etc.)</td><td>Mostrar seu planejamento do mês.</td></tr>
+    <tr><td>Despesas (descrição, categoria, valor e data)</td><td>Lista de gastos, gráfico e saldo do mês.</td></tr>
+    <tr><td>Objetivos (nome, valor da meta, prazo, aporte mensal) e aportes (tipo, valor e data)</td><td>Acompanhar o progresso e prever quando a meta será atingida.</td></tr>
+    <tr><td>Simulações salvas (valor inicial, aporte, prazo, taxa e resultado)</td><td>Mostrar as simulações que você guardou.</td></tr>
+    <tr><td>Preferência de notificações (ligada ou desligada)</td><td>Lembrar a sua escolha.</td></tr>
+    <tr><td>Sessões de login (resumo/hash do token, datas de criação e validade)</td><td>Manter você conectado com segurança e permitir sair da conta.</td></tr>
+    <tr><td>Pedidos de recuperação de senha (resumo/hash do código, datas)</td><td>Validar o link de nova senha (vale 30 minutos e uma vez só).</td></tr>
+  </table>
+  <p><strong>Registros técnicos (logs).</strong> A cada uso, o servidor anota só dados técnicos: número interno da
+    conta, tipo e endereço da operação (por exemplo, “abrir a lista de gastos”), resultado e tempo de resposta.
+    Esses registros <strong>não</strong> contêm sua senha, token, e-mail, descrições ou valores.
+    O endereço IP do seu aparelho é usado apenas na memória do servidor, por alguns minutos, para limitar tentativas
+    de login e evitar abusos; ele não é gravado no banco de dados. O provedor de hospedagem do servidor pode manter
+    os próprios registros de acesso (que costumam incluir IP), conforme a política dele.</p>
+
+  <h2>3. Dados que ficam só no seu aparelho</h2>
+  <ul>
+    <li><strong>Token de sessão</strong>: uma chave que mantém você conectado. Fica no armazenamento privado do app
+      e é apagada quando você sai da conta.</li>
+    <li><strong>Preferências do Perdidinho</strong> (o mascote): se ele está ligado, quais dicas e conquistas já
+      apareceram, o desafio que você aceitou, os aportes feitos pelo app nos últimos dias (para acompanhar o desafio),
+      seu nível de poupador e quais lembretes já foram enviados.</li>
+  </ul>
+  <p>O backup automático do Android está desligado para o app, então esses dados não são copiados para a nuvem.
+    Eles somem quando você desinstala o app ou limpa os dados dele nas configurações do Android.</p>
+  <p><strong>Notificações.</strong> O lembrete diário do Perdidinho é criado no próprio aparelho (agendador do Android).
+    Não usamos serviço de notificações por push de terceiros. A permissão de notificações é opcional e pode ser
+    retirada a qualquer momento nas configurações do Android ou no Perfil do app.</p>
+
+  <h2>4. O que nós não fazemos</h2>
+  <ul>
+    <li>Não mostramos anúncios.</li>
+    <li>Não usamos ferramentas de análise, rastreamento ou publicidade de terceiros.</li>
+    <li>Não vendemos, alugamos nem compartilhamos seus dados para marketing.</li>
+    <li>Não acessamos sua conta bancária, cartão, contatos, fotos ou localização. Tudo o que o app sabe é o que você digita.</li>
+  </ul>
+
+  <h2>5. Com quem os dados são compartilhados</h2>
+  <p>Só com quem é necessário para o app funcionar, sempre como operador (prestador de serviço que segue as nossas instruções):</p>
+  <ul>
+    <li><strong>Provedor de hospedagem</strong> do servidor e do banco de dados:
+      <span class="preencher">[NOME DO PROVEDOR, ex.: Render]</span>. Os servidores podem ficar fora do Brasil;
+      nesse caso a transferência segue as regras da LGPD para transferência internacional.</li>
+    <li><strong>Serviço de envio de e-mail</strong>, apenas o seu endereço de e-mail e o conteúdo da mensagem,
+      quando você pede para recuperar a senha.</li>
+    <li>Autoridades, somente quando a lei obrigar.</li>
+  </ul>
+
+  <h2>6. Base legal</h2>
+  <p>Tratamos os dados para executar o serviço que você pediu ao criar a conta (LGPD, art. 7º, V) e, no caso dos
+    registros técnicos e do limite de tentativas, por legítimo interesse em manter o serviço seguro (art. 7º, IX).</p>
+
+  <h2>7. Segurança</h2>
+  <ul>
+    <li>Toda a comunicação entre o app e o servidor é criptografada (HTTPS).</li>
+    <li>Senhas e tokens são guardados só como resumos (hash); nem nós conseguimos lê-los.</li>
+    <li>Cada pessoa só acessa os próprios dados; o servidor confere isso em toda operação.</li>
+    <li>Há limite de tentativas de login e de recuperação de senha.</li>
+  </ul>
+
+  <h2>8. Por quanto tempo guardamos</h2>
+  <p>Enquanto a sua conta existir. Quando você <strong>exclui a conta</strong>, todos os dados do servidor listados
+    no item 2 são apagados <strong>na hora e de forma definitiva</strong>, e você é desconectado de todos os aparelhos.
+    Se houver cópias de segurança (backups) do banco de dados, os dados apagados deixam de existir nelas quando essas
+    cópias forem substituídas, em até <span class="preencher">[PRAZO DOS BACKUPS, ex.: 7 dias]</span>; elas não são usadas para nada além de recuperar o serviço em caso de falha.</p>
+
+  <h2>9. Seus direitos</h2>
+  <p>Pela LGPD você pode, a qualquer momento: confirmar se tratamos seus dados, acessá-los, corrigir dados
+    incompletos ou errados, pedir a portabilidade, saber com quem compartilhamos, e pedir a exclusão.</p>
+  <ul>
+    <li><strong>Acesso</strong>: tudo o que guardamos sobre você aparece nas telas do app.</li>
+    <li><strong>Correção</strong>: renda, categorias e despesas podem ser alteradas no próprio app; para o resto
+      (como nome ou e-mail), escreva para <span class="preencher">[E-MAIL DE CONTATO]</span>.</li>
+    <li><strong>Exclusão</strong>: veja o item 10.</li>
+    <li>Outros pedidos: <span class="preencher">[E-MAIL DE CONTATO]</span>. Respondemos em até 15 dias.</li>
+  </ul>
+  <p>Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+
+  <h2>10. Como excluir sua conta e seus dados</h2>
+  <ul>
+    <li><strong>No app</strong>: <strong>Perfil → Excluir conta</strong>, confirme com sua senha.</li>
+    <li><strong>Pela internet</strong>, mesmo sem o app instalado: <a href="/excluir-conta.html">página de exclusão de conta</a>.</li>
+    <li><strong>Por e-mail</strong>: escreva para <span class="preencher">[E-MAIL DE CONTATO]</span> a partir do e-mail cadastrado.</li>
+  </ul>
+  <p>Depois de excluir no servidor, apague também os dados do aparelho desinstalando o app.</p>
+
+  <h2>11. Crianças e adolescentes</h2>
+  <p>O Sobra é destinado a maiores de 18 anos e não coleta dados de crianças de propósito.</p>
+
+  <h2>12. Mudanças nesta política</h2>
+  <p>Se mudarmos esta política, a data no topo será atualizada. Mudanças importantes serão avisadas no app.</p>
+</main>
+</body>
+</html>

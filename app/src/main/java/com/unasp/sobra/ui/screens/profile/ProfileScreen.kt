@@ -86,6 +86,8 @@ fun ProfileScreen(
     onAchievementsClick: () -> Unit = {},
     // Resumos dos meses anteriores (tela "Resumo do mês", com seletor de mês).
     onSummariesClick: () -> Unit = {},
+    // Exclusão da conta (exigência do Google Play): abre a confirmação com senha.
+    onDeleteAccountClick: () -> Unit = {},
 ) {
     // Folha de fantasia e personalidade do Perdidinho (rememberSaveable: sobrevive a girar a tela).
     var showStyleSheet by rememberSaveable { mutableStateOf(false) }
@@ -196,6 +198,13 @@ fun ProfileScreen(
                     SettingsRow(
                         text = stringResource(R.string.profile_logout),
                         onClick = onLogout,
+                        textColor = SobraColors.Red,
+                        trailing = {},
+                    )
+                    // Última linha: ação mais grave do app, longe dos toques do dia a dia.
+                    SettingsRow(
+                        text = stringResource(R.string.profile_delete_account),
+                        onClick = onDeleteAccountClick,
                         textColor = SobraColors.Red,
                         showDivider = false,
                         trailing = {},

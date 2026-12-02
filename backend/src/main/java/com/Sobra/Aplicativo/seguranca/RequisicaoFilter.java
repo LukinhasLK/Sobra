@@ -33,6 +33,7 @@ import java.util.UUID;
 public class RequisicaoFilter extends OncePerRequestFilter {
 
     public static final int LIMITE_CORPO_BYTES = 10 * 1024;
+    private static final String CAMINHO_SAUDE = "/api/v1/saude";
     private static final Logger LOG = LoggerFactory.getLogger("sobra.requisicao");
 
     private final SobraProperties props;
@@ -49,7 +50,9 @@ public class RequisicaoFilter extends OncePerRequestFilter {
         req.setAttribute(UsuarioLogado.ID_REQUISICAO, id);
         resp.setHeader("X-Id-Requisicao", id);
         try {
-            if (props.isExigirHttps() && !req.isSecure()) {
+            // /saude fica de fora: a checagem de saúde da hospedagem chama a porta interna por HTTP,
+            // e a rota não recebe nem devolve dado de ninguém.
+            if (props.isExigirHttps() && !req.isSecure() && !CAMINHO_SAUDE.equals(req.getRequestURI())) {
                 RespostaErro.escrever(req, resp, ErroApi.requisicaoInvalida("Use HTTPS."));
                 return;
             }

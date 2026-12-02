@@ -30,11 +30,12 @@ class ApiClient(
     suspend fun put(path: String, body: JSONObject): JSONObject = call("PUT", path, body, tokenProvider())
 
     /**
-     * DELETE não manda corpo e a API responde 204 (sem conteúdo). Por isso a função não devolve
-     * nada: se não lançou [ApiException], o registro foi apagado.
+     * DELETE costuma ir sem corpo e a API responde 204 (sem conteúdo). Por isso a função não
+     * devolve nada: se não lançou [ApiException], o registro foi apagado.
+     * `body` é opcional: excluir a conta manda a senha para confirmar (`{"senha": ...}`).
      */
-    suspend fun delete(path: String) {
-        call("DELETE", path, null, tokenProvider())
+    suspend fun delete(path: String, body: JSONObject? = null) {
+        call("DELETE", path, body, tokenProvider())
     }
 
     private suspend fun call(method: String, path: String, body: JSONObject?, tokenOverride: String?): JSONObject =

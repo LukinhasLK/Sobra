@@ -10,7 +10,7 @@ data class ProfileData(
     val notificationsEnabled: Boolean,
 )
 
-/** Perfil (OP-20) e preferência de notificações (OP-21). */
+/** Perfil (OP-20), preferência de notificações (OP-21) e exclusão da conta. */
 class ProfileRepository(private val api: ApiClient) {
 
     suspend fun load(): ProfileData {
@@ -25,5 +25,13 @@ class ProfileRepository(private val api: ApiClient) {
 
     suspend fun setNotifications(enabled: Boolean) {
         api.put("/perfil/notificacoes", JSONObject().put("notificacoes_ativas", enabled))
+    }
+
+    /**
+     * Exclui a conta e tudo dela (gastos, objetivos, aportes, simulações). A senha confirma que é
+     * a própria pessoa: com o celular desbloqueado na mão de outro, só o token não bastaria.
+     */
+    suspend fun deleteAccount(password: String) {
+        api.delete("/perfil", JSONObject().put("senha", password))
     }
 }
