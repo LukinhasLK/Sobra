@@ -43,6 +43,20 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 }
 
 /**
+ * Botão de ação que apaga algo para sempre (ex.: "Excluir conta"): mesma geometria e fundo do
+ * secundário, texto em vermelho (o mesmo do "Sair da conta"). Desligado, fica com texto cinza e
+ * não responde ao toque (ex.: senha ainda vazia, ou enquanto a API responde).
+ */
+@Composable
+fun DestructiveButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    SobraButton(
+        text, onClick, modifier, SobraColors.Soft,
+        contentColor = if (enabled) SobraColors.Red else SobraColors.TextSecondary,
+        enabled = enabled,
+    )
+}
+
+/**
  * CTA menor das telas de estado (vazio, erro, sessão): 50 de altura, raio 25.
  * O modal de confirmação usa a mesma base com 48 de altura e raio 24.
  */
@@ -68,6 +82,7 @@ private fun SobraButton(
     textStyle: TextStyle = SobraType.Button,
     height: Dp = ButtonHeight,
     radius: Dp = Dimens.Radius27,
+    enabled: Boolean = true,
 ) {
     // Box em vez do Button do Material: o Button impõe altura mínima, padding e elevação próprios.
     Box(
@@ -76,7 +91,7 @@ private fun SobraButton(
             .height(height)
             .clip(RoundedCornerShape(radius)) // recorta o fundo e a onda de toque no formato do botão
             .background(background)
-            .clickable(role = Role.Button, onClick = onClick) // Role.Button: leitor de tela anuncia "botão"
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick) // Role.Button: leitor de tela anuncia "botão"
             .padding(horizontal = Dimens.Space24),
         contentAlignment = Alignment.Center,
     ) {

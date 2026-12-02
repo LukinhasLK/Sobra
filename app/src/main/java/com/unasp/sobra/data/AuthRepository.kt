@@ -42,6 +42,15 @@ class AuthRepository(private val api: ApiClient, private val session: SessionSto
         }
     }
 
+    /**
+     * Apaga só o token guardado no aparelho, sem avisar o servidor. Usado depois de excluir a
+     * conta: o servidor já encerrou a sessão, e um logout ali responderia "não autenticado"
+     * (o que abriria a tela de sessão expirada por engano).
+     */
+    fun forgetLocalSession() {
+        session.clear()
+    }
+
     private fun saveSession(json: JSONObject): Boolean {
         session.save(json.getJSONObject("sessao").getString("token"))
         return json.optBoolean("configuracao_concluida", false)

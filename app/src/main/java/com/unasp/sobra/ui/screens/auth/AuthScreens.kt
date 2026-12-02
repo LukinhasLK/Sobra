@@ -82,6 +82,8 @@ fun LoginScreen(
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
     loading: Boolean = false,
+    // Aviso em Teal (ex.: "Sua conta foi excluída."), no mesmo lugar do erro.
+    infoMessage: String? = null,
 ) {
     FormScreen(
         modifier = modifier,
@@ -132,6 +134,7 @@ fun LoginScreen(
                 textAlign = TextAlign.End,
             )
             ErrorText(errorMessage)
+            InfoText(infoMessage)
         }
     }
 }

@@ -50,7 +50,7 @@ private val DialogValue = manrope(15, FontWeight.W600)
 
 /** Moldura comum dos diálogos: card branco centralizado com título. */
 @Composable
-private fun PickerDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun PickerDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier

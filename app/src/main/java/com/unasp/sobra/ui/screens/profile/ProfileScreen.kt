@@ -77,6 +77,8 @@ fun ProfileScreen(
     achievementsUnlocked: Int = 0,
     achievementsTotal: Int = 0,
     onAchievementsClick: () -> Unit = {},
+    // Exclusão da conta (exigência do Google Play): abre a confirmação com senha.
+    onDeleteAccountClick: () -> Unit = {},
 ) {
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -154,6 +156,13 @@ fun ProfileScreen(
                     SettingsRow(
                         text = stringResource(R.string.profile_logout),
                         onClick = onLogout,
+                        textColor = SobraColors.Red,
+                        trailing = {},
+                    )
+                    // Última linha: ação mais grave do app, longe dos toques do dia a dia.
+                    SettingsRow(
+                        text = stringResource(R.string.profile_delete_account),
+                        onClick = onDeleteAccountClick,
                         textColor = SobraColors.Red,
                         showDivider = false,
                         trailing = {},
