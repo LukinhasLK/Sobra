@@ -46,6 +46,10 @@ import com.unasp.sobra.data.Graph
 import java.time.LocalDate
 import com.unasp.sobra.ui.viewmodel.PerdidinhoViewModel
 import com.unasp.sobra.perdidinho.buildSnapshot
+import com.unasp.sobra.perdidinho.notify.PerdidinhoReminders
+import com.unasp.sobra.perdidinho.notify.rememberNotificationPermissionRequest
+import com.unasp.sobra.perdidinho.Achievement
+import com.unasp.sobra.ui.screens.profile.AchievementsScreen
 import org.json.JSONException
 import com.unasp.sobra.ui.viewmodel.OnEvent
 import com.unasp.sobra.data.remote.ApiException
@@ -140,6 +144,7 @@ object Routes {
     const val SIMULATION_RESULT = "simulate/result"     // 17
     const val SAVED_SIMULATIONS = "simulate/saved"      // 18
     const val PROFILE = "profile"                       // 19
+    const val ACHIEVEMENTS = "profile/achievements"     // Conquistas do Perdidinho (fora do Figma)
     const val GOALS_EMPTY = "goals/empty"               // 20
     const val HOME_SKELETON = "home/loading"            // 21
     const val ERROR = "error"                           // 22
@@ -266,10 +271,14 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     }
 
     // Troca de conta: zera os estados compartilhados e o estado salvo das abas.
+    val appContext = LocalContext.current.applicationContext
     val resetSession: (String) -> Unit = { route ->
         setup.reset()
         simulation.reset()
         nav.startSession(route)
+        // Agenda a dica diária no celular já depois do login (sem esperar reabrir o app).
+        // Se não houver sessão (sair, sessão vencida), o próprio worker não faz nada.
+        PerdidinhoReminders.schedule(appContext)
     }
 
     // Quando a API diz que a sessão venceu (qualquer tela), abre a tela 24 e limpa a pilha.
@@ -294,6 +303,8 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 setup.loadCurrent() // já preenchida: não apaga as estimativas ao concluir
                 nav.navigate(Routes.INCOME)
             }
+            // Troquinho: grava o aporte Extra na hora (sem trocar de tela); o Perdidinho confirma no balão.
+            is PerdidinhoAction.QuickSave -> perdidinho.quickSave(action.goalId, action.amount)
         }
     }
 
@@ -303,6 +314,11 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     // Rota visível agora: o Perdidinho só aparece nas abas (não em login, formulários e diálogos).
     val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
     val perdidinhoScreen = perdidinhoScreenFor(currentRoute)
+    // Ao entrar em Gastos, Objetivos ou Simular, o Perdidinho pode puxar uma dica do mês.
+    // (A chave é a rota: roda de novo só quando a tela visível muda.)
+    LaunchedEffect(currentRoute) {
+        perdidinhoScreen?.let(perdidinho::onScreenShown)
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
     NavHost(navController = nav, startDestination = Routes.SPLASH, modifier = Modifier.fillMaxSize()) {
@@ -452,8 +468,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
         // ---- 10 Home ----
         composable(Routes.HOME) {
             val vm: HomeViewModel = viewModel()
-            // Roda toda vez que a Home volta a aparecer (ex.: depois de salvar uma despesa).
-            LaunchedEffect(Unit) { vm.refresh() }
+            // Roda toda vez que a Home volta a aparecer (ex.: depois de salvar uma despesa) e
+            // quando o Perdidinho guarda um troquinho (dataVersion muda).
+            LaunchedEffect(perdidinho.dataVersion) { vm.refresh() }
             // Toda vez que os dados do mês chegam, o Perdidinho analisa e decide se fala algo.
             val loaded = vm.state as? Load.Success
             LaunchedEffect(loaded) {
@@ -461,7 +478,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     perdidinho.onMonthLoaded(
                         buildSnapshot(
                             LocalDate.now(), ui.summary, ui.estimates, ui.goals,
-                            ui.previousMonth, ui.expenses, ui.simulations,
+                            ui.previousMonth, ui.expenses, ui.simulations, ui.history,
                         ),
                         ui.summary.firstName,
                     )
@@ -545,7 +562,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
         // ---- 13 Objetivos (e 20 Estado vazio, quando a lista vem vazia) ----
         composable(Routes.GOALS) {
             val vm: GoalsViewModel = viewModel()
-            LaunchedEffect(Unit) { vm.refresh() }
+            LaunchedEffect(perdidinho.dataVersion) { vm.refresh() }
             when (val state = vm.state) {
                 Load.Loading -> LoadingScreen(BottomTab.Goals, onTab)
                 Load.Error -> ErrorScreen(onBack = vm::load, onRetry = vm::load, onTabSelected = onTab)
@@ -596,7 +613,7 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                     onAddContribution = { vm.clearError(); adding = true },
                 )
             }
-            OnEvent(vm.contributed) { (goal, amount) -> perdidinho.onContribution(goal, amount) }
+            OnEvent(vm.contributed) { done -> perdidinho.onContribution(done.goal, done.amount, done.date) }
             if (adding) {
                 AddContributionDialog(
                     errorMessage = vm.error,
@@ -664,6 +681,13 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             val vm: ProfileViewModel = viewModel()
             LaunchedEffect(Unit) { vm.refresh() }
             var dialog by remember { mutableStateOf<ProfileDialog?>(null) }
+            // Android 13+: ao ligar as notificações, pede a permissão do sistema primeiro.
+            val requestNotificationPermission = rememberNotificationPermissionRequest { _ ->
+                // A preferência vale mesmo se a pessoa negar a permissão: ela pode liberar
+                // depois nas configurações do celular, e o worker confere isso antes de avisar.
+                vm.setNotifications(true)
+                PerdidinhoReminders.schedule(appContext)
+            }
             val profile = when (val state = vm.state) {
                 Load.Loading -> { LoadingScreen(BottomTab.Profile, onTab); return@composable }
                 Load.Error -> {
@@ -677,9 +701,19 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 name = profile.name,
                 email = profile.email,
                 notificationsEnabled = profile.notificationsEnabled,
-                onNotificationsChange = vm::setNotifications,
+                onNotificationsChange = { on ->
+                    if (on) {
+                        requestNotificationPermission()
+                    } else {
+                        vm.setNotifications(false)
+                        PerdidinhoReminders.cancel(appContext)
+                    }
+                },
                 perdidinhoEnabled = perdidinho.enabled,
                 onPerdidinhoChange = perdidinho::changeEnabled,
+                achievementsUnlocked = perdidinho.achievements.size,
+                achievementsTotal = Achievement.entries.size,
+                onAchievementsClick = { nav.navigate(Routes.ACHIEVEMENTS) },
                 // Mesmas telas da configuração inicial (08 e 09), já com os valores atuais.
                 onCardAdvisorClick = { nav.navigate(Routes.CARD_ADVISOR) },
                 onInvestClick = { nav.navigate(Routes.INVEST) },
@@ -796,6 +830,16 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
             )
         }
 
+        // ---- Conquistas (aberta pelo Perfil) ----
+        composable(Routes.ACHIEVEMENTS) {
+            AchievementsScreen(
+                unlocked = perdidinho.achievements,
+                level = perdidinho.hub.level,
+                onBack = back,
+                onTabSelected = onTab,
+            )
+        }
+
         // ---- 20 Estado vazio de Objetivos ----
         composable(Routes.GOALS_EMPTY) {
             GoalsScreen(
@@ -852,6 +896,10 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
     perdidinho.sheetTips?.let { tips ->
         PerdidinhoTipsSheet(
             tips = tips,
+            hub = perdidinho.hub,
+            onAsk = perdidinho::ask,
+            onAcceptChallenge = perdidinho::acceptChallenge,
+            onGiveUpChallenge = perdidinho::giveUpChallenge,
             onAction = { perdidinho.closeTips(); onPerdidinhoAction(it) },
             onDismiss = perdidinho::closeTips,
             onTurnOff = { perdidinho.closeTips(); perdidinho.changeEnabled(false) },

@@ -42,6 +42,11 @@ Sessão vencida ou token desconhecido leva à tela "Sessão expirada".
 
 ## Limites conhecidos
 
-- Editar ou apagar despesa, objetivo e aporte não existe (a API só cria e lista, decisão D-11).
+- Despesas podem ser editadas e apagadas; objetivos e aportes só podem ser criados e listados (decisão D-11).
 - O envio real de e-mail da recuperação de senha ainda não existe no back end.
 - As imagens dos objetivos são as 3 do app; a API guarda `imagem_url`, mas o catálogo ainda não foi decidido.
+
+## Telas e apresentação
+
+- `docs/telas/`: imagens das telas do app e do Perdidinho (geradas sem emulador; as de movimento são quadros parados das animações).
+- `docs/apresentacao/Sobra-apresentacao.pdf`: apresentação do projeto para a turma, com a fala de cada integrante. O `sobra.html` ao lado é a fonte do PDF.

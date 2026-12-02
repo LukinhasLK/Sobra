@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Sobra</string>
 
     <!-- Marca / 01 Splash -->
@@ -371,6 +371,36 @@
     <string name="perdidinho_level_warning">Atenção</string>
     <string name="perdidinho_level_info">Dica</string>
     <string name="perdidinho_level_good">Boa notícia</string>
+    <string name="perdidinho_level_title">Nível %1$d · %2$s</string>
+    <string name="perdidinho_level_next">Faltam %1$s para %2$s</string>
+    <string name="perdidinho_level_max">Nível máximo!</string>
+    <string name="perdidinho_level_description">Nível de poupador %1$d, %2$s. %3$s</string>
+    <string name="perdidinho_tabs_description">Seções do Perdidinho</string>
+    <string name="perdidinho_tab_tips">Dicas</string>
+    <string name="perdidinho_tab_ask">Perguntar</string>
+    <string name="perdidinho_tab_challenge">Desafio</string>
+    <string name="perdidinho_ask_hint">Toque numa pergunta e eu respondo com o seu mês.</string>
+    <string name="perdidinho_ask_amount_label">Quanto você quer gastar?</string>
+    <string name="perdidinho_ask_button">Perguntar</string>
+    <string name="perdidinho_not_ready">Abra o Início para eu conhecer o seu mês. Depois é só voltar aqui!</string>
+    <string name="perdidinho_challenge_intro">Escolha um desafio de 7 dias:</string>
+    <string name="perdidinho_challenge_next">Bora para o próximo? Escolha um:</string>
+    <string name="perdidinho_challenge_accept">Aceitar</string>
+    <string name="perdidinho_challenge_accept_description">Aceitar o desafio %1$s</string>
+    <string name="perdidinho_challenge_running">Desafio da semana</string>
+    <string name="perdidinho_challenge_won">Desafio vencido! 🏆</string>
+    <string name="perdidinho_challenge_lost">Não deu desta vez</string>
+    <string name="perdidinho_challenge_last_day">Último dia!</string>
+    <string name="perdidinho_challenge_give_up">Desistir</string>
+    <string name="perdidinho_challenge_give_up_title">Desistir do desafio?</string>
+    <string name="perdidinho_challenge_give_up_text">Tudo bem! Você pode escolher outro quando quiser.</string>
+    <string name="perdidinho_challenge_give_up_confirm">Sim, desistir</string>
+    <string name="perdidinho_challenge_keep">Continuar no desafio</string>
+    <string name="perdidinho_challenge_empty">Sem desafios por agora. Volte daqui a pouco!</string>
+    <plurals name="perdidinho_challenge_days_left">
+        <item quantity="one">Falta %1$d dia</item>
+        <item quantity="other">Faltam %1$d dias</item>
+    </plurals>
     <string name="profile_perdidinho_hint">Seu guia com avisos sobre o mês e as metas</string>
     <string name="profile_budget">Renda e categorias</string>
     <!-- Editar e apagar despesa (tela 12 em modo edição) -->
@@ -393,4 +423,23 @@
     <string name="chart_total_label">gasto no mês</string>
     <string name="chart_other_categories">Outras categorias</string>
     <string name="chart_percent">%1$d%%</string>
+
+    <!-- Conquistas do Perdidinho -->
+    <string name="profile_achievements">Conquistas</string>
+    <string name="achievements_title">Conquistas</string>
+    <!-- Lido como "3 de 8 conquistas"; o total é fixo (8), então não precisa de plurals. -->
+    <string name="achievements_count" tools:ignore="PluralsCandidate">%1$d de %2$d conquistas</string>
+    <string name="achievements_count_short">%1$d de %2$d</string>
+    <string name="achievements_intro">Cada passo para cuidar do seu dinheiro vale uma comemoração.</string>
+    <string name="achievements_how_to">Como ganhar: %1$s</string>
+    <string name="achievements_card_unlocked">%1$s, desbloqueada. %2$s</string>
+    <string name="achievements_card_locked">%1$s, bloqueada. Como ganhar: %2$s</string>
+    <string name="achievement_hint_first_expense">anote seu primeiro gasto em Gastos.</string>
+    <string name="achievement_hint_first_goal">crie seu primeiro objetivo.</string>
+    <string name="achievement_hint_first_contribution">guarde qualquer valor num objetivo.</string>
+    <string name="achievement_hint_goal_completed">chegue ao valor total de um objetivo.</string>
+    <string name="achievement_hint_month_in_green">feche um mês gastando menos do que ganhou.</string>
+    <string name="achievement_hint_three_months">feche três meses seguidos sem passar da renda.</string>
+    <string name="achievement_hint_first_simulation">salve uma simulação em Simular.</string>
+    <string name="achievement_hint_saved_one_income">junte nos objetivos o valor de uma renda do mês.</string>
 </resources>

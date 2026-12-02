@@ -4,6 +4,8 @@
 
     <!-- Para buscar as taxas do Banco Central (tela "Onde investir") e para falar com o back end. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: pedir licença para a notificação diária do Perdidinho. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"

@@ -6,7 +6,8 @@ import com.unasp.sobra.perdidinho.PerdidinhoStore
 
 /**
  * "Caixa de ferramentas" do app: cria uma vez e entrega onde precisar (injeção de dependência
- * manual, sem biblioteca). Iniciada em MainActivity.onCreate.
+ * manual, sem biblioteca). Iniciada em MainActivity.onCreate e também pelo worker da notificação
+ * diária, que pode rodar com o app fechado (aí a MainActivity nem chegou a ser criada).
  */
 object Graph {
     lateinit var session: SessionStore
@@ -30,8 +31,16 @@ object Graph {
     lateinit var perdidinho: PerdidinhoStore
         private set
 
+    /** Já foi iniciada? (`perdidinho` é o último a ser criado em [init]). */
+    val isInitialized: Boolean get() = this::perdidinho.isInitialized
+
+    /**
+     * Pode ser chamada várias vezes: só a primeira cria os objetos. @Synchronized (igual ao
+     * `synchronized` do Java) porque a Activity e o worker podem chamar ao mesmo tempo.
+     */
+    @Synchronized
     fun init(context: Context) {
-        if (this::api.isInitialized) return
+        if (isInitialized) return
         session = SessionStore(context.applicationContext)
         api = ApiClient(ApiConfig.BASE_URL, tokenProvider = { session.token }, onSessionExpired = { session.expire() })
         auth = AuthRepository(api, session)

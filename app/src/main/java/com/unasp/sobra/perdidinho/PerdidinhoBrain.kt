@@ -8,6 +8,7 @@ import java.math.RoundingMode
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.temporal.IsoFields
 import java.util.Locale
@@ -73,10 +74,26 @@ object PerdidinhoBrain {
     /** Convite para simular aparece só neste dia da semana (no máximo uma vez por semana). */
     private val SIMULATE_NUDGE_DAY = DayOfWeek.MONDAY
 
-    /** Nomes longos (objetivos, despesas) são encurtados nas falas para caber no balão. */
-    private const val MAX_NAME_LENGTH = 24
+    /** Conquista de constância: tantos meses fechados seguidos no azul. */
+    private const val GREEN_STREAK_MONTHS = 3
 
-    private val HUNDRED = BigDecimal(100)
+    /** Na apresentação de conquistas, no máximo tantas páginas (a última resume as que sobram). */
+    private const val MAX_ACHIEVEMENT_LINES = 3
+
+    /** Fora da Home, no máximo tantas falas do mês por tela. */
+    private const val MAX_SCREEN_TIPS = 3
+
+    /** Resumo do mês: nos últimos tantos dias do mês. */
+    private const val SUMMARY_LAST_DAYS = 2
+
+    /** "Como o mês passado fechou": só até este dia do mês novo. */
+    private const val CLOSED_SUMMARY_MAX_DAY = 5
+
+    /** No resumo, até 5% para cima ou para baixo do mês passado conta como "quase o mesmo". */
+    private val SUMMARY_SAME_TOLERANCE = BigDecimal("0.05")
+
+    /** Lembrete noturno de anotar os gastos do dia: a partir desta hora. */
+    private const val REMINDER_HOUR = 19
 
     // ---- 1. Falas do mês ----
 
@@ -291,12 +308,6 @@ object PerdidinhoBrain {
             actionLabel = if (pace == Pace.More) "Ver gastos" else null,
             action = if (pace == Pace.More) PerdidinhoAction.OpenExpenses else null,
         )
-    }
-
-    /** Despesas válidas deste mês (a lista deveria vir só do mês, mas filtramos por garantia). */
-    private fun FinanceSnapshot.monthExpenses(): List<ExpenseItem> {
-        val month = YearMonth.from(today)
-        return expenses.filter { YearMonth.from(it.date) == month && it.amount.signum() > 0 }
     }
 
     /** Maior despesa do mês, se pesar pelo menos 25% do total, depois da primeira semana e com 3+ despesas. */
@@ -722,23 +733,280 @@ object PerdidinhoBrain {
         }
     }
 
-    // ---- Ajudantes ----
+    // ---- 7. Conquistas ----
 
-    private fun FinanceSnapshot.totalSpent(): BigDecimal =
-        categories.fold(BigDecimal.ZERO) { acc, c -> acc + c.spent }
+    /**
+     * Conquistas que valem pela foto de agora. Sem estado: o app compara com as que já
+     * comemorou e chama [achievementStage] só com as novas.
+     */
+    fun unlockedAchievements(s: FinanceSnapshot): Set<Achievement> {
+        val result = mutableSetOf<Achievement>()
+        if (s.expenses.isNotEmpty()) result += Achievement.FirstExpense
+        if (s.goals.isNotEmpty()) result += Achievement.FirstGoal
+        if (s.goals.any { it.current.signum() > 0 }) result += Achievement.FirstContribution
+        if (s.goals.any { it.target.signum() > 0 && it.current >= it.target }) result += Achievement.GoalCompleted
+        // O último mês fechado: previousMonth, ou o primeiro do histórico se ele faltar.
+        val lastClosed = s.previousMonth ?: s.history.firstOrNull()
+        if (lastClosed != null && lastClosed.isInGreen()) result += Achievement.MonthInGreen
+        if (s.history.size >= GREEN_STREAK_MONTHS && s.history.take(GREEN_STREAK_MONTHS).all { it.isInGreen() }) {
+            result += Achievement.ThreeMonthsInGreen
+        }
+        if (s.savedSimulations.isNotEmpty()) result += Achievement.FirstSimulation
+        val saved = s.goals.fold(BigDecimal.ZERO) { acc, g -> acc + g.current }
+        if (s.income.signum() > 0 && saved >= s.income) result += Achievement.SavedOneIncome
+        return result
+    }
 
-    /** Objetivo válido e ainda não concluído (alvo positivo e atual abaixo do alvo). */
-    private fun GoalStatus.isOpen() = target.signum() > 0 && current < target
+    /**
+     * Apresentação com confete para conquistas novas. Uma página por conquista, no máximo
+     * [MAX_ACHIEVEMENT_LINES]; se houver mais, a última página resume as que sobraram.
+     * A ordem (e o id) segue a ordem do enum, para o mesmo grupo dar sempre o mesmo id.
+     */
+    fun achievementStage(newOnes: List<Achievement>): Stage? {
+        val list = newOnes.distinct().sortedBy { it.ordinal }
+        if (list.isEmpty()) return null
+        fun page(a: Achievement, first: Boolean) = when {
+            first && list.size == 1 -> StageLine("Conquista desbloqueada! 🏅", "\"${a.title}\": ${a.description}")
+            first -> StageLine("Conquistas desbloqueadas! 🏅", "\"${a.title}\": ${a.description}")
+            else -> StageLine("${a.title} 🏅", a.description)
+        }
+        val lines = if (list.size <= MAX_ACHIEVEMENT_LINES) {
+            list.mapIndexed { i, a -> page(a, i == 0) }
+        } else {
+            val shown = list.take(MAX_ACHIEVEMENT_LINES - 1)
+            val rest = list.drop(MAX_ACHIEVEMENT_LINES - 1)
+            shown.mapIndexed { i, a -> page(a, i == 0) } + StageLine(
+                "E mais ${rest.size} conquistas!",
+                "Você também ganhou ${joinNames(rest.map { "\"${it.title}\"" })}.",
+            )
+        }
+        return Stage(
+            id = "conquista:" + list.joinToString(",") { it.name },
+            tone = StageTone.Great,
+            lines = lines,
+            confirmLabel = "Oba!",
+        )
+    }
 
-    private fun isFastPace(s: FinanceSnapshot, spent: BigDecimal): Boolean {
+    /** Mês fechado "no azul": tinha renda, teve gasto e não passou da renda. */
+    private fun MonthSummary.isInGreen() = income.signum() > 0 && spent.signum() > 0 && spent <= income
+
+    /** "a", "a e b", "a, b e c". */
+    private fun joinNames(names: List<String>): String =
+        if (names.size <= 1) names.joinToString() else names.dropLast(1).joinToString(", ") + " e " + names.last()
+
+    // ---- 8. Falas do mês por tela ----
+
+    /**
+     * Em quais telas (além da Home, que mostra tudo) cada tipo de fala do mês faz sentido.
+     * A chave é o começo do id, antes do ":". Toda fala nova de [monthTips] precisa entrar aqui
+     * (há teste que falha se faltar).
+     */
+    internal val TIP_SCREENS: Map<String, Set<PerdidinhoScreen>> = run {
+        val expenses = setOf(PerdidinhoScreen.Expenses, PerdidinhoScreen.NewExpense)
+        val goals = setOf(PerdidinhoScreen.Goals, PerdidinhoScreen.GoalDetail)
+        mapOf(
+            "sem-renda" to emptySet(),
+            "passou-renda" to expenses,
+            "ritmo" to expenses,
+            "categoria-acima" to expenses,
+            "categoria-perto" to expenses,
+            "mes-anterior" to expenses,
+            "maior-gasto" to expenses,
+            "gasto-repetido" to expenses,
+            "sem-gastos" to expenses,
+            // A sugestão de aporte serve tanto para os objetivos quanto para quem está simulando.
+            "aporte" to goals + PerdidinhoScreen.Simulate,
+            "falta-pouco" to goals,
+            "previsao" to goals,
+            "simulacao-objetivo" to goals + PerdidinhoScreen.Simulate,
+            "simular" to setOf(PerdidinhoScreen.Simulate),
+            "sem-objetivo" to setOf(PerdidinhoScreen.Goals),
+            "proximo-objetivo" to setOf(PerdidinhoScreen.Goals),
+            "tudo-certo" to emptySet(),
+        )
+    }
+
+    /** Começo do id da fala ("categoria-acima:LAZER" → "categoria-acima"). */
+    internal fun tipKind(id: String): String = id.substringBefore(':')
+
+    /** As falas do mês que combinam com a tela, na mesma ordem, no máximo [MAX_SCREEN_TIPS]. A Home vê todas. */
+    fun screenMonthTips(s: FinanceSnapshot, screen: PerdidinhoScreen): List<Tip> {
+        val tips = monthTips(s)
+        if (screen == PerdidinhoScreen.Home) return tips
+        return tips.filter { screen in TIP_SCREENS[tipKind(it.id)].orEmpty() }.take(MAX_SCREEN_TIPS)
+    }
+
+    // ---- 9. Resumo do mês ----
+
+    /**
+     * Nos últimos 2 dias do mês: resumo de como ele está fechando. Nos dias 1 a 5: como o mês
+     * passado fechou. Fora disso, null. O id leva o mês para aparecer uma vez só.
+     */
+    fun monthSummaryStage(s: FinanceSnapshot): Stage? {
+        val day = s.today.dayOfMonth
+        val length = s.today.lengthOfMonth()
+        val thisMonth = YearMonth.from(s.today)
+        if (day >= length - SUMMARY_LAST_DAYS + 1) return closingMonthStage(s, thisMonth)
+        if (day <= CLOSED_SUMMARY_MAX_DAY) return closedMonthStage(s, thisMonth)
+        return null
+    }
+
+    private fun closingMonthStage(s: FinanceSnapshot, thisMonth: YearMonth): Stage? {
+        if (s.income.signum() <= 0) return null
+        val spent = s.totalSpent()
+        if (spent.signum() <= 0) return null
+        val left = s.income - spent
+        val name = monthName(thisMonth)
+        val lines = mutableListOf<StageLine>()
+
+        lines += when {
+            left.signum() > 0 -> StageLine("${name.capitalized()} está fechando", "O mês está fechando com ${left.toBrl()} sobrando. Boa!")
+            left.signum() == 0 -> StageLine("${name.capitalized()} está fechando", "O mês está fechando no zero a zero: a renda foi toda usada.")
+            else -> StageLine(
+                "${name.capitalized()} está fechando",
+                "O mês está fechando com os gastos ${left.negate().toBrl()} acima da renda. Dá para ajustar no próximo.",
+            )
+        }
+
+        // maxBy devolve a primeira em caso de empate: fica estável.
+        val top = s.categories.filter { it.spent.signum() > 0 }.maxByOrNull { it.spent }
+        if (top != null) {
+            lines += StageLine(
+                "A campeã de gastos",
+                "${top.name} levou ${top.spent.toBrl()}, ${percent(top.spent, spent)}% do que saiu no mês.",
+            )
+        }
+
+        val prev = s.previousMonth?.takeIf { it.month == thisMonth.minusMonths(1) && it.spent.signum() > 0 }
+        if (prev != null) {
+            val prevName = monthName(prev.month)
+            val text = when {
+                spent > prev.spent * (BigDecimal.ONE + SUMMARY_SAME_TOLERANCE) ->
+                    "Você gastou ${percent(spent - prev.spent, prev.spent)}% a mais que em $prevName."
+                spent < prev.spent * (BigDecimal.ONE - SUMMARY_SAME_TOLERANCE) ->
+                    "Você gastou ${percent(prev.spent - spent, prev.spent)}% a menos que em $prevName. Boa!"
+                else -> "Você gastou quase o mesmo que em $prevName."
+            }
+            lines += StageLine("Comparando com o mês passado", text)
+        }
+
+        val great = spent <= s.income
+        return Stage(
+            id = "resumo-mes:$thisMonth",
+            tone = if (great) StageTone.Great else StageTone.Calm,
+            lines = lines,
+            confirmLabel = if (great) "Valeu!" else "Vamos lá",
+        )
+    }
+
+    private fun closedMonthStage(s: FinanceSnapshot, thisMonth: YearMonth): Stage? {
+        val prev = s.previousMonth ?: return null
+        // Só o mês logo antes deste: um resumo velho não serve para o começo do mês.
+        if (prev.month != thisMonth.minusMonths(1) || prev.income.signum() <= 0) return null
+        val left = prev.income - prev.spent
+        val name = monthName(prev.month).capitalized()
+        val lines = when {
+            left.signum() > 0 -> listOf(
+                StageLine("$name fechou no azul! 🎉", "No mês passado sobraram ${left.toBrl()}."),
+                StageLine("Guarde uma parte", "Que tal mandar um pedaço disso para um objetivo? Ele chega mais rápido."),
+            )
+            left.signum() == 0 -> listOf(
+                StageLine("$name fechou", "No mês passado a renda foi toda usada, sem passar. Mês novo, vamos juntos!"),
+            )
+            else -> listOf(
+                StageLine("$name fechou", "No mês passado os gastos passaram ${left.negate().toBrl()} da renda."),
+                StageLine("Mês novo, começo novo", "Neste mês dá para ajustar. Eu fico de olho com você."),
+            )
+        }
+        val great = left.signum() >= 0
+        return Stage(
+            id = "resumo-fechado:${prev.month}",
+            tone = if (great) StageTone.Great else StageTone.Calm,
+            lines = lines,
+            confirmLabel = if (great) "Valeu!" else "Vamos lá",
+        )
+    }
+
+    // ---- 10. Notificação do dia ----
+
+    /**
+     * No máximo uma fala para a notificação do celular, pela prioridade: categoria estourada,
+     * último dia do mês, objetivo quase pronto e, à noite, lembrete de anotar os gastos do dia.
+     * Usa [now] para as datas (deveria ser o mesmo dia de `s.today`).
+     */
+    fun dailyNotification(s: FinanceSnapshot, now: LocalDateTime): Tip? {
+        val date = now.toLocalDate()
+        val month = YearMonth.from(date)
+
+        val over = s.categories
+            .filter { it.estimate != null && it.estimate.signum() > 0 && it.spent > it.estimate }
+            .maxByOrNull { it.spent - it.estimate!! }
+        if (over != null) {
+            return Tip(
+                id = "notif:estourou:${over.code}:$month",
+                level = TipLevel.Alert,
+                title = "${over.name} passou do previsto",
+                text = "Já foram ${over.spent.toBrl()} de ${over.estimate!!.toBrl()} previstos este mês.",
+                mood = Mood.Worried,
+                actionLabel = "Ver gastos",
+                action = PerdidinhoAction.OpenExpenses,
+            )
+        }
+
+        if (date.dayOfMonth == date.lengthOfMonth() && s.income.signum() > 0) {
+            val left = s.income - s.totalSpent()
+            val text = when {
+                left.signum() > 0 -> "Hoje o mês fecha e ainda sobram ${left.toBrl()}. Que tal guardar uma parte?"
+                left.signum() == 0 -> "Hoje o mês fecha e a renda foi toda usada. Amanhã começa um mês novo!"
+                else -> "Hoje o mês fecha com os gastos ${left.negate().toBrl()} acima da renda. Amanhã é um recomeço."
+            }
+            return Tip(
+                id = "notif:ultimo-dia:$month",
+                level = TipLevel.Info,
+                title = "Último dia do mês",
+                text = text,
+                actionLabel = if (left.signum() > 0) "Ver objetivos" else null,
+                action = if (left.signum() > 0) PerdidinhoAction.OpenGoals else null,
+            )
+        }
+
+        val almost = s.goals
+            .filter { it.isOpen() && it.current * BigDecimal.TEN >= it.target * BigDecimal(9) }
+            .sortedWith(compareByDescending<GoalStatus> { it.current.divide(it.target, 4, RoundingMode.HALF_UP) }.thenBy { it.id })
+            .firstOrNull()
+        if (almost != null) {
+            return Tip(
+                id = "notif:falta-pouco:${almost.id}",
+                level = TipLevel.Good,
+                title = "Falta pouco",
+                text = "Faltam só ${(almost.target - almost.current).toBrl()} para concluir \"${shortName(almost.name)}\"!",
+                mood = Mood.Happy,
+                actionLabel = "Ver objetivo",
+                action = PerdidinhoAction.OpenGoal(almost.id),
+            )
+        }
+
+        if (now.hour >= REMINDER_HOUR && s.expenses.none { it.date == date }) {
+            return Tip(
+                id = "notif:lembrete:$date",
+                level = TipLevel.Info,
+                title = "Anotou os gastos de hoje?",
+                text = "Leva só um minutinho e me ajuda a cuidar do seu mês.",
+                actionLabel = "Anotar despesa",
+                action = PerdidinhoAction.AddExpense,
+            )
+        }
+        return null
+    }
+
+    // ---- Ajudantes (os comuns a todos os arquivos ficam em PerdidinhoHelpers.kt) ----
+
+    internal fun isFastPace(s: FinanceSnapshot, spent: BigDecimal): Boolean {
         val spentFraction = spent.divide(s.income, 4, RoundingMode.HALF_UP)
         val monthFraction = BigDecimal(s.today.dayOfMonth).divide(BigDecimal(s.today.lengthOfMonth()), 4, RoundingMode.HALF_UP)
         return spentFraction >= PACE_MIN_SPENT && spentFraction > monthFraction + PACE_MARGIN
     }
-
-    /** Porcentagem inteira, para baixo (99,9% vira 99%, para não dizer 100% antes da hora). */
-    private fun percent(part: BigDecimal, whole: BigDecimal): Int =
-        part.multiply(HUNDRED).divide(whole, 0, RoundingMode.DOWN).toInt()
 
     /** "Uber " / "UBER" / "über" viram "uber": sem acentos, sem espaços, minúsculas. */
     private fun normalizeDescription(text: String): String =
@@ -747,17 +1015,8 @@ object PerdidinhoBrain {
             .replace(Regex("\\s+"), "")
             .lowercase(Locale.ROOT)
 
-    /** Descrição para mostrar (espaços arrumados); sem descrição, o nome da categoria. */
-    private fun ExpenseItem.displayName(): String =
-        description.trim().replace(Regex("\\s+"), " ").ifEmpty { categoryName }
-
-    /** Encurta nomes longos com "…" para a fala caber no balão. */
-    private fun shortName(name: String): String {
-        val clean = name.trim()
-        return if (clean.length <= MAX_NAME_LENGTH) clean else clean.take(MAX_NAME_LENGTH - 1).trimEnd() + "…"
-    }
-
-    private fun monthPhrase(today: LocalDate): String {
+    /** "o mês está na metade": em que altura do mês estamos, para o meio da frase. */
+    internal fun monthPhrase(today: LocalDate): String {
         val day = today.dayOfMonth
         val length = today.lengthOfMonth()
         return when {
