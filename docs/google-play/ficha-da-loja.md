@@ -79,8 +79,9 @@ Feito no Brasil, em português e em reais.
 
 ### Ícone do app
 - **512 × 512 px**, PNG de 32 bits (com transparência), até 1 MB.
-- Use o mesmo desenho do ícone do app (`app/src/main/res/mipmap-*`), exportado em 512 px. A Play aplica o
-  arredondamento e a sombra sozinha: não desenhe cantos arredondados nem sombra.
+- **Pronto:** `docs/google-play/icone-512.png` (o Perdidinho nas cores do app, o mesmo desenho do ícone
+  adaptativo em `app/src/main/res/drawable/ic_launcher_*.xml`). A Play aplica o arredondamento e a sombra
+  sozinha: por isso o arquivo é quadrado, sem cantos nem sombra.
 
 ### Gráfico de recursos (feature graphic)
 - **1024 × 500 px**, JPEG ou PNG de 24 bits (**sem transparência**), até 15 MB.
@@ -97,9 +98,11 @@ do "2 vezes" do jeito que estão (e `10b-home-inteira.png`, 804 × 2600, menos a
 
 1. **Melhor:** tirar capturas novas do emulador com um aparelho 1080 × 1920 (ex.: Pixel 2/Pixel 3 no AVD Manager),
    com uma conta de demonstração cheia de dados bonitos.
-2. **Rápida:** ajustar as atuais para 1080 × 1920 com margem, usando o ImageMagick:
+2. **Rápida (já feita):** as 8 da tabela abaixo já estão ajustadas para **1080 × 1920** em
+   `docs/google-play/capturas/` (numeradas na ordem sugerida, com margem na cor de fundo do app).
+   Para ajustar outra tela do mesmo jeito, com o ImageMagick:
    ```bash
-   magick docs/telas/10-home.png -resize x1920 -background "#f3f4f6" -gravity center -extent 1080x1920 home-play.png
+   magick docs/telas/10-home.png -resize x1920 -background "#FAF8F5" -gravity center -extent 1080x1920 home-play.png
    ```
 
 Ordem sugerida (conta a história do app):

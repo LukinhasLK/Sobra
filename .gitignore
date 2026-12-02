@@ -22,7 +22,3 @@ keystore.properties
 # Cópias temporárias do repositório usadas por agentes do Claude Code
 .claude/worktrees/
 
-# Assinatura da release: senhas e chaves ficam só na máquina de quem publica.
-keystore.properties
-*.jks
-*.keystore
