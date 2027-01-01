@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.unasp.sobra.R
@@ -38,13 +38,17 @@ import com.unasp.sobra.domain.csvFileName
 import com.unasp.sobra.domain.groupByPerson
 import com.unasp.sobra.domain.receivableTotal
 import com.unasp.sobra.domain.splitInstallments
+import com.unasp.sobra.ui.components.PickerDialog
 import com.unasp.sobra.ui.components.PrimaryButton
+import com.unasp.sobra.ui.components.SectionCard
+import com.unasp.sobra.ui.components.SobraDivider
 import com.unasp.sobra.ui.components.SecondaryButton
 import com.unasp.sobra.ui.components.SelectChip
 import com.unasp.sobra.ui.components.SobraSwitch
 import com.unasp.sobra.ui.components.WhiteMoneyField
 import com.unasp.sobra.ui.components.WhiteTextField
 import com.unasp.sobra.ui.components.sobraCard
+import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.format.toBrl
 import com.unasp.sobra.ui.format.toDayMonth
 import com.unasp.sobra.ui.model.Expense
@@ -104,7 +108,6 @@ fun rememberExpensesActions(): ExpensesActions {
 // Lista: linha de divisão, chip "A receber" e diálogos
 // ---------------------------------------------------------------------------------------
 
-private val DialogTitleStyle = manrope(18, FontWeight.W800)
 private val PersonStyle = manrope(15, FontWeight.W700)
 private val ItemTitleStyle = manrope(14, FontWeight.W600)
 private val ItemMetaStyle = manrope(12, FontWeight.W500)
@@ -118,21 +121,13 @@ internal fun splitCaptionText(split: ExpenseSplit): String = if (split.received)
     stringResource(R.string.split_line_pending, split.person, split.amount.toBrl())
 }
 
-/** Moldura dos diálogos de Gastos (igual aos outros: card branco com título). */
+/**
+ * Moldura dos diálogos de Gastos. Redesign v2: a mesma folha inferior dos outros diálogos
+ * ([PickerDialog]: raio 32, alça, tocar fora fecha). A lógica de cada diálogo não muda.
+ */
 @Composable
 private fun ExtrasDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .sobraCard(Dimens.Radius24, borderColor = null)
-                .padding(Dimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
-        ) {
-            Text(title, style = DialogTitleStyle, color = SobraColors.TextPrimary)
-            content()
-        }
-    }
+    PickerDialog(title, onDismiss, content)
 }
 
 /** "A receber": quem deve quanto, agrupado por pessoa, com o botão "Recebi" em cada item. */
@@ -153,12 +148,18 @@ internal fun ReceivableDialog(items: List<ReceivableItem>, onReceived: (Long) ->
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
             ) {
+                // Um card por pessoa (R4): nome e total no topo, cada item com o "Recebi".
                 groupByPerson(items).forEach { debt ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(debt.person, style = PersonStyle, color = SobraColors.TextPrimary)
-                        Text(debt.total.toBrl(), style = PersonStyle, color = SobraColors.TextPrimary)
+                    SectionCard(contentPadding = PaddingValues(Dimens.Space16)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(debt.person, style = PersonStyle, color = SobraColors.TextPrimary)
+                            Text(debt.total.toBrl(), style = PersonStyle, color = SobraColors.TextPrimary)
+                        }
+                        debt.items.forEach { item ->
+                            SobraDivider(Modifier.padding(vertical = Dimens.Space8))
+                            ReceivableRow(item, onReceived)
+                        }
                     }
-                    debt.items.forEach { item -> ReceivableRow(item, onReceived) }
                 }
             }
         }
@@ -299,10 +300,10 @@ fun rememberExpenseFormExtras(): ExpenseFormExtras {
     )
 }
 
-private val SwitchLabel = manrope(15, FontWeight.W600)
+private val SwitchLabel = SobraType.BodyL
 private val StepperValue = manrope(20, FontWeight.W800)
 private val StepperSign = manrope(22, FontWeight.W700)
-private val HintStyle = manrope(13, FontWeight.W400)
+private val HintStyle = SobraType.Caption
 private val StepperButtonSize = Dimens.MinTouchTarget
 
 /** Linha "texto + interruptor", com altura mínima de 48; o leitor de tela lê o texto junto do estado. */

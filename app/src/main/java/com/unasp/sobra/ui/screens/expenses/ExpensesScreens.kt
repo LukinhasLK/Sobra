@@ -1,127 +1,146 @@
 package com.unasp.sobra.ui.screens.expenses
 
+import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import android.widget.Toast
-import com.unasp.sobra.domain.netTotal
-import com.unasp.sobra.domain.receivableTotal
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
 import com.unasp.sobra.data.CATEGORY_ORDER
 import com.unasp.sobra.data.DemoData
+import com.unasp.sobra.domain.netTotal
+import com.unasp.sobra.domain.receivableTotal
 import com.unasp.sobra.domain.total
-import com.unasp.sobra.ui.components.AmountCard
+import com.unasp.sobra.perdidinho.Mood
+import com.unasp.sobra.ui.components.AmountDisplay
+import com.unasp.sobra.ui.components.AmountKeypad
 import com.unasp.sobra.ui.components.BottomTab
 import com.unasp.sobra.ui.components.CategoryChart
-import com.unasp.sobra.ui.components.ChipGroup
+import com.unasp.sobra.ui.components.CompactButton
 import com.unasp.sobra.ui.components.DateChips
-import com.unasp.sobra.ui.components.SelectChip
-import com.unasp.sobra.ui.components.CircleIconButton
+import com.unasp.sobra.ui.components.DaySectionHeader
 import com.unasp.sobra.ui.components.ErrorText
-import com.unasp.sobra.ui.components.ExpenseRow
 import com.unasp.sobra.ui.components.Fab
 import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.FormScreen
+import com.unasp.sobra.ui.components.LocalBottomBarReserve
+import com.unasp.sobra.ui.components.MonthSwitcher
 import com.unasp.sobra.ui.components.PrimaryButton
-import com.unasp.sobra.ui.components.SecondaryButton
+import com.unasp.sobra.ui.components.SectionCard
+import com.unasp.sobra.ui.components.SectionCardItems
+import com.unasp.sobra.ui.components.SelectChip
 import com.unasp.sobra.ui.components.SobraIcon
 import com.unasp.sobra.ui.components.SobraScreen
-import com.unasp.sobra.ui.components.TextLink
 import com.unasp.sobra.ui.components.TitleHeader
+import com.unasp.sobra.ui.components.TopBar
+import com.unasp.sobra.ui.components.TransactionRow
 import com.unasp.sobra.ui.components.WhiteTextField
-import com.unasp.sobra.ui.components.sobraCard
+import com.unasp.sobra.ui.components.amountToCents
+import com.unasp.sobra.ui.components.appendCentsDigit
+import com.unasp.sobra.ui.components.appendCentsDoubleZero
+import com.unasp.sobra.ui.components.centsToAmount
+import com.unasp.sobra.ui.components.removeCentsDigit
 import com.unasp.sobra.ui.format.toBrl
 import com.unasp.sobra.ui.format.toDayMonthLong
 import com.unasp.sobra.ui.format.toMonthYear
-import com.unasp.sobra.ui.format.toShortMonth
 import com.unasp.sobra.ui.model.Category
 import com.unasp.sobra.ui.model.Expense
+import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
-import com.unasp.sobra.ui.theme.manrope
+import com.unasp.sobra.ui.theme.SobraType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 
-// Refinamento com referência no app Stoic (Mobbin): fileira de meses no topo (no lugar do
-// seletor que abria um diálogo), lista agrupada por dia, e na Nova despesa as escolhas ficam
-// à vista em chips (categoria e data), sem diálogos para o caso comum. Cores: só a paleta do Sobra.
+// Redesign v2 (pacote B). Gastos: seletor "‹ Outubro 2026 ›" (R1), resumo do mês centrado e sem card
+// teal (o teal fica exclusivo da Home), lista agrupada por dia em cards únicos com divisórias (R4/R16).
+// Nova despesa: valor gigante + teclado próprio (R5/R6), escolhas em um card (R18). Cores: só a paleta.
 
-private val BannerLabel = manrope(13, FontWeight.W600)
-private val BannerValue = manrope(28, FontWeight.W800)
-private val BannerCount = manrope(13, FontWeight.W500)
-private val DayHeader = manrope(13, FontWeight.W700)
-private val DayTotal = manrope(13, FontWeight.W600)
-private val EmptyTitle = manrope(15, FontWeight.W700)
-private val EmptyText = manrope(14, FontWeight.W400)
-private val NewExpenseTitle = manrope(20, FontWeight.W800)
-private val AmountPrefix = manrope(24, FontWeight.W700)
-private val AmountValue = manrope(36, FontWeight.W800)
-private val MonthLabel = manrope(15, FontWeight.W700)
-private val YearLabel = manrope(11, FontWeight.W500)
-
-// O fechar tem 26 de desenho (Figma), mas a área de toque precisa de 48 (acessibilidade).
-private val CloseButtonSize = 26.dp
-private val MonthPillWidth = 64.dp
-private val MonthPillHeight = 56.dp
 private val LoadingTopPadding = 48.dp
+private val EmptyFigureSize = 96.dp
+private val FabReserve = 64.dp // FAB de 56 + folga: a última linha sobe acima dele
+private val TopBarIconArea = 48.dp
+private val TopBarIconCircle = 40.dp
 
-/** Meses na fileira: o atual e os 11 anteriores (a API guarda tudo; 12 cobre o uso diário). */
-private const val MONTHS_IN_STRIP = 12
+/** Meses navegáveis para trás: o atual e os 11 anteriores (a API guarda tudo; 12 cobre o uso diário). */
+private const val MONTHS_BACK = 12
 
 /**
- * Os 12 meses da fileira, do mais antigo (esquerda) ao atual (direita), como uma linha do tempo.
+ * Os meses navegáveis, do mais antigo ao mais novo: o atual e os 11 anteriores.
  * [monthsAhead] > 0 acrescenta meses futuros no fim (Contas: o back end aceita pagar até o mês seguinte;
  * Gastos: até a última parcela futura, veja [installmentsMonthsAhead]).
  */
 internal fun stripMonths(current: YearMonth, monthsAhead: Int = 0): List<YearMonth> =
-    (MONTHS_IN_STRIP - 1 downTo -monthsAhead).map { current.minusMonths(it.toLong()) }
+    (MONTHS_BACK - 1 downTo -monthsAhead).map { current.minusMonths(it.toLong()) }
 
 /** Agrupa por dia, do mais recente para o mais antigo, mantendo a ordem dentro do dia. */
 internal fun groupByDay(expenses: List<Expense>): List<Pair<LocalDate, List<Expense>>> =
     expenses.sortedByDescending { it.date }.groupBy { it.date }.toList()
+
+/**
+ * Seletor de mês de Gastos e Contas ([MonthSwitcher] do pacote A), limitado à mesma janela que a
+ * antiga fileira de meses mostrava ([stripMonths]).
+ */
+@Composable
+internal fun MonthNavigator(
+    selected: YearMonth,
+    onSelect: (YearMonth) -> Unit,
+    modifier: Modifier = Modifier,
+    monthsAhead: Int = 0,
+) {
+    val months = remember(monthsAhead) { stripMonths(YearMonth.now(), monthsAhead) }
+    MonthSwitcher(
+        month = selected,
+        onPrevious = { onSelect(selected.minusMonths(1)) },
+        onNext = { onSelect(selected.plusMonths(1)) },
+        modifier = modifier,
+        canGoNext = selected < months.last(),
+        canGoPrevious = selected > months.first(),
+    )
+}
 
 // ---------------------------------------------------------------------------------------
 // 11 Gastos
@@ -140,7 +159,7 @@ fun ExpensesScreen(
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
-    // Meses futuros na fileira (até a última parcela existente); 0 = só até o mês atual.
+    // Meses futuros no seletor (até a última parcela existente); 0 = só até o mês atual.
     monthsAhead: Int = 0,
     // Quanto do mês já foi devolvido por quem dividiu a conta (abate do total, como na Home).
     receivedBack: BigDecimal = BigDecimal.ZERO,
@@ -163,6 +182,7 @@ fun ExpensesScreen(
         bottomTab = BottomTab.Expenses,
         onTabSelected = onTabSelected,
         floatingAction = { Fab(onAddExpense, stringResource(R.string.expenses_add)) },
+        drawBehindBar = true,
     ) {
         TitleHeader(
             title = stringResource(R.string.expenses_title),
@@ -177,35 +197,13 @@ fun ExpensesScreen(
                 )
             },
         )
-        MonthStrip(selected = month, onSelect = onMonthSelected, monthsAhead = monthsAhead)
-
-        // Banner do total: padding 20, gap 4, raio 20, Teal cheio.
-        Column(
-            modifier = Modifier
-                .padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space16, bottom = Dimens.Space8)
-                .fillMaxWidth()
-                .sobraCard(Dimens.Radius20, background = SobraColors.TealDark, borderColor = null)
-                .padding(Dimens.Space20),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
-        ) {
-            Text(
-                stringResource(R.string.expenses_total_month, month.toMonthYear()),
-                style = BannerLabel, color = SobraColors.TealLight,
-            )
-            Text(if (loading) "—" else total.toBrl(), style = BannerValue, color = SobraColors.OnTeal)
-            if (!loading && expenses.isNotEmpty()) {
-                Text(
-                    pluralStringResource(R.plurals.expenses_count, expenses.size, expenses.size),
-                    style = BannerCount, color = SobraColors.TealLight,
-                )
-                if (receivedBack.signum() > 0) {
-                    Text(
-                        stringResource(R.string.expenses_received_back, receivedBack.toBrl()),
-                        style = BannerCount, color = SobraColors.TealLight,
-                    )
-                }
-            }
-        }
+        MonthNavigator(
+            selected = month,
+            onSelect = onMonthSelected,
+            monthsAhead = monthsAhead,
+            modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space16),
+        )
+        MonthTotal(month, total, expenses.size, receivedBack, loading)
 
         ExpensesToolbar(
             receivableText = actions.receivable.takeIf { it.isNotEmpty() }
@@ -257,8 +255,46 @@ fun ExpensesScreen(
     actions.actionError?.let { ActionErrorDialog(it, actions.onDismissError) }
 }
 
+/**
+ * Resumo do mês centrado, sem card (R11/R3): "Total de Outubro 2026", o valor em DisplayL e
+ * "23 despesas · R$ 120,00 já recebidos de volta".
+ */
+@Composable
+private fun MonthTotal(month: YearMonth, total: BigDecimal, count: Int, receivedBack: BigDecimal, loading: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space16)
+            .semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+    ) {
+        Text(
+            stringResource(R.string.expenses_total_month, month.toMonthYear()),
+            style = SobraType.Caption, color = SobraColors.TextSecondary,
+        )
+        Text(
+            if (loading) "—" else total.toBrl(),
+            style = SobraType.DisplayL, color = SobraColors.TextPrimary, maxLines = 1,
+        )
+        if (!loading && count > 0) {
+            val countText = pluralStringResource(R.plurals.expenses_count, count, count)
+            Text(
+                if (receivedBack.signum() > 0) {
+                    stringResource(
+                        R.string.rd_b_meta_join, countText,
+                        stringResource(R.string.expenses_received_back, receivedBack.toBrl()),
+                    )
+                } else {
+                    countText
+                },
+                style = SobraType.Caption, color = SobraColors.TextSecondary, textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
 /** Faixa sob o total: "A receber: R$ X" (só se houver) abre a lista de quem deve; "Exportar" gera a planilha. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExpensesToolbar(
     receivableText: String?,
@@ -267,101 +303,79 @@ private fun ExpensesToolbar(
     onExportClick: () -> Unit,
 ) {
     if (receivableText == null && !showExport) return // nada a mostrar: não ocupa espaço
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.ScreenMargin),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
-        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
-    ) {
-        if (receivableText != null) SelectChip(receivableText, selected = false, onClick = onReceivableClick)
-        if (showExport) SelectChip(stringResource(R.string.expenses_export), selected = false, onClick = onExportClick)
-    }
-}
-
-/**
- * Fileira de meses (referência: a fileira de dias do Stoic). Começa rolada até o mês escolhido;
- * o escolhido fica em Teal cheio. Cada pílula tem 64×56 (área de toque acima de 48).
- */
-@Composable
-internal fun MonthStrip(selected: YearMonth, onSelect: (YearMonth) -> Unit, monthsAhead: Int = 0) {
-    val months = remember(monthsAhead) { stripMonths(YearMonth.now(), monthsAhead) }
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = months.indexOf(selected).coerceAtLeast(0),
-    )
     LazyRow(
-        state = listState,
-        contentPadding = PaddingValues(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space16),
+        contentPadding = PaddingValues(horizontal = Dimens.ScreenMargin),
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
-        items(months, key = { it.toString() }) { month ->
-            val isSelected = month == selected
-            Column(
-                modifier = Modifier
-                    .width(MonthPillWidth)
-                    .height(MonthPillHeight)
-                    .sobraCard(
-                        Dimens.Radius20,
-                        background = if (isSelected) SobraColors.TealDark else SobraColors.Surface,
-                        borderColor = if (isSelected) null else SobraColors.Border,
-                    )
-                    // selectable informa "selecionado" ao leitor de tela.
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(month) }),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    month.toShortMonth(), style = MonthLabel,
-                    color = if (isSelected) SobraColors.OnTeal else SobraColors.TextPrimary,
-                )
-                Text(
-                    month.year.toString(), style = YearLabel,
-                    color = if (isSelected) SobraColors.TealLight else SobraColors.TextSecondary,
-                )
+        if (receivableText != null) {
+            item(key = "receber") { SelectChip(receivableText, selected = false, onClick = onReceivableClick) }
+        }
+        if (showExport) {
+            item(key = "exportar") {
+                SelectChip(stringResource(R.string.expenses_export), selected = false, onClick = onExportClick)
             }
         }
     }
 }
 
-/** Lista agrupada por dia: cabeçalho "Hoje", "Ontem" ou "18 de setembro" com o total do dia. */
+/**
+ * Lista agrupada por dia: cabeçalho "HOJE", "ONTEM" ou "18 DE SETEMBRO" com o total do dia e, abaixo,
+ * um card único com as despesas do dia separadas por divisórias.
+ */
 @Composable
 private fun ExpenseList(expenses: List<Expense>, onExpenseClick: (Expense) -> Unit, modifier: Modifier = Modifier) {
     val groups = remember(expenses) { groupByDay(expenses) }
     val today = remember { LocalDate.now() }
-    // LazyColumn só compõe os itens visíveis (equivale ao RecyclerView).
-    // O padding inferior de 120 deixa o último item subir acima do FAB.
+    // LazyColumn só compõe os itens visíveis (equivale ao RecyclerView). O fim reserva a barra
+    // flutuante e o FAB, para a última despesa subir acima dos dois.
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
-            start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.ListBottomReserve,
+            start = Dimens.ScreenMargin, end = Dimens.ScreenMargin,
+            bottom = LocalBottomBarReserve.current + FabReserve,
         ),
     ) {
         // Gráfico de rosca: para onde foi o dinheiro no mês (não desenha nada com lista vazia).
         item(key = "grafico") { CategoryChart(expenses, Modifier.padding(top = Dimens.Space8)) }
         groups.forEach { (day, items) ->
             item(key = "dia-$day") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = Dimens.Space16, bottom = Dimens.Space8),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(dayLabel(day, today), style = DayHeader, color = SobraColors.TextSecondary)
-                    Text(items.map { it.amount }.total().toBrl(), style = DayTotal, color = SobraColors.TextSecondary)
-                }
+                DaySectionHeader(dayLabel(day, today), total = items.map { it.amount }.total().toBrl())
             }
-            // `key` identifica cada item de forma estável (melhora rolagem e animações).
-            items(items, key = { it.id }) { expense ->
-                // A linha "Dividido com Ana · deve R$ 80,00" fica dentro do card do gasto.
-                ExpenseRow(
-                    expense,
-                    modifier = Modifier.padding(bottom = Dimens.Space8),
-                    onClick = { onExpenseClick(expense) },
-                    caption = expense.split?.let { splitCaptionText(it) },
-                )
+            item(key = "card-$day") {
+                SectionCard {
+                    SectionCardItems(items) { expense ->
+                        DayExpenseRow(expense, onClick = { onExpenseClick(expense) })
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * Despesa dentro do card do dia: o subtítulo é só a categoria (a data já está no cabeçalho), a parcela
+ * vira etiqueta "2/6" e o valor sai com "−". Para o TalkBack continua a frase completa com a data.
+ */
+@Composable
+private fun DayExpenseRow(expense: Expense, onClick: () -> Unit) {
+    val categoryName = stringResource(expense.category.label)
+    val caption = expense.split?.let { splitCaptionText(it) }
+    val description = stringResource(
+        R.string.expense_row_description,
+        expense.title, categoryName, expense.date.toDayMonthLong(), expense.amount.toBrl(),
+    )
+    TransactionRow(
+        title = expense.title,
+        subtitle = categoryName,
+        amount = stringResource(R.string.rd_b_expense_negative, expense.amount.toBrl()),
+        icon = expense.category.icon16,
+        color = expense.category.color,
+        badge = expense.installment?.label,
+        onClick = onClick,
+        caption = caption,
+        contentDescription = if (caption == null) description else "$description. $caption",
+        onClickLabel = stringResource(R.string.expense_row_edit_action),
+    )
 }
 
 @Composable
@@ -371,19 +385,112 @@ private fun dayLabel(day: LocalDate, today: LocalDate): String = when (day) {
     else -> day.toDayMonthLong()
 }
 
-/** Mês sem despesas: explica e oferece a ação, em vez de uma área em branco. */
+/** Mês sem despesas: Perdidinho, explicação e a ação, em vez de uma área em branco. */
 @Composable
 private fun EmptyMonth(month: YearMonth, onAddExpense: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space32),
+            .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
-        Text(stringResource(R.string.expenses_empty_title, month.toMonthYear()), style = EmptyTitle, color = SobraColors.TextPrimary)
-        Text(stringResource(R.string.expenses_empty_description), style = EmptyText, color = SobraColors.TextSecondary)
-        TextLink(stringResource(R.string.expenses_add), onAddExpense, modifier = Modifier.padding(top = Dimens.Space8))
+        PerdidinhoFigure(mood = Mood.Normal, size = EmptyFigureSize, contentDescription = null)
+        Text(
+            stringResource(R.string.expenses_empty_title, month.toMonthYear()),
+            style = SobraType.TitleM, color = SobraColors.TextPrimary, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = Dimens.Space8),
+        )
+        Text(
+            stringResource(R.string.expenses_empty_description),
+            style = SobraType.Body, color = SobraColors.TextSecondary, textAlign = TextAlign.Center,
+        )
+        CompactButton(stringResource(R.string.expenses_add), onAddExpense, modifier = Modifier.padding(top = Dimens.Space8))
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Valor com teclado próprio (Nova despesa e Nova conta)
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Valor gigante tocável ([AmountDisplay]). Tocar mostra o teclado próprio ([AmountKeypadFor]) e
+ * fecha o teclado do sistema, para os dois nunca aparecerem juntos.
+ */
+@Composable
+internal fun TappableAmount(amount: BigDecimal, caption: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val focus = LocalFocusManager.current
+    val editLabel = stringResource(R.string.rd_b_amount_edit)
+    AmountDisplay(
+        valueCents = amountToCents(amount),
+        caption = caption,
+        modifier = modifier
+            .clip(RoundedCornerShape(Dimens.RadiusLg))
+            .clickable(onClickLabel = editLabel, role = Role.Button) {
+                focus.clearFocus()
+                onTap()
+            }
+            .padding(vertical = Dimens.Space8),
+    )
+}
+
+/** Teclado próprio ligado a um valor em reais (entrada em centavos: 1, 2, 3, 4 → R$ 12,34). */
+@Composable
+internal fun AmountKeypadFor(amount: BigDecimal, onAmountChange: (BigDecimal) -> Unit, modifier: Modifier = Modifier) {
+    val cents = amountToCents(amount)
+    AmountKeypad(
+        onDigit = { onAmountChange(centsToAmount(appendCentsDigit(cents, it))) },
+        onBackspace = { onAmountChange(centsToAmount(removeCentsDigit(cents))) },
+        onDoubleZero = { onAmountChange(centsToAmount(appendCentsDoubleZero(cents))) },
+        modifier = modifier,
+    )
+}
+
+/** Ícone de ação do topo (lixeira): círculo 40 Soft dentro de uma área de toque de 48. */
+@Composable
+internal fun TopBarIconAction(description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(TopBarIconArea)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(TopBarIconCircle)
+                .clip(CircleShape)
+                .background(SobraColors.Soft),
+            contentAlignment = Alignment.Center,
+        ) {
+            // O texto "Apagar" em Red teria contraste baixo; o vermelho fica só no ícone (o nome vai ao TalkBack).
+            SobraIcon(R.drawable.ic_rd_b_trash_20, tint = SobraColors.Red)
+        }
+    }
+}
+
+/** Categoria em chips roláveis (as 7 à vista, um toque), com o label do card. */
+@Composable
+internal fun CategoryChipsRow(category: Category, onCategorySelected: (Category) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+        Text(
+            stringResource(R.string.field_category), style = SobraType.Caption, color = SobraColors.TextSecondary,
+            modifier = Modifier.padding(horizontal = Dimens.Space16),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = Dimens.Space16),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        ) {
+            items(CATEGORY_ORDER, key = { it.name }) { option ->
+                SelectChip(
+                    text = stringResource(option.label),
+                    selected = option == category,
+                    onClick = { onCategorySelected(option) },
+                    icon = option.icon16,
+                )
+            }
+        }
     }
 }
 
@@ -395,9 +502,13 @@ private fun EmptyMonth(month: YearMonth, onAddExpense: () -> Unit, modifier: Mod
  * 12 Nova despesa — tela cheia (não é sheet nem tem scrim).
  *
  * A mesma tela serve para **editar** (`editing = true`): muda o título, o texto do botão e aparece
- * "Apagar despesa" no fim do formulário. Reaproveitar evita duas telas quase iguais que, com o
- * tempo, ficariam diferentes sem querer.
+ * a lixeira no topo. Reaproveitar evita duas telas quase iguais que, com o tempo, ficariam
+ * diferentes sem querer.
+ *
+ * Redesign v2: o "×" do topo fecha (o antigo "Cancelar" do rodapé saiu); [onCancel] fica na
+ * assinatura por compatibilidade com o NavHost (as duas ações voltam para a lista).
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun NewExpenseScreen(
     amount: BigDecimal,
@@ -428,119 +539,68 @@ fun NewExpenseScreen(
         editing -> R.string.edit_expense_save
         else -> R.string.action_save
     }
+    // Criando, o teclado próprio já abre (o valor é o primeiro passo); editando, só ao tocar no valor.
+    var keypadVisible by rememberSaveable { mutableStateOf(!editing) }
     FormScreen(
         modifier = modifier,
         footer = {
             FooterActions(gap = Dimens.Space12) {
+                if (keypadVisible) AmountKeypadFor(amount, onAmountChange)
                 // Enquanto salva, o texto muda: mostra que o toque foi recebido (o ViewModel
                 // também ignora toques repetidos).
                 PrimaryButton(stringResource(saveText), onSave)
-                SecondaryButton(stringResource(R.string.action_cancel), onCancel)
             }
         },
     ) {
-        // Header: padding 12/24/12/24, título 20/800 e fechar (fundo Soft, sem borda).
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space12),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(if (editing) R.string.edit_expense_title else R.string.new_expense_title),
-                style = NewExpenseTitle,
-                color = SobraColors.TextPrimary,
-                // heading(): o leitor de tela anuncia "título" e permite pular direto para ele.
-                modifier = Modifier.semantics { heading() },
-            )
-            // Caixa de 48 em volta do botão de 26: área de toque confortável sem mudar o desenho.
-            Box(modifier = Modifier.size(Dimens.MinTouchTarget), contentAlignment = Alignment.Center) {
-                CircleIconButton(
-                    icon = R.drawable.ic_close_14,
-                    contentDescription = stringResource(R.string.action_close),
-                    onClick = onClose,
-                    size = CloseButtonSize,
-                    background = SobraColors.Soft,
-                    borderColor = null,
-                    tint = SobraColors.TextSecondary,
-                )
-            }
-        }
-        // Corpo: padding 24, gap 20.
+        TopBar(
+            title = stringResource(if (editing) R.string.edit_expense_title else R.string.new_expense_title),
+            onBack = onClose,
+            closeIcon = true,
+            trailing = if (editing) {
+                {
+                    TopBarIconAction(
+                        stringResource(if (deleting) R.string.edit_expense_deleting else R.string.edit_expense_delete),
+                        onDelete,
+                    )
+                }
+            } else {
+                null
+            },
+        )
+        TappableAmount(
+            amount = amount,
+            caption = stringResource(R.string.new_expense_amount_label),
+            onTap = { keypadVisible = true },
+            modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space24),
+        )
         Column(
             modifier = Modifier.padding(Dimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space20),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
         ) {
-            AmountCard(
-                label = stringResource(R.string.new_expense_amount_label),
-                amount = amount,
-                onAmountChange = onAmountChange,
-                prefixStyle = AmountPrefix,
-                valueStyle = AmountValue,
-                padding = Dimens.Space20,
-                labelGap = Dimens.Space8,
-                prefixGap = Dimens.Space8,
-                radius = Dimens.Radius20,
-            )
             WhiteTextField(
                 label = stringResource(R.string.field_description),
                 value = description,
                 onValueChange = onDescriptionChange,
+                // Ao focar a descrição, o teclado do sistema abre e o próprio some.
+                modifier = Modifier.onFocusChanged { if (it.hasFocus) keypadVisible = false },
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Done,
                 ),
             )
-
-            // Categoria: as 7 opções à vista (1 toque), no lugar de um campo que abria uma lista.
-            ChipGroup(label = stringResource(R.string.field_category)) {
-                CATEGORY_ORDER.forEach { option ->
-                    SelectChip(
-                        text = stringResource(option.label),
-                        selected = option == category,
-                        onClick = { onCategorySelected(option) },
-                        icon = option.icon16,
-                    )
+            // Escolhas num card só (R18/R5): categoria em chips roláveis e data em chips.
+            SectionCard(contentPadding = PaddingValues(vertical = Dimens.Space16)) {
+                CategoryChipsRow(category, onCategorySelected)
+                Spacer(Modifier.height(Dimens.Space16))
+                Box(Modifier.padding(horizontal = Dimens.Space16)) {
+                    DateChips(date, onDateSelected, onPickOtherDate)
                 }
             }
-
-            DateChips(date, onDateSelected, onPickOtherDate)
-            ExpenseFormExtrasSection(amount, extras)
+            SectionCard(contentPadding = PaddingValues(horizontal = Dimens.Space16, vertical = Dimens.Space8)) {
+                ExpenseFormExtrasSection(amount, extras)
+            }
             ErrorText(errorMessage)
-            if (editing) DeleteExpenseButton(deleting = deleting, onClick = onDelete)
         }
-    }
-}
-
-private val DeleteText = manrope(15, FontWeight.W600)
-private val DeleteButtonHeight = 52.dp
-
-/**
- * "Apagar despesa": card branco com borda, 52 de altura (acima dos 48 de toque), no fim do
- * formulário e longe do "Salvar", para não ser tocado por engano.
- *
- * Cores: o vermelho fica só no ícone (destaque). Texto pequeno em Red (#EF4444) sobre branco tem
- * contraste 3,8 — abaixo dos 4,5 que a WCAG pede para texto —, então o texto usa TextPrimary.
- */
-@Composable
-private fun DeleteExpenseButton(deleting: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(DeleteButtonHeight)
-            .sobraCard(Dimens.Radius16)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Dimens.Space16),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8, Alignment.CenterHorizontally),
-    ) {
-        SobraIcon(R.drawable.ic_close_14, tint = SobraColors.Red) // decorativo: o texto já diz tudo
-        Text(
-            stringResource(if (deleting) R.string.edit_expense_deleting else R.string.edit_expense_delete),
-            style = DeleteText,
-            color = SobraColors.TextPrimary,
-        )
     }
 }
 
