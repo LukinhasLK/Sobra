@@ -280,7 +280,9 @@ class ScreenshotTest {
     }
 
     @Test fun simulacaoResultado() = snap("simulacao-resultado") {
-        SimulationResultScreen(DemoData.simulationResult, onBack = {}, onSave = {}, onNewSimulation = {})
+        // Mesma regra do app (juros compostos a 0,96% ao mês): R$ 1.000 + R$ 500/mês em 24 meses = R$ 14.680,67.
+        val resultado = com.unasp.sobra.domain.simulate(BigDecimal("1000.00"), BigDecimal("500.00"), 24, BigDecimal("0.0096"))
+        SimulationResultScreen(resultado, onBack = {}, onSave = {}, onNewSimulation = {})
     }
 
     @Test fun simulacoesSalvas() = snap("simulacoes-salvas") {
@@ -438,9 +440,10 @@ class ScreenshotTest {
             spending = DemoData.homeSpending, // soma R$ 3.480
             goals = DemoData.goals,
             onGoalClick = {}, onSeeAllGoals = {}, onAddGoal = {}, onNotificationsClick = {}, onTabSelected = {},
-            upcomingBills = Data.bills.filter { it.status != BillStatus.Paid },
+            // Só contas em dia na tela inicial (sem o selo vermelho de "Atrasada").
+            upcomingBills = Data.bills.filter { it.status == BillStatus.Upcoming || it.status == BillStatus.DueToday },
             forecast = Data.forecast,
-            budgetUsages = Data.budgetUsages,
+            budgetUsages = emptyList(), // sem avisos de limite na tela inicial
         )
     }
 
@@ -539,7 +542,8 @@ class ScreenshotTest {
     private object Data {
         val today: LocalDate = LocalDate.of(2026, 12, 18)
         val month: YearMonth = YearMonth.of(2026, 12)
-        val currentMonth: YearMonth = YearMonth.now()
+        // Mesmo mês das outras telas, para as datas não dependerem do dia em que o teste roda.
+        val currentMonth: YearMonth = month
         val income = BigDecimal("5200.00")
         val level = SaverLevel(3, "Poupador", BigDecimal("820.00"), BigDecimal("2000"), 0.41f)
 
