@@ -93,9 +93,9 @@ fun PerdidinhoTipsSheet(
     }
 }
 
-/** Conteúdo da folha, separado do Dialog para aparecer no @Preview. */
+/** Conteúdo da folha, separado do Dialog para aparecer no @Preview e no ScreenshotTest. */
 @Composable
-private fun TipsSheetContent(
+internal fun TipsSheetContent(
     tips: List<Tip>,
     hub: PerdidinhoHub,
     onAsk: (Question, BigDecimal?) -> Unit,

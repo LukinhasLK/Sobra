@@ -81,6 +81,22 @@ android {
         compose = true
         buildConfig = true // gera a classe BuildConfig (com API_BASE_URL)
     }
+    testOptions {
+        unitTests {
+            // Robolectric precisa dos recursos (strings, fontes, imagens) para desenhar as telas.
+            isIncludeAndroidResources = true
+            all {
+                // Capturas de tela (ScreenshotTest): Roborazzi grava o PNG em vez de comparar.
+                it.systemProperty("roborazzi.test.record", "true")
+                // Pasta de saída; troque com -Psobra.screenshots.dir=... (ex.: docs/redesign/depois).
+                val screenshotsDir = providers.gradleProperty("sobra.screenshots.dir")
+                    .map { dir -> rootProject.file(dir).absolutePath }
+                    .orElse(layout.buildDirectory.dir("screenshots").map { dir -> dir.asFile.absolutePath })
+                it.systemProperty("sobra.screenshots.dir", screenshotsDir.get())
+                it.maxHeapSize = "2g"
+            }
+        }
+    }
 }
 
 // Confere o SOBRA_API_URL só quando a release vai ser empacotada (assembleRelease/bundleRelease).
@@ -122,6 +138,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.work.runtime.ktx)
     testImplementation(libs.junit)
+    // Capturas de tela das telas (ScreenshotTest): Compose desenhado no JVM via Robolectric + Roborazzi.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

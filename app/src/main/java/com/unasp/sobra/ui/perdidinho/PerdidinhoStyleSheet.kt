@@ -110,7 +110,7 @@ fun PerdidinhoStyleSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun StyleSheetContent(onDismiss: () -> Unit) {
+internal fun StyleSheetContent(onDismiss: () -> Unit) {
     // O estado observável é lido AQUI, dentro desta função: a escolha nova redesenha a prévia na hora
     // (antes, o valor vinha pronto de fora e o cabeçalho ainda mostrava a fantasia anterior).
     val skinChoice = PerdidinhoLook.skinChoice
