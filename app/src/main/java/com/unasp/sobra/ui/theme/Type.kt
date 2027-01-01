@@ -51,6 +51,9 @@ fun manrope(
     lineHeightStyle = FigmaLineHeight,
 )
 
+/** Algarismos tabulares ("tnum"): valores monetários alinham em coluna. */
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
+
 /** Estilos de texto compartilhados entre telas (seção 2 da especificação). */
 object SobraType {
 
@@ -78,6 +81,41 @@ object SobraType {
 
     /** Item ativo da navegação: 11 / 700. */
     val NavLabelActive = manrope(11, FontWeight.W700)
+
+    // ---- Redesign v2 (docs/redesign/proposta.md, seção 1.1) ----
+
+    /** Valor herói (Disponível, Nova despesa): 44 / 800, linha 48, tracking −1. */
+    val DisplayXL = manrope(44, FontWeight.W800, lineHeight = 48.sp, tracking = (-1.0).sp).tabular()
+
+    /** Valor herói secundário (Gastos do mês, detalhe de meta): 34 / 800, linha 40, tracking −0,8. */
+    val DisplayL = manrope(34, FontWeight.W800, lineHeight = 40.sp, tracking = (-0.8).sp).tabular()
+
+    /** Título de tela (substitui ScreenTitle 22): 24 / 800, linha 30, tracking −0,5. */
+    val TitleL = manrope(24, FontWeight.W800, lineHeight = 30.sp, tracking = (-0.5).sp)
+
+    /** Título de seção/card: 18 / 700, linha 24, tracking −0,2. */
+    val TitleM = manrope(18, FontWeight.W700, lineHeight = 24.sp, tracking = (-0.2).sp)
+
+    /** Texto de linha principal: 16 / 500, linha 22. */
+    val BodyL = manrope(16, FontWeight.W500, lineHeight = 22.sp)
+
+    /** Corpo e descrições: 14 / 500, linha 20. */
+    val Body = manrope(14, FontWeight.W500, lineHeight = 20.sp)
+
+    /** Labels e subtítulos de linha: 12 / 600, linha 16, tracking +0,2. */
+    val Caption = manrope(12, FontWeight.W600, lineHeight = 16.sp, tracking = 0.2.sp)
+
+    /** Cabeçalho de dia ("HOJE"): 11 / 700, linha 14, tracking +0,8. O texto vai em caixa alta. */
+    val Overline = manrope(11, FontWeight.W700, lineHeight = 14.sp, tracking = 0.8.sp)
+
+    /** Valores à direita em listas: 16 / 700, linha 22, algarismos tabulares. */
+    val AmountRow = manrope(16, FontWeight.W700, lineHeight = 22.sp).tabular()
+
+    /** Tecla do teclado numérico próprio: 24 / 600. */
+    val Keypad = manrope(24, FontWeight.W600)
+
+    /** "R$" ao lado do valor gigante: 24 / 700. */
+    val CurrencyPrefix = manrope(24, FontWeight.W700)
 
     // TODO: o design não define o comportamento com fonte ampliada por acessibilidade
     //  (sp cresce com a escala do sistema). Limitar a escala ou deixar o layout crescer?

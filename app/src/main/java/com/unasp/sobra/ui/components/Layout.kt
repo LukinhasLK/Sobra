@@ -5,15 +5,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
@@ -26,13 +30,30 @@ import androidx.compose.ui.unit.dp
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 
-private val FabBottomMargin = 18.dp
+/**
+ * Distância da base da tela (acima da barra de gestos) até o topo da barra flutuante, com folga
+ * de 16: 64 + 12 + 16 = 92. O FAB e o Perdidinho flutuante ficam acima desta altura.
+ */
+val FloatingBarClearance: Dp = FloatingBarHeight + FloatingBarBottomMargin + 16.dp
+
+/**
+ * Espaço que uma lista deve deixar no fim para a barra flutuante não cobrir o último item:
+ * [Dimens.BottomBarReserve] (112) + a altura da barra de gestos do sistema. Vale isso dentro de
+ * um [SobraScreen] com `bottomTab`; fora dele, 0. Use no `contentPadding`/último Spacer das telas.
+ */
+val LocalBottomBarReserve = staticCompositionLocalOf { 0.dp }
 
 /**
  * Esqueleto de tela: fundo, espaço da status bar, conteúdo, FAB opcional e navegação opcional.
  *
- * A status bar e o indicador de gestos do Figma NÃO são desenhados: são do sistema.
- * `statusBarsPadding()` / `navigationBarsPadding()` só afastam o conteúdo deles.
+ * Redesign v2 (C20): com [bottomTab], a [FloatingBottomBar] flutua presa embaixo.
+ * - [drawBehindBar] = `true` (telas já migradas, ex.: Home): o conteúdo ocupa a tela inteira e
+ *   passa POR BAIXO da barra; a tela reserva o fim da lista com [LocalBottomBarReserve].
+ * - `false` (padrão, compatível com as telas antigas): o conteúdo termina logo acima da barra e
+ *   [LocalBottomBarReserve] vale 0 (nada fica escondido atrás dela).
+ * O FAB fica acima da barra ([FloatingBarClearance]).
+ *
+ * A status bar e o indicador de gestos NÃO são desenhados: são do sistema.
  *
  * @param bottomTab aba ativa; `null` = tela sem navegação inferior.
  */
@@ -42,38 +63,53 @@ fun SobraScreen(
     bottomTab: BottomTab? = null,
     onTabSelected: (BottomTab) -> Unit = {},
     floatingAction: (@Composable () -> Unit)? = null,
+    drawBehindBar: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(SobraColors.Background)
-            .statusBarsPadding(),
-    ) {
-        // weight(1f): esta área fica com toda a altura que a navegação não usar.
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val behind = bottomTab != null && drawBehindBar
+    val reserve = if (behind) Dimens.BottomBarReserve + navBarBottom else 0.dp
+    CompositionLocalProvider(LocalBottomBarReserve provides reserve) {
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = modifier
+                .fillMaxSize()
+                .background(SobraColors.Background)
+                .statusBarsPadding(),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    // Sem navegação, é a própria tela que precisa respeitar a barra de gestos.
-                    .then(if (bottomTab == null) Modifier.navigationBarsPadding() else Modifier),
+                    .then(
+                        when {
+                            // Sem navegação, é a própria tela que precisa respeitar a barra de gestos.
+                            bottomTab == null -> Modifier.navigationBarsPadding()
+                            // Tela que ainda não reserva o espaço: o conteúdo termina acima da barra.
+                            !drawBehindBar -> Modifier
+                                .navigationBarsPadding()
+                                .padding(bottom = FloatingBarHeight + FloatingBarBottomMargin)
+                            else -> Modifier
+                        },
+                    ),
                 content = content,
             )
             if (floatingAction != null) {
-                // Margem direita 24 e 18 acima da navegação.
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = Dimens.ScreenMargin, bottom = FabBottomMargin),
+                        .navigationBarsPadding()
+                        .padding(
+                            end = Dimens.ScreenMargin,
+                            bottom = if (bottomTab != null) FloatingBarClearance else Dimens.Space24,
+                        ),
                 ) { floatingAction() }
             }
-        }
-        if (bottomTab != null) {
-            BottomNav(selected = bottomTab, onSelect = onTabSelected)
+            if (bottomTab != null) {
+                FloatingBottomBar(
+                    selected = bottomTab,
+                    onSelect = onTabSelected,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
     }
 }

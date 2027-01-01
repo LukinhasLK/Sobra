@@ -92,6 +92,16 @@ private fun TypePreview() {
         "ButtonCompact 15/600 · Tentar novamente" to SobraType.ButtonCompact,
         "NavLabel 11/500 · Início" to SobraType.NavLabel,
         "NavLabelActive 11/700 · Início" to SobraType.NavLabelActive,
+        // Redesign v2
+        "R$ 3.482,10" to SobraType.DisplayXL,
+        "DisplayL · R$ 1.718" to SobraType.DisplayL,
+        "TitleL 24/800 · Gastos" to SobraType.TitleL,
+        "TitleM 18/700 · Seus objetivos" to SobraType.TitleM,
+        "BodyL 16/500 · Mercado" to SobraType.BodyL,
+        "Body 14/500 · Dinheiro que sobra, vida que rende." to SobraType.Body,
+        "Caption 12/600 · Alimentação · Pix" to SobraType.Caption,
+        "OVERLINE 11/700 · HOJE" to SobraType.Overline,
+        "AmountRow 16/700 · -R$ 45,90" to SobraType.AmountRow,
     )
     SobraTheme {
         Column(

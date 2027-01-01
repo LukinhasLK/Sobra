@@ -1,6 +1,17 @@
 package com.unasp.sobra.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,23 +55,56 @@ import java.time.ZoneOffset
 // Diálogos: valor da categoria (configuração), novo aporte e calendário ("Outra data"). O Figma só desenha os
 // campos fechados, então estes diálogos reaproveitam o estilo dos cards (raio, borda, cores).
 
-private val DialogTitle = manrope(18, FontWeight.W700)
 private val DialogText = manrope(14, FontWeight.W400)
 private val DialogValue = manrope(15, FontWeight.W600)
 
-/** Moldura comum dos diálogos: card branco centralizado com título. */
+private val SheetHandleWidth = 36.dp
+private val SheetHandleHeight = 4.dp
+
+/**
+ * Moldura comum dos diálogos. Redesign v2: bottom sheet (raio 32 em cima, alça 36×4) presa embaixo,
+ * acima da barra de gestos e do teclado. Tocar fora ou o voltar do sistema fecham ([onDismiss]).
+ */
 @Composable
 internal fun PickerDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .sobraCard(Dimens.Radius24, borderColor = null)
-                .padding(Dimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
+                .fillMaxSize()
+                // Área fora da folha: fecha, como o toque fora de um diálogo comum (sem onda de toque).
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = stringResource(R.string.rd_a_close),
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            Text(title, style = DialogTitle, color = SobraColors.TextPrimary)
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = Dimens.RadiusXl, topEnd = Dimens.RadiusXl))
+                    .background(SobraColors.Surface)
+                    // Toques dentro da folha não chegam à área de fora.
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(start = Dimens.Space24, end = Dimens.Space24, top = Dimens.Space12, bottom = Dimens.Space24),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
+            ) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .size(SheetHandleWidth, SheetHandleHeight)
+                        .clip(RoundedCornerShape(Dimens.RadiusFull))
+                        .background(SobraColors.Border),
+                )
+                Text(title, style = SobraType.TitleL, color = SobraColors.TextPrimary)
+                content()
+            }
         }
     }
 }

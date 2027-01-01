@@ -8,16 +8,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -97,7 +105,7 @@ fun AuthHeader(
 }
 
 /**
- * Header com título 22/800 à esquerda e uma ação opcional à direita.
+ * Header com título à esquerda (redesign v2: TitleL 24/800) e uma ação opcional à direita.
  * Padding 12/24/12/24 (em Gastos o inferior é 0: use `bottomPadding`).
  */
 @Composable
@@ -117,12 +125,18 @@ fun TitleHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = SobraType.ScreenTitle, color = SobraColors.TextPrimary)
+        Text(
+            text = title, style = SobraType.TitleL, color = SobraColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
         trailing?.invoke()
     }
 }
 
-/** Header com chevron de 24 + título 22/800 (telas 18 e 22). Gap 12. */
+/**
+ * Header com voltar e título (assinatura antiga). Agora desenha a [TopBar]: botão redondo 40
+ * e título centrado. [chevronTint] continua valendo para a seta.
+ */
 @Composable
 fun ChevronTitleHeader(
     title: String,
@@ -131,24 +145,19 @@ fun ChevronTitleHeader(
     chevronTint: Color,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space12),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
-    ) {
-        SobraIcon(
-            R.drawable.ic_chevron_left_24,
-            tint = chevronTint,
-            contentDescription = backDescription,
-            modifier = Modifier.clickable(role = Role.Button, onClick = onBack),
-        )
-        Text(text = title, style = SobraType.ScreenTitle, color = SobraColors.TextPrimary)
-    }
+    TopBar(
+        title = title,
+        onBack = onBack,
+        modifier = modifier,
+        backDescription = backDescription,
+        iconTint = chevronTint,
+    )
 }
 
-/** Header de voltar (ícone 16 + texto) com ação opcional à direita (telas 15 e 17). */
+/**
+ * Header de voltar com ação opcional à direita (assinatura antiga). Agora desenha a [TopBar]
+ * sem título; o botão é anunciado como "Voltar para <backText>".
+ */
 @Composable
 fun BackHeader(
     backText: String,
@@ -156,15 +165,134 @@ fun BackHeader(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    TopBar(
+        title = null,
+        onBack = onBack,
+        modifier = modifier,
+        trailing = trailing,
+        backDescription = stringResource(R.string.rd_a_back_to, backText),
+    )
+}
+
+// ---------------------------------------------------------------------------------------
+// C19 — TopBar
+// ---------------------------------------------------------------------------------------
+
+private val TopBarHeight = 56.dp
+private val TopBarButton = 40.dp
+private val TopBarTitleInset = 64.dp // botão 48 + folga, dos dois lados, para o título não encostar
+
+/**
+ * Header unificado: voltar/fechar (círculo 40 Soft, área de toque 48) · título centrado (TitleM)
+ * · ação opcional à direita. Altura 56, padding lateral 16.
+ *
+ * @param title `null` = sem título (só o botão e a ação).
+ * @param onBack `null` = sem botão à esquerda.
+ * @param closeIcon `true` = "×" (fechar formulário) em vez da seta.
+ * @param backDescription texto do botão para o TalkBack (padrão "Voltar" / "Fechar").
+ */
+@Composable
+fun TopBar(
+    title: String?,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+    closeIcon: Boolean = false,
+    backDescription: String? = null,
+    iconTint: Color = SobraColors.TextPrimary,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(TopBarHeight)
+            .padding(horizontal = Dimens.Space16),
+    ) {
+        if (onBack != null) {
+            val description = backDescription
+                ?: stringResource(if (closeIcon) R.string.rd_a_close else R.string.action_back)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(Dimens.MinTouchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = null, onClick = onBack)
+                    .semantics { contentDescription = description },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(TopBarButton)
+                        .clip(CircleShape)
+                        .background(SobraColors.Soft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SobraIcon(
+                        if (closeIcon) R.drawable.ic_close_14 else R.drawable.ic_chevron_left_24,
+                        tint = iconTint,
+                    )
+                }
+            }
+        }
+        if (title != null) {
+            Text(
+                text = title,
+                style = SobraType.TitleM,
+                color = SobraColors.TextPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = TopBarTitleInset)
+                    .semantics { heading() },
+            )
+        }
+        if (trailing != null) {
+            Box(modifier = Modifier.align(Alignment.CenterEnd)) { trailing() }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// C10 — SectionHeader
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Título de seção (TitleM) com ação opcional à direita ("Ver todos", link TealDark com área de
+ * toque 48). Não tem margem lateral própria: quem usa decide (na Home, a margem da tela).
+ */
+@Composable
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    actionText: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space12),
+            .heightIn(min = Dimens.MinTouchTarget),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BackLink(text = backText, onClick = onBack)
-        trailing?.invoke()
+        Text(
+            title, style = SobraType.TitleM, color = SobraColors.TextPrimary,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .semantics { heading() },
+        )
+        if (actionText != null && onAction != null) {
+            Box(
+                modifier = Modifier
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .clip(RoundedCornerShape(Dimens.RadiusFull))
+                    .clickable(role = Role.Button, onClick = onAction)
+                    .padding(horizontal = Dimens.Space8),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(actionText, style = LinkText, color = SobraColors.TealDark)
+            }
+        }
     }
 }
 
@@ -186,7 +314,7 @@ fun CircleIconButton(
     Box(
         modifier = modifier
             .size(size)
-            .sobraCard(Dimens.Radius20, background, borderColor)
+            .sobraCard(Dimens.RadiusFull, background, borderColor)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

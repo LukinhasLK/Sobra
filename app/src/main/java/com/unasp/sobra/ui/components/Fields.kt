@@ -42,8 +42,9 @@ import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.theme.manrope
 import java.math.BigDecimal
 
-private val SoftFieldHeight = 50.dp
-private val WhiteFieldHeight = 48.dp
+// Redesign v2: campos de 56 com raio 16 (RadiusMd) e label em Caption acima da caixa.
+private val SoftFieldHeight = 56.dp
+private val WhiteFieldHeight = 56.dp
 
 private val FieldText = manrope(15, FontWeight.W400, lineHeight = 22.5.sp) // 15/400, linha 150%
 private val WhiteFieldText = manrope(15, FontWeight.W400)
@@ -57,7 +58,7 @@ const val CURRENCY_SYMBOL = "R$"
 // TODO: comportamento de textos longos nos campos não definido (hoje: uma linha, rola na horizontal).
 
 /**
- * Campo suave das telas de autenticação: label em cima + caixa de 50, raio 25, fundo Soft.
+ * Campo suave das telas de autenticação: label em cima + caixa de 56, raio 16, fundo Soft.
  * `trailing` é um espaço opcional à direita, dentro da caixa (ex.: "Mostrar" da senha).
  */
 @Composable
@@ -78,16 +79,16 @@ fun SoftField(
     helper: String? = null,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
-        Text(text = label, style = SobraType.FormLabel, color = SobraColors.TextSecondary)
+        Text(text = label, style = SobraType.Caption, color = SobraColors.TextSecondary)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 // Altura mínima (não fixa): com a fonte do sistema ampliada, a caixa cresce em vez
                 // de cortar o texto digitado. Com fonte em 100% o tamanho é o mesmo do Figma.
                 .heightIn(min = SoftFieldHeight)
-                .clip(RoundedCornerShape(Dimens.Radius25))
+                .clip(RoundedCornerShape(Dimens.RadiusMd))
                 .background(SobraColors.Soft)
-                .padding(horizontal = Dimens.Space20),
+                .padding(horizontal = Dimens.Space16),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
         ) {
@@ -124,7 +125,7 @@ fun SoftField(
 }
 
 /**
- * Base do campo branco dos formulários: label em cima + caixa de 48, raio 25, borda 1.
+ * Base do campo branco dos formulários: label em cima + caixa de 56, raio 16, borda 1.
  * O conteúdo da caixa é livre (`content`), disposto em linha.
  */
 @Composable
@@ -135,7 +136,7 @@ fun WhiteField(
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
-        Text(text = label, style = SobraType.FormLabel, color = SobraColors.TextSecondary)
+        Text(text = label, style = SobraType.Caption, color = SobraColors.TextSecondary)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -143,9 +144,9 @@ fun WhiteField(
                 // Antes: altura fixa 48 − 2×14 de padding = 20dp, menos que os 20,5dp do texto
                 // 15sp em Manrope, e a partir de 115% de fonte o texto era cortado.
                 .heightIn(min = WhiteFieldHeight)
-                .sobraCard(Dimens.Radius25)
+                .sobraCard(Dimens.RadiusMd)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = Dimens.Space20, vertical = Dimens.Space4),
+                .padding(horizontal = Dimens.Space16, vertical = Dimens.Space4),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )

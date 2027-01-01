@@ -1,5 +1,7 @@
 package com.unasp.sobra.ui.theme
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -46,4 +48,48 @@ object Dimens {
     val Radius28 = 28.dp   // FAB
     val Radius32 = 32.dp   // modal
     val RadiusFull = 999.dp // totalmente arredondado (pílula/círculo)
+
+    // ---- Redesign v2: raios semânticos (docs/redesign/proposta.md, seção 1.1) ----
+    // Radius25/27/28 continuam só como alias até todas as telas migrarem.
+    val RadiusSm = 12.dp   // ícone quadrado, thumbnails
+    val RadiusMd = 16.dp   // inputs e linhas soltas
+    val RadiusLg = 24.dp   // cards (padrão único)
+    val RadiusXl = 32.dp   // hero, bottom sheet, modal
+
+    /**
+     * Espaço no fim das listas das telas com a barra flutuante: barra 64 + margem 16 + folga.
+     * As telas leem [com.unasp.sobra.ui.components.LocalBottomBarReserve], que vale isto dentro
+     * de um `SobraScreen` com navegação e 0 fora dele.
+     */
+    val BottomBarReserve = 112.dp
+}
+
+/** Espaçamentos semânticos do redesign (aliases dos `SpaceN` de [Dimens]). */
+object Spacing {
+    val xxs = 4.dp   // ícone ↔ texto colado
+    val xs = 8.dp    // gap interno de chips
+    val sm = 12.dp   // gap entre linhas/cards de uma lista
+    val md = 16.dp   // padding interno de card, padding de linha
+    val lg = 24.dp   // margem de tela (= ScreenMargin), padding de hero
+    val xl = 32.dp   // entre seções
+    val xxl = 40.dp  // topo de telas de estado/herói
+}
+
+/**
+ * Sombra suave no estilo do Figma (deslocamento Y, blur e cor). Aplique com
+ * `Modifier.sobraElevation(elevation, raio)` (Surfaces.kt), que usa `figmaShadow` por baixo.
+ * `null` em [Elevation.none]: sem sombra (cards comuns usam borda 1dp).
+ */
+data class SobraElevation(val offsetY: Dp, val blur: Dp, val color: Color)
+
+// Alphas das sombras: transparências de TextPrimary (não são cores novas).
+private const val ELEVATION_CARD_ALPHA = 0.06f
+private const val ELEVATION_FLOATING_ALPHA = 0.12f
+
+/** Níveis de elevação do redesign (seção 1.1). */
+object Elevation {
+    val none: SobraElevation? = null
+    val card = SobraElevation(2.dp, 12.dp, SobraColors.TextPrimary.copy(alpha = ELEVATION_CARD_ALPHA))
+    val floating = SobraElevation(8.dp, 24.dp, SobraColors.TextPrimary.copy(alpha = ELEVATION_FLOATING_ALPHA))
+    val hero = SobraElevation(12.dp, 32.dp, SobraColors.TealShadow)
 }

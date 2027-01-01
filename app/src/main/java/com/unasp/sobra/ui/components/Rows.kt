@@ -10,6 +10,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import com.unasp.sobra.ui.theme.SobraType
+import com.unasp.sobra.ui.theme.tabular
+import java.util.Locale
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,18 +60,30 @@ import com.unasp.sobra.ui.theme.SobraTheme
 import com.unasp.sobra.ui.theme.manrope
 import kotlin.math.roundToInt
 
+private val PtBr: Locale = Locale.forLanguageTag("pt-BR")
+
 // TODO: comportamento de textos longos não definido no design. Nas linhas abaixo, nomes
 //  longos ficam em uma linha e terminam com reticências.
 
 private val IconBoxSize = 36.dp
 
-/** Caixa de 36×36, raio 12, com um ícone no centro (categorias, despesas). */
+/**
+ * Caixa de 36×36 com um ícone no centro (categorias, despesas). Redesign v2: aceita [shape]
+ * (ex.: `CircleShape`, como no [CategoryIconCircle]); o padrão continua o quadrado de raio 12.
+ */
 @Composable
-fun IconBox(@DrawableRes icon: Int, background: Color, tint: Color, modifier: Modifier = Modifier) {
+fun IconBox(
+    @DrawableRes icon: Int,
+    background: Color,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(Dimens.RadiusSm),
+    size: Dp = IconBoxSize,
+) {
     Box(
         modifier = modifier
-            .size(IconBoxSize)
-            .clip(RoundedCornerShape(Dimens.Radius12))
+            .size(size)
+            .clip(shape)
             .background(background),
         contentAlignment = Alignment.Center,
     ) {
@@ -71,154 +92,291 @@ fun IconBox(@DrawableRes icon: Int, background: Color, tint: Color, modifier: Mo
 }
 
 // ---------------------------------------------------------------------------------------
-// CategoryRow (Home)
+// C6 — CategoryIconCircle
 // ---------------------------------------------------------------------------------------
 
-private val CategoryLabel = manrope(14, FontWeight.W600)
-private val CategoryValue = manrope(14, FontWeight.W700)
+/** Círculo (40 por padrão) com o ícone na cor da categoria sobre a mesma cor em alpha 21/255. */
+@Composable
+fun CategoryIconCircle(
+    @DrawableRes icon: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+) {
+    IconBox(icon, SobraColors.categoryIconBackground(color), color, modifier, CircleShape, size)
+}
+
+// ---------------------------------------------------------------------------------------
+// C7 — TransactionRow
+// ---------------------------------------------------------------------------------------
+
+private val RowMinHeight = 64.dp
+private val RowBadge = manrope(11, FontWeight.W700)
 
 /**
- * Linha de categoria da Home: caixa do ícone na cor da categoria (alpha 21/255), nome,
- * valor e barra de 8 na cor da categoria. `barFraction` já vem calculada pela tela.
+ * Linha de lista sem borda própria (referências R4/R16): ícone da categoria em círculo 40, título
+ * (BodyL, 1 linha), subtítulo (Caption) e valor à direita (AmountRow, algarismos tabulares).
+ * Pensada para ficar dentro de um [SectionCard] com [SectionDivider] entre as linhas.
+ *
+ * Acessibilidade: a linha vira UM item para o TalkBack. Sem [contentDescription], a frase é
+ * montada com título, subtítulo, etiqueta e valor; com [onClick], vira botão.
+ *
+ * @param badge etiqueta curta ao lado do título ("2/6", "Fixa", "A receber").
+ * @param caption linha extra abaixo (ex.: "Dividido com Ana · deve R$ 40,00").
+ * @param onClickLabel completa o anúncio do clique ("toque duas vezes para editar").
  */
 @Composable
-fun CategoryRow(spending: CategorySpending, barFraction: Float, modifier: Modifier = Modifier) {
-    val color = spending.category.color
+fun TransactionRow(
+    title: String,
+    subtitle: String?,
+    amount: String,
+    @DrawableRes icon: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+    amountColor: Color = SobraColors.TextPrimary,
+    badge: String? = null,
+    onClick: (() -> Unit)? = null,
+    caption: String? = null,
+    contentDescription: String? = null,
+    onClickLabel: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val description = contentDescription
+        ?: listOfNotNull(title, subtitle, badge, amount, caption).joinToString(", ")
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius16)
-            .padding(Dimens.Space12),
+            .heightIn(min = RowMinHeight)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            // clearAndSetSemantics: apaga o que os textos de dentro diriam e põe só a frase completa.
+            .clearAndSetSemantics {
+                this.contentDescription = description
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick(label = onClickLabel) { onClick(); true }
+                }
+            }
+            .padding(horizontal = Dimens.Space16, vertical = Dimens.Space12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
     ) {
-        IconBox(spending.category.icon12, SobraColors.categoryIconBackground(color), color)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(spending.category.label), style = CategoryLabel, color = SobraColors.TextPrimary)
-                Text(spending.amount.toBrlShort(), style = CategoryValue, color = SobraColors.TextPrimary)
+        if (leading != null) leading() else CategoryIconCircle(icon, color)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space6),
+            ) {
+                Text(
+                    title, style = SobraType.BodyL, color = SobraColors.TextPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (badge != null) {
+                    Text(
+                        badge, style = RowBadge, color = SobraColors.TealDark, maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(Dimens.RadiusFull))
+                            .background(SobraColors.TealLight)
+                            .padding(horizontal = Dimens.Space6, vertical = Dimens.Space2),
+                    )
+                }
             }
-            ProgressTrack(progress = barFraction, height = ProgressTrackHeight.Category, color = color)
+            if (subtitle != null) {
+                Text(
+                    subtitle, style = SobraType.Caption, color = SobraColors.TextSecondary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (caption != null) {
+                Text(caption, style = SobraType.Caption, color = SobraColors.TextSecondary)
+            }
+        }
+        Text(amount, style = SobraType.AmountRow, color = amountColor, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// C8 — DaySectionHeader
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Cabeçalho de grupo de lista em caixa alta discreta ("HOJE", "26 DE SETEMBRO") com total
+ * opcional à direita. Padding 24 em cima, 8 embaixo. Marcado como título para o TalkBack.
+ */
+@Composable
+fun DaySectionHeader(label: String, modifier: Modifier = Modifier, total: String? = null) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = Dimens.Space24, bottom = Dimens.Space8)
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label.uppercase(PtBr), style = SobraType.Overline, color = SobraColors.TextSecondary)
+        if (total != null) {
+            Text(total, style = SobraType.Caption.tabular(), color = SobraColors.TextSecondary)
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------
-// ExpenseRow (Gastos)
+// C14 — CategoryBreakdownRow (e CategoryRow, que delega)
 // ---------------------------------------------------------------------------------------
 
-private val ExpenseTitle = manrope(14, FontWeight.W700)
-private val ExpenseMeta = manrope(12, FontWeight.W500)
-private val ExpenseValue = manrope(15, FontWeight.W700)
-private const val META_SEPARATOR = "·"
+private val BreakdownBarHeight = 6.dp
+private val BreakdownIcon = 36.dp
+private val BreakdownDot = 10.dp
 
 /**
- * Linha de despesa: ícone em caixa TealLight, título, "Categoria · dd/MM" e valor à direita.
+ * Linha de categoria com barra fina (referências R2/R13). Linha 1: ícone 36 · nome · valor.
+ * Linha 2 (recuada 48): barra de 6 (trilha Soft, cor da categoria; Red se [overLimit]) e
+ * [limitText] em Caption. Padding 16/12, pensada para ficar dentro de um [SectionCard].
  *
- * Com [onClick], a linha inteira vira um botão (em Gastos, abre a edição). A linha tem 60 de
- * altura (36 do ícone + 12 + 12), acima do mínimo de 48 para o toque.
+ * @param icon `null` = bolinha da cor no lugar do ícone (ex.: limites sem categoria conhecida).
+ */
+@Composable
+fun CategoryBreakdownRow(
+    name: String,
+    amount: String,
+    fraction: Float,
+    color: Color,
+    @DrawableRes icon: Int?,
+    modifier: Modifier = Modifier,
+    limitText: String? = null,
+    overLimit: Boolean = false,
+) {
+    val barColor = if (overLimit) SobraColors.Red else color
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = Dimens.Space16, vertical = Dimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space6),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        ) {
+            if (icon != null) {
+                CategoryIconCircle(icon, color, size = BreakdownIcon)
+            } else {
+                Box(Modifier.size(BreakdownIcon), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(BreakdownDot).clip(CircleShape).background(barColor))
+                }
+            }
+            Text(
+                name, style = SobraType.BodyL, color = SobraColors.TextPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            Text(
+                amount, style = SobraType.AmountRow, maxLines = 1,
+                color = if (overLimit) SobraColors.Red else SobraColors.TextPrimary,
+            )
+        }
+        Row(
+            modifier = Modifier.padding(start = BreakdownIcon + Dimens.Space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        ) {
+            ProgressTrack(
+                progress = fraction,
+                height = BreakdownBarHeight,
+                color = barColor,
+                modifier = Modifier.weight(1f),
+            )
+            if (limitText != null) {
+                Text(
+                    limitText, style = SobraType.Caption, maxLines = 1,
+                    color = if (overLimit) SobraColors.Red else SobraColors.TextSecondary,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Linha de categoria da Home (assinatura antiga). Agora desenha um [CategoryBreakdownRow].
+ * `barFraction` já vem calculada pela tela.
+ */
+@Composable
+fun CategoryRow(spending: CategorySpending, barFraction: Float, modifier: Modifier = Modifier) {
+    CategoryBreakdownRow(
+        name = stringResource(spending.category.label),
+        amount = spending.amount.toBrlShort(),
+        fraction = barFraction,
+        color = spending.category.color,
+        icon = spending.category.icon16,
+        modifier = modifier,
+    )
+}
+
+// ---------------------------------------------------------------------------------------
+// ExpenseRow (Gastos) — delega para TransactionRow
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Linha de despesa (assinatura antiga): ícone da categoria, título, "Categoria · dd/MM", parcela
+ * ("2/6") como etiqueta e valor à direita. Agora é uma [TransactionRow] sem borda.
  *
- * Acessibilidade: o leitor de tela (TalkBack) leria os pedaços soltos ("Mercado", "Alimentação",
- * "·", "12/09", "R$ 120,50"). Por isso a linha vira UM item só, com uma frase completa
- * ("Mercado, Alimentação, 12 de setembro, R$ 120,50") e a dica "toque duas vezes para editar".
+ * Acessibilidade: UM item com a frase completa ("Mercado, Alimentação, 12 de setembro, R$ 120,50")
+ * e a dica "toque duas vezes para editar".
  */
 @Composable
 fun ExpenseRow(
     expense: Expense,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    // Linha extra DENTRO do card, sob o valor (ex.: "Dividido com Ana · deve R$ 40,00").
+    // Linha extra sob o subtítulo (ex.: "Dividido com Ana · deve R$ 40,00").
     caption: String? = null,
 ) {
+    val categoryName = stringResource(expense.category.label)
     val baseDescription = stringResource(
         R.string.expense_row_description,
         expense.title,
-        stringResource(expense.category.label),
+        categoryName,
         expense.date.toDayMonthLong(),
         expense.amount.toBrl(),
     )
-    val description = if (caption == null) baseDescription else "$baseDescription. $caption"
-    val editLabel = stringResource(R.string.expense_row_edit_action)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .sobraCard(Dimens.Radius16)
-            // `then` aplica o modificador só quando há clique (a linha da prévia não é clicável).
-            // onClickLabel completa o anúncio: "toque duas vezes para editar despesa".
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClickLabel = editLabel, role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            // clearAndSetSemantics: apaga o que os textos de dentro diriam e põe só a frase completa.
-            // Por isso o papel (botão) e a ação de clique são declarados de novo aqui.
-            .clearAndSetSemantics {
-                contentDescription = description
-                if (onClick != null) {
-                    role = Role.Button
-                    onClick(label = editLabel) { onClick(); true }
-                }
-            }
-            .padding(Dimens.Space12),
-        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
-    ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
-    ) {
-        // TODO: o tamanho do ícone dentro da caixa não foi informado para esta tela (usando 16).
-        IconBox(
-            expense.category.icon16,
-            SobraColors.categoryIconBackground(expense.category.color),
-            expense.category.color,
-        ) // cor da categoria, igual às linhas da Home
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
-            Text(
-                expense.title, style = ExpenseTitle, color = SobraColors.TextPrimary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            // Três textos com gap 6, como no Figma: categoria, ponto e data.
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space6)) {
-                Text(stringResource(expense.category.label), style = ExpenseMeta, color = SobraColors.TextSecondary)
-                Text(META_SEPARATOR, style = ExpenseMeta, color = SobraColors.TextSecondary)
-                Text(expense.date.toDayMonth(), style = ExpenseMeta, color = SobraColors.TextSecondary)
-            }
-        }
-        Text(expense.amount.toBrl(), style = ExpenseValue, color = SobraColors.TextPrimary)
-    }
-    if (caption != null) Text(caption, style = ExpenseMeta, color = SobraColors.TextSecondary)
-    }
+    TransactionRow(
+        title = expense.title,
+        subtitle = "$categoryName $META_SEPARATOR ${expense.date.toDayMonth()}",
+        amount = expense.amount.toBrl(),
+        icon = expense.category.icon16,
+        color = expense.category.color,
+        modifier = modifier,
+        badge = expense.installment?.label,
+        onClick = onClick,
+        caption = caption,
+        contentDescription = if (caption == null) baseDescription else "$baseDescription. $caption",
+        onClickLabel = stringResource(R.string.expense_row_edit_action),
+    )
 }
 
+private const val META_SEPARATOR = "·"
+
 // ---------------------------------------------------------------------------------------
-// ContributionRow (Detalhe do objetivo)
+// ContributionRow (Detalhe do objetivo) — delega para TransactionRow
 // ---------------------------------------------------------------------------------------
 
-private val ContributionTitle = manrope(13, FontWeight.W700)
-private val ContributionDate = manrope(11, FontWeight.W400)
-private val ContributionValue = manrope(14, FontWeight.W700)
-
-/** Linha de aporte: ícone 16, título 13/700, data 11/400 e valor "+ R$" em Teal. */
+/** Linha de aporte (assinatura antiga): seta em círculo Teal, título, data e "+ R$" em TealDark. */
 @Composable
 fun ContributionRow(contribution: Contribution, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .sobraCard(Dimens.Radius16)
-            .padding(Dimens.Space14),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space10),
-    ) {
-        SobraIcon(R.drawable.ic_arrow_up_right_16, tint = SobraColors.Teal)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
-            Text(contribution.title, style = ContributionTitle, color = SobraColors.TextPrimary)
-            Text(contribution.date.toFullDate(), style = ContributionDate, color = SobraColors.TextSecondary)
-        }
-        Text(contribution.amount.toBrlPositive(), style = ContributionValue, color = SobraColors.TealDark)
-    }
+    TransactionRow(
+        title = contribution.title,
+        subtitle = contribution.date.toFullDate(),
+        amount = contribution.amount.toBrlPositive(),
+        icon = R.drawable.ic_arrow_up_right_16,
+        color = SobraColors.Teal,
+        modifier = modifier,
+        amountColor = SobraColors.TealDark,
+    )
 }
 
 // ---------------------------------------------------------------------------------------
@@ -243,7 +401,7 @@ fun GoalCard(goal: Goal, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20)
+            .sobraCard(Dimens.RadiusLg)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(Dimens.Space20),
         verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
@@ -342,9 +500,20 @@ private fun RowsPreview() {
                 .padding(Dimens.ScreenMargin),
             verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
         ) {
-            CategoryRow(DemoData.homeSpending[1], barFraction = 0.58f)
-            ExpenseRow(DemoData.expenses[1], onClick = {})
-            ContributionRow(DemoData.contributions[0])
+            SectionCard {
+                CategoryRow(DemoData.homeSpending[1], barFraction = 0.58f)
+                SectionDivider()
+                CategoryBreakdownRow(
+                    "Transporte", "R$ 640", 1f, SobraColors.Amber, R.drawable.ic_car_16,
+                    limitText = "112% de R$ 570", overLimit = true,
+                )
+            }
+            DaySectionHeader("Hoje", total = "R$ 84,90")
+            SectionCard {
+                ExpenseRow(DemoData.expenses[1], onClick = {})
+                SectionDivider()
+                ContributionRow(DemoData.contributions[0])
+            }
             GoalCard(DemoData.goals[0], onClick = {})
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space10)) {
                 CategoryChip(DemoData.categoryBudgets[0], onClick = {})

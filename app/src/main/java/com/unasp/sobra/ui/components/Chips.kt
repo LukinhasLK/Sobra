@@ -1,7 +1,16 @@
 package com.unasp.sobra.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,16 +23,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
+import com.unasp.sobra.ui.format.toBrlShort
 import com.unasp.sobra.ui.format.toFullDate
 import com.unasp.sobra.ui.theme.Dimens
+import com.unasp.sobra.ui.theme.Elevation
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.theme.manrope
+import java.math.BigDecimal
 import java.time.LocalDate
 
 // Chips de escolha única (referência: chips do app Stoic, no Mobbin). Usados em Nova despesa
@@ -88,5 +101,112 @@ fun DateChips(date: LocalDate, onDateSelected: (LocalDate) -> Unit, onPickOtherD
             onClick = onPickOtherDate,
             icon = R.drawable.ic_calendar_16,
         )
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// C15 — SegmentedTabs
+// ---------------------------------------------------------------------------------------
+
+private val SegmentedHeight = 44.dp
+private val SegmentText = manrope(14, FontWeight.W700)
+
+/**
+ * Controle segmentado em pílula (referência R13, Lloyds): trilha Soft de 44, segmento ativo
+ * Surface com sombra [Elevation.card] e texto 14/700. Para alternar vistas ("Pendentes | Pagas");
+ * para filtros com vários chips continue usando [ChipGroup]. O TalkBack lê como abas.
+ */
+@Composable
+fun <T> SegmentedTabs(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(SegmentedHeight)
+            .clip(RoundedCornerShape(Dimens.RadiusFull))
+            .background(SobraColors.Soft)
+            .selectableGroup()
+            .padding(Dimens.Space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .then(
+                        if (isSelected) {
+                            Modifier
+                                .sobraElevation(Elevation.card, Dimens.RadiusFull)
+                                .clip(RoundedCornerShape(Dimens.RadiusFull))
+                                .background(SobraColors.Surface)
+                        } else {
+                            Modifier.clip(RoundedCornerShape(Dimens.RadiusFull))
+                        },
+                    )
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(option) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label(option), style = SegmentText, maxLines = 1,
+                    color = if (isSelected) SobraColors.TextPrimary else SobraColors.TextSecondary,
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// C17 — QuickAmountChips
+// ---------------------------------------------------------------------------------------
+
+private val QuickChipHeight = 36.dp
+
+/**
+ * Valores rápidos em chips ("+R$ 50", "R$ 1.500"…; referência R17, talabat). Centralizados e
+ * quebrando linha se não couberem. Altura visual 36, área de toque 48.
+ *
+ * @param prefix texto antes do valor ("+" para somar; vazio para "definir o valor").
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun QuickAmountChips(
+    amounts: List<BigDecimal>,
+    onPick: (BigDecimal) -> Unit,
+    modifier: Modifier = Modifier,
+    prefix: String = "",
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+    ) {
+        amounts.forEach { amount ->
+            Box(
+                modifier = Modifier
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .clip(RoundedCornerShape(Dimens.RadiusFull))
+                    .clickable(role = Role.Button, onClick = { onPick(amount) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    prefix + amount.toBrlShort(),
+                    style = ChipText,
+                    color = SobraColors.TealDark,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .height(QuickChipHeight)
+                        .sobraCard(Dimens.RadiusFull, background = SobraColors.TealLight, borderColor = null)
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .padding(horizontal = Dimens.Space16),
+                )
+            }
+        }
     }
 }

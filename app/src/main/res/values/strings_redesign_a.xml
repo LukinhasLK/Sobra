@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign v2, pacote A (fundação, Home e estados). Prefixo rd_a_ para não colidir com B e C. -->
+<resources>
+    <!-- Componentes -->
+    <string name="rd_a_back_to">Voltar para %1$s</string>
+    <string name="rd_a_close">Fechar</string>
+    <string name="rd_a_month_previous">Mês anterior</string>
+    <string name="rd_a_month_next">Próximo mês</string>
+    <string name="rd_a_month_pick">escolher o mês</string>
+    <string name="rd_a_keypad_backspace">Apagar</string>
+    <string name="rd_a_keypad_double_zero">Dois zeros</string>
+
+    <!-- Home: orçamento diário -->
+    <plurals name="rd_a_daily_caption">
+        <item quantity="one">para gastar hoje, último dia do mês</item>
+        <item quantity="other">por dia nos próximos %d dias</item>
+    </plurals>
+    <plurals name="rd_a_home_daily_budget">
+        <item quantity="one">%1$s para gastar hoje, último dia do mês</item>
+        <item quantity="other">%1$s por dia nos próximos %2$d dias</item>
+    </plurals>
+    <string name="rd_a_home_daily_over">Você já usou a renda deste mês</string>
+
+    <!-- Home: cabeçalho, limites e previsão -->
+    <string name="rd_a_home_notifications_overdue">Notificações, há contas atrasadas</string>
+    <string name="rd_a_home_limits_title">Limites do mês</string>
+    <string name="rd_a_home_limit_percent">%1$d%%</string>
+    <string name="rd_a_home_limit_attention">Atenção: perto do limite</string>
+    <string name="rd_a_home_limit_exceeded">Estourou o limite</string>
+    <string name="rd_a_home_limit_ok">Dentro do limite</string>
+    <string name="rd_a_home_goal_percent_description">%1$s, %2$s guardado, %3$s de %4$s</string>
+
+    <!-- Estados -->
+    <string name="rd_a_loading">Carregando o início</string>
+    <string name="rd_a_confirmation_title">Gasto salvo!</string>
+</resources>

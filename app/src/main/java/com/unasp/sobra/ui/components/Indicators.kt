@@ -1,10 +1,14 @@
 package com.unasp.sobra.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +30,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -32,10 +40,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
+import com.unasp.sobra.ui.perdidinho.rememberReduceMotion
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
+import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.theme.manrope
+import kotlin.math.sin
 
 // ---------------------------------------------------------------------------------------
 // ProgressTrack
@@ -169,38 +180,103 @@ fun SobraSwitch(
 }
 
 // ---------------------------------------------------------------------------------------
-// ProgressRing
+// C4 — ArcGauge (e ProgressRing, que passa a desenhar um arco)
 // ---------------------------------------------------------------------------------------
 
+private const val HALF_TURN = 180f
+private const val QUARTER_TURN = 90f
+private const val GAUGE_ANIMATION_MS = 700
+
+/**
+ * Altura do arco ÷ diâmetro. Um arco de 240° ocupa o círculo de cima a baixo só até 30° abaixo do
+ * centro: altura = r + r·sen(30°) = 0,75 do diâmetro.
+ */
+private fun arcHeightFactor(sweepDegrees: Float): Float {
+    val below = ((sweepDegrees - HALF_TURN) / 2f).coerceAtLeast(0f)
+    return (1f + sin(Math.toRadians(below.toDouble())).toFloat()) / 2f
+}
+
+/**
+ * Arco de progresso genérico (gauge de 240° com a abertura embaixo; referências R1, R8, R9).
+ *
+ * O círculo do arco tem a maior largura que cabe no espaço dado: em um quadrado, o círculo inteiro;
+ * em 200×120, um círculo de 160 cujo arco termina na base. Sem altura definida, ocupa um quadrado
+ * da largura disponível. [content] fica centrado no CENTRO do círculo (ex.: o valor ou o "%").
+ * A fração anima ao mudar (700 ms), exceto com "reduzir movimento".
+ *
+ * @param fraction 0..1 (valores fora disso são limitados).
+ * @param strokeWidth espessura do traço (ponta redonda).
+ */
+@Composable
+fun ArcGauge(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    trackColor: Color = SobraColors.Soft,
+    progressColor: Color = SobraColors.Teal,
+    strokeWidth: Dp = 12.dp,
+    sweepDegrees: Float = 240f,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    val reduceMotion = rememberReduceMotion()
+    val animated by animateFloatAsState(
+        targetValue = fraction.coerceIn(0f, 1f),
+        animationSpec = if (reduceMotion) snap() else tween(GAUGE_ANIMATION_MS),
+        label = "arcGauge",
+    )
+    val factor = arcHeightFactor(sweepDegrees)
+    Layout(
+        modifier = modifier,
+        content = {
+            Canvas(modifier = Modifier) {
+                val stroke = strokeWidth.toPx()
+                val diameter = minOf(size.width, size.height / factor)
+                val left = (size.width - diameter) / 2f
+                val topLeft = Offset(left + stroke / 2f, stroke / 2f)
+                val arcSize = Size(diameter - stroke, diameter - stroke)
+                // A abertura fica centrada embaixo (90° = 6 horas no Canvas).
+                val start = QUARTER_TURN + (FULL_CIRCLE - sweepDegrees) / 2f
+                val style = Stroke(width = stroke, cap = StrokeCap.Round)
+                drawArc(trackColor, start, sweepDegrees, false, topLeft, arcSize, style = style)
+                if (animated > 0f) {
+                    drawArc(progressColor, start, sweepDegrees * animated, false, topLeft, arcSize, style = style)
+                }
+            }
+            Box(contentAlignment = Alignment.Center, content = content)
+        },
+    ) { measurables, constraints ->
+        val fallback = GaugeFallbackSize.roundToPx()
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else fallback
+        val byHeight = if (constraints.hasBoundedHeight) (constraints.maxHeight / factor).toInt() else Int.MAX_VALUE
+        val diameter = minOf(width, byHeight)
+        val height = constraints.constrainHeight(diameter)
+        val canvas = measurables[0].measure(Constraints.fixed(width, height))
+        val inner = measurables[1].measure(Constraints(maxWidth = width, maxHeight = height))
+        layout(width, height) {
+            canvas.place(0, 0)
+            val y = (diameter / 2 - inner.height / 2).coerceIn(0, (height - inner.height).coerceAtLeast(0))
+            inner.place((width - inner.width) / 2, y)
+        }
+    }
+}
+
+private val GaugeFallbackSize = 200.dp
+
 private val RingDiameter = 96.dp
-private const val RING_INNER_RATIO = 0.85f // raio interno ÷ externo no Figma
-private const val RING_START_ANGLE = -90f  // 12 horas (0° no Canvas é 3 horas)
+private val RingStroke = 8.dp
 private const val FULL_CIRCLE = 360f
 private val RingLabel = manrope(20, FontWeight.W800)
 
 /**
- * Anel de progresso da tela de detalhe do objetivo. Diâmetro 96; a espessura sai da razão
- * interna 0,85: 96 × (1 − 0,85) ÷ 2 = 7,2.
+ * Progresso do detalhe do objetivo (diâmetro 96). No redesign vira um [ArcGauge] de 240°
+ * com o texto no centro; a assinatura antiga continua a mesma.
  */
 @Composable
 fun ProgressRing(progress: Float, label: String, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.size(RingDiameter), contentAlignment = Alignment.Center) {
-        // Canvas: área de desenho livre. Dentro dele as medidas são em pixels (toPx()).
-        Canvas(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-            val thickness = size.minDimension * (1f - RING_INNER_RATIO) / 2f
-            // O traço é desenhado centrado na linha do arco; recuamos metade da espessura
-            // para ele caber inteiro dentro dos 96.
-            val topLeft = Offset(thickness / 2f, thickness / 2f)
-            val arcSize = Size(size.width - thickness, size.height - thickness)
-            val stroke = Stroke(width = thickness, cap = StrokeCap.Butt) // Butt: ponta reta
-            drawArc(SobraColors.Soft, RING_START_ANGLE, FULL_CIRCLE, false, topLeft, arcSize, style = stroke)
-            // Decisão de fidelidade: sweep = progresso real × 360° (56% → 201,6°).
-            // No mockup o arco tem ~200° (55,56%), levemente diferente do "56%" escrito.
-            drawArc(
-                SobraColors.Teal, RING_START_ANGLE, progress.coerceIn(0f, 1f) * FULL_CIRCLE,
-                false, topLeft, arcSize, style = stroke,
-            )
-        }
+    ArcGauge(
+        fraction = progress,
+        modifier = modifier.size(RingDiameter),
+        strokeWidth = RingStroke,
+    ) {
         Text(text = label, style = RingLabel, color = SobraColors.TealDark)
     }
 }
@@ -209,13 +285,13 @@ fun ProgressRing(progress: Float, label: String, modifier: Modifier = Modifier) 
 // Passo de configuração (telas 08 e 09)
 // ---------------------------------------------------------------------------------------
 
-// Decisão de fidelidade: a barra mostra passo ÷ total (1 de 2 = 50%). No mockup o passo 1
-// tem 56,78% (201 de 354). Para usar o valor do Figma, troque null por 0.5678f.
-private val STEP_ONE_OF_TWO_OVERRIDE: Float? = null
+private val StepSegmentHeight = 4.dp
 
-private val StepLabel = manrope(13, FontWeight.W600)
-private val StepCaption = manrope(13, FontWeight.W400)
-
+/**
+ * Progresso dos passos de configuração. Redesign v2: um segmento de 4dp por passo (Teal até o
+ * passo atual, Border depois), com "Passo 1 de 3" (Caption TealDark) e o nome do passo à direita.
+ * O leitor de tela lê só os textos (os segmentos são decoração).
+ */
 @Composable
 fun StepProgress(
     stepLabel: String,
@@ -224,9 +300,6 @@ fun StepProgress(
     totalSteps: Int,
     modifier: Modifier = Modifier,
 ) {
-    val computed = step.toFloat() / totalSteps
-    // `?:` (elvis): usa o valor da esquerda se não for nulo; senão, o da direita.
-    val progress = if (step == 1 && totalSteps == 2) STEP_ONE_OF_TWO_OVERRIDE ?: computed else computed
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -236,11 +309,21 @@ fun StepProgress(
             ),
         verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = stepLabel, style = StepLabel, color = SobraColors.TealDark)
-            Text(text = caption, style = StepCaption, color = SobraColors.TextSecondary)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+            repeat(totalSteps.coerceAtLeast(1)) { index ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(StepSegmentHeight)
+                        .clip(RoundedCornerShape(Dimens.RadiusFull))
+                        .background(if (index < step) SobraColors.Teal else SobraColors.Border),
+                )
+            }
         }
-        ProgressTrack(progress = progress, height = ProgressTrackHeight.Step)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = stepLabel, style = SobraType.Caption, color = SobraColors.TealDark)
+            Text(text = caption, style = SobraType.Caption, color = SobraColors.TextSecondary)
+        }
     }
 }
 
@@ -258,6 +341,7 @@ private fun IndicatorsPreview() {
             Badge("56%", manrope(12, FontWeight.W700), Dimens.Space8, Dimens.Space4)
             SobraSwitch(checked = true, onCheckedChange = {})
             ProgressRing(progress = 0.56f, label = "56%")
+            ArcGauge(fraction = 0.67f, modifier = Modifier.size(200.dp, 120.dp))
             Fab(onClick = {}, contentDescription = "Adicionar")
         }
     }

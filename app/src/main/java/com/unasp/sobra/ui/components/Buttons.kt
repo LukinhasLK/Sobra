@@ -1,13 +1,17 @@
 package com.unasp.sobra.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +24,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.unasp.sobra.R
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
@@ -30,7 +35,7 @@ private val CompactButtonHeight = 50.dp
 
 // TODO: o design não define os estados desabilitado, pressionado e de carregamento dos botões.
 
-/** Botão principal: altura 54, raio 27, fundo Teal, texto branco 16/600. */
+/** Botão principal: altura 54, pílula, fundo TealDark (contraste AA), texto branco 16/600. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     SobraButton(text, onClick, modifier, SobraColors.TealDark, SobraColors.OnTeal)
@@ -67,7 +72,7 @@ fun CompactButton(
     modifier: Modifier = Modifier,
     textStyle: TextStyle = SobraType.ButtonCompact,
     height: Dp = CompactButtonHeight,
-    radius: Dp = Dimens.Radius25,
+    radius: Dp = Dimens.RadiusFull,
 ) {
     SobraButton(text, onClick, modifier, SobraColors.TealDark, SobraColors.OnTeal, textStyle, height, radius)
 }
@@ -81,7 +86,7 @@ private fun SobraButton(
     contentColor: Color,
     textStyle: TextStyle = SobraType.Button,
     height: Dp = ButtonHeight,
-    radius: Dp = Dimens.Radius27,
+    radius: Dp = Dimens.RadiusFull,
     enabled: Boolean = true,
 ) {
     // Box em vez do Button do Material: o Button impõe altura mínima, padding e elevação próprios.
@@ -99,6 +104,46 @@ private fun SobraButton(
     }
 }
 
+// ---------------------------------------------------------------------------------------
+// C13 — RoundActionButton
+// ---------------------------------------------------------------------------------------
+
+private val RoundButtonSize = 56.dp
+
+/**
+ * Botão redondo de 56 com label embaixo (referência R7, N26: "Guardar", "Retirar", "Editar").
+ * `filled` = Teal com ícone branco; `false` = TealLight com ícone TealDark. Label em Caption,
+ * gap 8. O toque vale para o círculo e o label juntos; o TalkBack lê o label como botão.
+ */
+@Composable
+fun RoundActionButton(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    filled: Boolean = true,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(Dimens.RadiusLg))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(Dimens.Space4),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(RoundButtonSize)
+                .clip(CircleShape)
+                .background(if (filled) SobraColors.Teal else SobraColors.TealLight),
+            contentAlignment = Alignment.Center,
+        ) {
+            SobraIcon(icon, tint = if (filled) SobraColors.OnTeal else SobraColors.TealDark)
+        }
+        Text(label, style = SobraType.Caption, color = SobraColors.TextPrimary, maxLines = 1)
+    }
+}
+
 @Preview(showBackground = true, widthDp = 402)
 @Composable
 private fun ButtonsPreview() {
@@ -112,6 +157,10 @@ private fun ButtonsPreview() {
             PrimaryButton("Entrar", onClick = {})
             SecondaryButton("Criar conta", onClick = {})
             CompactButton("Tentar novamente", onClick = {})
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space32)) {
+                RoundActionButton(R.drawable.ic_plus_24, "Guardar", onClick = {})
+                RoundActionButton(R.drawable.ic_pencil_20, "Editar", onClick = {}, filled = false)
+            }
         }
     }
 }
