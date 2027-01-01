@@ -15,7 +15,7 @@ class PerdidinhoStoreCodecTest {
         id = "desafio:CategoryCap:2026-11-20",
         type = ChallengeType.CategoryCap,
         title = "Semana leve em Alimentação; \"já!\"",
-        description = "Gaste no máximo R$ 180,00\naté 26/11.",
+        description = "Gaste no máximo R$\u00A0180,00\naté 26/11.",
         start = today,
         end = today.plusDays(6),
         categoryCode = "ALIMENTACAO",

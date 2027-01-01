@@ -17,6 +17,20 @@ class PerdidinhoStore(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_ENABLED, value).apply()
 
+    /**
+     * Fantasia escolhida: id do catálogo ou [PerdidinhoSkins.AUTO]. Valor guardado inválido (ex.: uma
+     * fantasia que saiu numa atualização) volta ao Clássico. É preferência do aparelho: não é apagada
+     * ao trocar de conta.
+     */
+    var skinChoice: String
+        get() = prefs.getString(KEY_SKIN, null)?.takeIf { PerdidinhoSkins.isValidChoice(it) } ?: PerdidinhoSkins.DEFAULT
+        set(value) = prefs.edit().putString(KEY_SKIN, value).apply()
+
+    /** Personalidade escolhida (o padrão é a de sempre, [Persona.Calmo]). */
+    var persona: Persona
+        get() = Persona.fromId(prefs.getString(KEY_PERSONA, null))
+        set(value) = prefs.edit().putString(KEY_PERSONA, value.id).apply()
+
     var welcomeSeen: Boolean
         get() = prefs.getBoolean(KEY_WELCOME, false)
         set(value) = prefs.edit().putBoolean(KEY_WELCOME, value).apply()
@@ -30,6 +44,11 @@ class PerdidinhoStore(context: Context) {
     fun stageShown(id: String): Boolean = prefs.getBoolean(KEY_STAGE + id, false)
 
     fun markStageShown(id: String) = prefs.edit().putBoolean(KEY_STAGE + id, true).apply()
+
+    /** A pessoa dispensou o card "Resumo de <mês> pronto" da Home? Uma vez dispensado, não volta. */
+    fun summaryCardDismissed(month: java.time.YearMonth): Boolean = prefs.getBoolean(KEY_SUMMARY_CARD + month, false)
+
+    fun dismissSummaryCard(month: java.time.YearMonth) = prefs.edit().putBoolean(KEY_SUMMARY_CARD + month, true).apply()
 
     /** Conquistas que já ganharam festa (confete), para não comemorar a mesma duas vezes. */
     var celebratedAchievements: Set<Achievement>
@@ -71,15 +90,25 @@ class PerdidinhoStore(context: Context) {
     /** Ao trocar de conta, a próxima pessoa ganha as boas-vindas e as falas de novo. */
     fun resetForNewAccount() {
         val keepEnabled = enabled
-        // clear() apaga tudo, inclusive desafio, aportes e nível; só "ligado" volta.
-        prefs.edit().clear().putBoolean(KEY_ENABLED, keepEnabled).apply()
+        val keepSkin = skinChoice
+        val keepPersona = persona
+        // clear() apaga tudo, inclusive desafio, aportes e nível; voltam só as preferências do
+        // aparelho: ligado, fantasia e personalidade.
+        prefs.edit().clear()
+            .putBoolean(KEY_ENABLED, keepEnabled)
+            .putString(KEY_SKIN, keepSkin)
+            .putString(KEY_PERSONA, keepPersona.id)
+            .apply()
     }
 
     private companion object {
         const val KEY_ENABLED = "ligado"
+        const val KEY_SKIN = "fantasia"
+        const val KEY_PERSONA = "personalidade"
         const val KEY_WELCOME = "boas-vindas-v1"
         const val KEY_TIP = "fala:"
         const val KEY_STAGE = "apresentacao:"
+        const val KEY_SUMMARY_CARD = "resumo-card-dispensado:"
         const val KEY_ACHIEVEMENTS = "conquistas-comemoradas"
         const val KEY_CHALLENGE = "desafio."
         const val KEY_CONTRIBUTIONS = "aportes-app"

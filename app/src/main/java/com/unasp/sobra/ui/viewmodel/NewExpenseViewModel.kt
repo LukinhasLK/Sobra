@@ -1,14 +1,19 @@
 package com.unasp.sobra.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unasp.sobra.data.Graph
+import com.unasp.sobra.data.SplitInput
 import com.unasp.sobra.data.categoryFromCode
 import com.unasp.sobra.data.categoryToCode
+import com.unasp.sobra.domain.MAX_INSTALLMENTS
+import com.unasp.sobra.domain.MIN_INSTALLMENTS
+import com.unasp.sobra.domain.halfOf
 import com.unasp.sobra.ui.model.Category
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -60,6 +65,42 @@ class NewExpenseViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     var date by mutableStateOf(initial.date)
         private set
 
+    // ---- Parcelado (só ao criar) ----
+    var installmentsOn by mutableStateOf(false)
+        private set
+
+    /** Número de parcelas (2 a 24); só vale com [installmentsOn]. */
+    var installments by mutableIntStateOf(MIN_INSTALLMENTS)
+        private set
+
+    // ---- Dividi com alguém ----
+    var splitOn by mutableStateOf(false)
+        private set
+    var splitPerson by mutableStateOf("")
+        private set
+    var splitAmount by mutableStateOf(BigDecimal.ZERO.setScale(2))
+        private set
+
+    /** Edição de uma parcela: "2/10" (só para mostrar um aviso no formulário). */
+    var installmentLabel by mutableStateOf<String?>(null)
+        private set
+
+    init {
+        // A rota só leva 4 campos; a divisão (e a parcela) vêm da API ao abrir a edição.
+        if (editingId != null) {
+            viewModelScope.launch {
+                optional { Graph.expenses.get(editingId) }?.let { expense ->
+                    installmentLabel = expense.installment?.label
+                    expense.split?.let {
+                        splitOn = true
+                        splitPerson = it.person
+                        splitAmount = it.amount
+                    }
+                }
+            }
+        }
+    }
+
     /** Salvando (POST/PUT) em andamento. */
     var loading by mutableStateOf(false)
         private set
@@ -85,6 +126,28 @@ class NewExpenseViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     fun changeCategory(value: Category) { category = value }
     fun changeDate(value: LocalDate) { date = value }
 
+    // Parcelar e dividir não se misturam (cada parcela teria a sua divisão): ligar um desliga o outro.
+    fun changeInstallmentsOn(value: Boolean) {
+        installmentsOn = value
+        if (value) splitOn = false
+    }
+
+    fun changeInstallments(value: Int) { installments = value.coerceIn(MIN_INSTALLMENTS, MAX_INSTALLMENTS) }
+
+    fun changeSplitOn(value: Boolean) {
+        splitOn = value
+        if (value) {
+            installmentsOn = false
+            if (splitAmount.signum() == 0) splitAmount = halfOf(amount) // já sugere a metade
+        }
+    }
+
+    fun changeSplitPerson(value: String) { splitPerson = value }
+    fun changeSplitAmount(value: BigDecimal) { splitAmount = value }
+
+    /** Atalho "metade": a outra pessoa deve metade do valor da despesa. */
+    fun splitInHalf() { splitAmount = halfOf(amount) }
+
     /** Despesa CRIADA (a tela sai e abre a confirmação); leva os dados para o Perdidinho reagir. */
     val saved = Event<SavedExpense>()
 
@@ -104,25 +167,46 @@ class NewExpenseViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             error = "Informe uma descrição."
             return
         }
+        val split = if (splitOn) {
+            if (splitPerson.isBlank()) {
+                error = "Informe com quem você dividiu."
+                return
+            }
+            if (splitAmount.signum() <= 0 || splitAmount > amount) {
+                error = "A parte da outra pessoa deve ser maior que zero e não passar do valor da despesa."
+                return
+            }
+            SplitInput(splitPerson, splitAmount)
+        } else {
+            null
+        }
         val id = editingId
-        if (id == null) create() else update(id)
+        if (id == null) create(split) else update(id, split)
     }
 
-    private fun create() {
+    private fun create(split: SplitInput?) {
         loading = true
         error = null
         viewModelScope.launch {
-            val message = runSubmit { Graph.expenses.create(description, category, date, amount) }
+            // Parcelado: o valor da tela é o TOTAL; o Perdidinho reage à parcela que cai neste mês.
+            var thisMonth = amount
+            val message = runSubmit {
+                if (installmentsOn) {
+                    thisMonth = Graph.expenses.createInstallments(description, category, date, amount, installments)
+                } else {
+                    Graph.expenses.create(description, category, date, amount, split)
+                }
+            }
             loading = false
-            if (message == null) saved.send(SavedExpense(categoryToCode(category), amount, date)) else error = message
+            if (message == null) saved.send(SavedExpense(categoryToCode(category), thisMonth, date)) else error = message
         }
     }
 
-    private fun update(id: Long) {
+    private fun update(id: Long, split: SplitInput?) {
         loading = true
         error = null
         viewModelScope.launch {
-            val result = runChange { Graph.expenses.update(id, description, category, date, amount) }
+            val result = runChange { Graph.expenses.update(id, description, category, date, amount, split) }
             loading = false
             handle(result)
         }

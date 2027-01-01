@@ -48,6 +48,8 @@ import com.unasp.sobra.ui.theme.SobraTheme
 import kotlinx.coroutines.launch
 
 private val FloatingFigureSize = 52.dp
+/** Tamanho no modo [compact] (formulários): pequeno, para não tomar espaço. */
+private val CompactFigureSize = 34.dp
 private val BubbleMaxWidth = 264.dp
 private val GroundShadowHeight = 6.dp
 private val GroundShadowInset = 2.dp // distância da sombra até a borda de baixo
@@ -90,11 +92,17 @@ private const val SHADOW_SHRINK = 0.35f    // quanto a sombra encolhe/clareia no
  *   passa um tiquinho do ponto e pousa amassando (land).
  * - Balão novo: dá um pulinho, inclina na direção do balão e olha para ele.
  * - Humor: [Mood.Happy] comemora com um pulinho; [Mood.Worried] balança de leve para os lados.
+ * - Vida própria: em repouso (sem balão), pisca, olha em volta e às vezes se espreguiça, em
+ *   intervalos aleatórios ([PerdidinhoIdleLife]); para em segundo plano.
  * - Toque: "aperto" (encolhe para 0,92 e volta com mola) e então abre as dicas.
  *
  * @param mood humor do desenho (ex.: o mood da dica do balão).
  * @param bubble dica mostrada no balão; `null` = só o Perdidinho.
  * @param onTap toque no Perdidinho (abrir a lista de dicas).
+ * @param compact modo dos formulários: desenho menor e o balão abre ABAIXO dele (o mascote fica no
+ *   canto de cima, longe dos campos e do botão principal). Quem chama escolhe o canto.
+ * @param visible false esconde o mascote e o balão sem perder o estado (ex.: com o teclado aberto);
+ *   o balão volta quando ele reaparece.
  */
 @Composable
 fun PerdidinhoFloating(
@@ -107,7 +115,10 @@ fun PerdidinhoFloating(
     // true = o Perdidinho fica no canto direito e o balão abre para a esquerda; false = o
     // contrário (no Sobra ele fica à esquerda, porque o canto direito é do botão "+").
     alignEnd: Boolean = true,
+    compact: Boolean = false,
+    visible: Boolean = true,
 ) {
+    val figureSize = if (compact) CompactFigureSize else FloatingFigureSize
     val description = stringResource(R.string.perdidinho_open_tips)
     val reduceMotion = rememberReduceMotion()
     // No @Preview estático só aparece o primeiro quadro; começamos "já pousado" para ele aparecer.
@@ -138,8 +149,10 @@ fun PerdidinhoFloating(
     val bubbleId = bubble?.id
     // Direção do balão a partir do mascote: sempre para cima; para o lado em que ele abre.
     val towardBubbleX = if (alignEnd) -BUBBLE_DIR_X else BUBBLE_DIR_X
-    val towardBubbleY = -BUBBLE_DIR_Y
-    LaunchedEffect(bubbleId, mood, entered) {
+    val towardBubbleY = if (compact) BUBBLE_DIR_Y else -BUBBLE_DIR_Y // compact: o balão fica abaixo
+    // Personalidade parada (energia 0: Professor, Zen) só balança a cabeça em vez de pular.
+    val calm = PerdidinhoLook.persona.energy == 0
+    LaunchedEffect(bubbleId, mood, entered, calm) {
         // Espera o pouso antes de reagir (este efeito reinicia quando `entered` vira true).
         if (!entered) return@LaunchedEffect
         val bubbleIsNew = bubbleId != null && bubbleId != seen.bubbleId
@@ -153,7 +166,7 @@ fun PerdidinhoFloating(
         }
         when {
             moodChanged && mood == Mood.Happy -> {
-                motion.celebrate()
+                if (calm) motion.nod() else motion.celebrate()
                 if (bubbleIsNew) motion.lean(towardBubbleX, towardBubbleY)
             }
             moodChanged && mood == Mood.Worried -> {
@@ -161,7 +174,7 @@ fun PerdidinhoFloating(
                 if (bubbleIsNew) motion.lean(towardBubbleX, towardBubbleY)
             }
             bubbleIsNew -> {
-                motion.hop()
+                if (!calm) motion.hop()
                 motion.lean(towardBubbleX, towardBubbleY)
             }
             // Nada novo (ex.: o balão fechou): se algum gesto foi interrompido, volta ao repouso.
@@ -169,25 +182,35 @@ fun PerdidinhoFloating(
         }
     }
 
-    Column(
-        modifier = modifier,
-        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start, // balão acima, alinhado ao mascote
-        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
-    ) {
-        // O balão só aparece depois do pouso (antes disso o mascote ainda está fora da tela).
+    // ---- 6) Vida própria: parado, sem balão, ele pisca, olha em volta e se espreguiça ----
+    PerdidinhoIdleLife(motion, active = entered && bubble == null)
+
+    // Todo o estado acima continua valendo quando [visible] é false: só não desenha nada.
+    if (!visible) return
+
+    // O balão só aparece depois do pouso (antes disso o mascote ainda está fora da tela).
+    val bubbleSlot: @Composable () -> Unit = {
         if (bubble != null && entered) {
             PerdidinhoBubble(
                 tip = bubble,
                 onAction = onBubbleAction,
                 onDismiss = onBubbleDismiss,
                 modifier = Modifier.widthIn(max = BubbleMaxWidth),
-                // Cresce a partir do canto de baixo do lado do mascote.
-                popOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 1f),
+                // Cresce a partir do canto do lado do mascote (de baixo; no modo compact, de cima).
+                popOrigin = TransformOrigin(if (alignEnd) 1f else 0f, if (compact) 0f else 1f),
             )
         }
+    }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start, // balão junto do mascote, alinhado a ele
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        if (!compact) bubbleSlot() // normal: balão acima do mascote
         // Fonte do "estado de toque": o clique (Box de fora) e a onda (Box de dentro) usam a mesma.
         val interaction = remember { MutableInteractionSource() }
         val enterSide = if (alignEnd) 1f else -1f // +1 = vem da direita; -1 = vem da esquerda
+        val enterUp = if (compact) -1f else 1f // compact (canto de cima): vem de cima; normal: de baixo
         // O Perdidinho é um botão: 52 de desenho + 4 de folga de cada lado = 60 (> 48 mínimo).
         Box(
             modifier = Modifier
@@ -197,7 +220,7 @@ fun PerdidinhoFloating(
                     val rest = 1f - flight.value // 1 = fora da tela, 0 = no lugar
                     alpha = fade.value
                     translationX = rest * enterSide * EnterFromX.toPx()
-                    translationY = rest * EnterFromY.toPx()
+                    translationY = rest * enterUp * EnterFromY.toPx()
                     // Inclina para a frente do voo no começo e se endireita ao chegar.
                     rotationZ = -rest * enterSide * ENTER_TILT
                 }
@@ -219,7 +242,7 @@ fun PerdidinhoFloating(
                 // Sombra suave no "chão", embaixo do cubo. Quando ele pula, a sombra encolhe e
                 // clareia (fica "longe do chão"). Valores lidos aqui = só redesenha, não recompõe.
                 .drawBehind {
-                    val unit = FloatingFigureSize.toPx() / FIGURE_UNITS
+                    val unit = figureSize.toPx() / FIGURE_UNITS
                     val jump = (-motion.offsetY.value).coerceAtLeast(0f) // só conta para cima
                     val lift = (jump / SHADOW_LIFT_HEIGHT).coerceIn(0f, 1f)
                     val shadowWidth = size.width * GROUND_SHADOW_WIDTH_FRACTION * (1f - SHADOW_SHRINK * lift)
@@ -247,11 +270,12 @@ fun PerdidinhoFloating(
             PerdidinhoFigure(
                 mood = mood,
                 modifier = Modifier.padding(Dimens.Space4),
-                size = FloatingFigureSize,
+                size = figureSize,
                 contentDescription = null,
                 motion = motion,
             )
         }
+        if (compact) bubbleSlot() // compact: balão abaixo do mascote
     }
 }
 

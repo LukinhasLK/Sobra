@@ -84,6 +84,17 @@ private const val SHAKE_DEGREES_PER_UNIT = 1f                    // gira 1° por
 private const val NOD_MS = 250
 private const val NOD_DEPTH = 4f
 
+// Vida própria
+private const val IDLE_LOOK = 0.9f          // quanto olha para o lado (0 a 1)
+private const val IDLE_LOOK_HOLD_MS = 250L  // fica olhando um instante
+private const val PEEK_DEGREES = 5f
+private const val PEEK_MS = 260
+private const val STRETCH_UP_MS = 380
+private const val STRETCH_HOLD_MS = 450L
+private const val STRETCH_SCALE_Y = 1.14f
+private const val STRETCH_SCALE_X = 0.92f
+private const val DOUBLE_BLINK_GAP_MS = 110L
+
 /** Quanto os olhos andam quando olham para um lado (unidades do desenho). */
 internal const val LOOK_RANGE_X = 2.5f
 internal const val LOOK_RANGE_Y = 2f
@@ -229,6 +240,66 @@ class PerdidinhoMotion internal constructor(
                 offsetY.animateTo(0f, tween(NOD_MS, easing = SineInOutEasing))
             },
         )
+    }
+
+    // ---- Vida própria (gestos de repouso, sorteados por PerdidinhoIdleLife) ----
+
+    /** Olha em volta: esquerda, direita e volta para a frente (uns 2 s). */
+    suspend fun lookAround() {
+        lookAt(-IDLE_LOOK, 0f)
+        delay(IDLE_LOOK_HOLD_MS)
+        lookAt(IDLE_LOOK, 0f)
+        delay(IDLE_LOOK_HOLD_MS)
+        lookAt(0f, 0f)
+    }
+
+    /** Espia de lado: olha para cima e para um lado enquanto inclina a cabeça, e volta. */
+    suspend fun peek() {
+        together(
+            { lookAt(IDLE_LOOK, -IDLE_LOOK) },
+            {
+                rotation.animateTo(PEEK_DEGREES, tween(PEEK_MS, easing = SineInOutEasing))
+                delay(IDLE_LOOK_HOLD_MS)
+                rotation.animateTo(0f, LeanReturnSpring)
+            },
+        )
+        delay(IDLE_LOOK_HOLD_MS)
+        lookAt(0f, 0f)
+    }
+
+    /**
+     * Espreguiça: estica para cima (mais alto e mais fino, apoiado na base), de olhos fechados, segura
+     * um instante e volta com mola. Uns 1,3 s.
+     */
+    suspend fun stretch() {
+        if (!animate) return
+        val up = tween<Float>(STRETCH_UP_MS, easing = Power2OutEasing)
+        together(
+            { squashY.animateTo(STRETCH_SCALE_Y, up); delay(STRETCH_HOLD_MS); squashY.animateTo(1f, LandReturnSpring) },
+            { squashX.animateTo(STRETCH_SCALE_X, up); delay(STRETCH_HOLD_MS); squashX.animateTo(1f, LandReturnSpring) },
+            {
+                eyeOpen.animateTo(BLINK_CLOSED, tween(STRETCH_UP_MS / 2, easing = SineInOutEasing))
+                delay(STRETCH_HOLD_MS + STRETCH_UP_MS / 2)
+                eyeOpen.animateTo(1f, tween(STRETCH_UP_MS / 2, easing = SineInOutEasing))
+            },
+        )
+    }
+
+    /** Piscadinha dupla (fecha, abre, fecha, abre). */
+    suspend fun doubleBlink() {
+        blink()
+        delay(DOUBLE_BLINK_GAP_MS)
+        blink()
+    }
+
+    /**
+     * Desfaz o que um gesto de repouso interrompido pode ter deixado para trás (olhos fechados,
+     * corpo esticado). Instantâneo, para poder rodar mesmo depois de cancelado.
+     */
+    suspend fun resetIdlePose() {
+        eyeOpen.snapTo(1f)
+        squashX.snapTo(1f)
+        squashY.snapTo(1f)
     }
 
     /** Aperto do toque, parte 1: encolhe para 0,92 em 90 ms. */

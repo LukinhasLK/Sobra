@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.unasp.sobra.R
+import com.unasp.sobra.domain.ExpenseSplit
+import com.unasp.sobra.domain.Installment
 import com.unasp.sobra.ui.theme.SobraColors
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -45,6 +47,10 @@ data class Expense(
     val category: Category,
     val date: LocalDate,
     val amount: BigDecimal,
+    /** Preenchido só nas parcelas de uma compra parcelada. */
+    val installment: Installment? = null,
+    /** Preenchido só nos gastos divididos com alguém. */
+    val split: ExpenseSplit? = null,
 )
 
 data class Goal(

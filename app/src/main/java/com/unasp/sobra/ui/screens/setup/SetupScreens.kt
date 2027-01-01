@@ -19,10 +19,12 @@ import com.unasp.sobra.data.DemoData
 import com.unasp.sobra.ui.components.ErrorText
 import com.unasp.sobra.ui.components.AmountCard
 import com.unasp.sobra.ui.components.AuthHeader
+import com.unasp.sobra.ui.components.CardChoiceList
 import com.unasp.sobra.ui.components.CategoryChip
 import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.FormScreen
 import com.unasp.sobra.ui.components.PrimaryButton
+import com.unasp.sobra.ui.components.SecondaryButton
 import com.unasp.sobra.ui.components.StepProgress
 import com.unasp.sobra.ui.model.Category
 import com.unasp.sobra.ui.model.CategoryBudget
@@ -31,14 +33,15 @@ import com.unasp.sobra.ui.theme.SobraTheme
 import com.unasp.sobra.ui.theme.manrope
 import java.math.BigDecimal
 
-private const val TOTAL_STEPS = 2
+private const val TOTAL_STEPS = 3
 private const val STEP_INCOME = 1
-private const val STEP_CATEGORIES = 2
+private const val STEP_CARD = 2
+private const val STEP_CATEGORIES = 3
 
 private val IncomePrefix = manrope(28, FontWeight.W700)
 private val IncomeValue = manrope(48, FontWeight.W800)
 
-/** 08 Renda mensal (passo 1 de 2). */
+/** 08 Renda mensal (passo 1 de 3). */
 @Composable
 fun IncomeScreen(
     income: BigDecimal,
@@ -87,7 +90,49 @@ fun IncomeScreen(
     }
 }
 
-/** 09 Categorias (passo 2 de 2). Tocar num chip avisa a tela-mãe via `onCategoryClick`. */
+/**
+ * Passo 2 de 3 (fora do Figma): qual cartão de crédito a pessoa usa. Fácil de pular:
+ * "Pular por agora" não grava nada, e "Continuar" sem escolher também só segue adiante.
+ */
+@Composable
+fun CurrentCardScreen(
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    onBack: () -> Unit,
+    onContinue: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FormScreen(
+        modifier = modifier,
+        footer = {
+            FooterActions(gap = Dimens.Space12) {
+                PrimaryButton(stringResource(R.string.action_continue), onContinue)
+                SecondaryButton(stringResource(R.string.setup_card_skip), onSkip)
+            }
+        },
+    ) {
+        StepProgress(
+            stepLabel = stringResource(R.string.setup_step, STEP_CARD, TOTAL_STEPS),
+            caption = stringResource(R.string.setup_card_caption),
+            step = STEP_CARD,
+            totalSteps = TOTAL_STEPS,
+        )
+        AuthHeader(
+            backText = stringResource(R.string.action_back),
+            onBack = onBack,
+            title = stringResource(R.string.setup_card_title),
+            description = stringResource(R.string.setup_card_description),
+        )
+        CardChoiceList(
+            selectedId = selectedId,
+            onSelect = onSelect,
+            modifier = Modifier.padding(horizontal = Dimens.ScreenMargin),
+        )
+    }
+}
+
+/** 09 Categorias (passo 3 de 3). Tocar num chip avisa a tela-mãe via `onCategoryClick`. */
 // FlowRow ainda é marcado como API experimental em algumas versões do Compose; o OptIn
 // declara que sabemos disso.
 @OptIn(ExperimentalLayoutApi::class)
@@ -160,6 +205,14 @@ fun CategoriesScreen(
 private fun IncomeScreenPreview() {
     SobraTheme {
         IncomeScreen(income = DemoData.setupIncome, onIncomeChange = {}, onBack = {}, onContinue = {})
+    }
+}
+
+@Preview(widthDp = 402, heightDp = 1400)
+@Composable
+private fun CurrentCardScreenPreview() {
+    SobraTheme {
+        CurrentCardScreen(selectedId = "inter_gold", onSelect = {}, onBack = {}, onContinue = {}, onSkip = {})
     }
 }
 

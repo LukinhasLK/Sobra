@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Contas do mês: contas fixas com dia de vencimento (aluguel, luz, internet...). -->
+<resources>
+    <!-- Lista -->
+    <string name="bills_title">Contas do mês</string>
+    <string name="bills_button">Contas</string>
+    <string name="bills_to_pay">A pagar</string>
+    <string name="bills_paid_total">Pago</string>
+    <string name="bills_add">Adicionar conta</string>
+    <string name="bills_empty_title">Nenhuma conta em %1$s</string>
+    <string name="bills_empty_description">Cadastre aluguel, luz, internet, celular e outras contas fixas para ver quando cada uma vence.</string>
+
+    <!-- Situação -->
+    <string name="bill_status_paid">Paga</string>
+    <string name="bill_status_upcoming">A vencer</string>
+    <string name="bill_status_due_today">Vence hoje</string>
+    <string name="bill_status_overdue">Atrasada</string>
+
+    <!-- Vencimento -->
+    <string name="bill_due_on">Vence em %1$s</string>
+    <string name="bill_paid_on">Paga em %1$s</string>
+    <string name="bill_due_today">Vence hoje</string>
+    <string name="bill_due_tomorrow">Vence amanhã</string>
+    <string name="bill_due_in_days">Vence em %1$d dias</string>
+    <plurals name="bill_overdue_days">
+        <item quantity="one">Venceu há %1$d dia</item>
+        <item quantity="other">Venceu há %1$d dias</item>
+    </plurals>
+
+    <!-- Ações -->
+    <string name="bill_action_mark_paid">Marcar como paga</string>
+    <string name="bill_action_undo">Desfazer</string>
+    <string name="bill_action_working">Aguarde…</string>
+    <string name="bill_row_description">%1$s, %2$s, vence em %3$s, %4$s, %5$s</string>
+    <string name="bill_row_edit_action">editar conta</string>
+
+    <!-- Formulário -->
+    <string name="new_bill_title">Nova conta</string>
+    <string name="edit_bill_title">Editar conta</string>
+    <string name="edit_bill_save">Salvar alterações</string>
+    <string name="new_bill_amount_label">Valor da conta</string>
+    <string name="field_bill_due_day">Dia do vencimento (1 a 31)</string>
+    <string name="field_bill_due_day_hint">Em meses mais curtos, vale o último dia do mês.</string>
+    <string name="edit_bill_deactivate">Desativar conta</string>
+    <string name="edit_bill_deactivating">Desativando…</string>
+    <string name="edit_bill_deactivate_title">Desativar esta conta?</string>
+    <string name="edit_bill_deactivate_body">“%1$s” deixa de aparecer nas Contas do mês. As despesas já registradas continuam nos seus gastos.</string>
+    <string name="edit_bill_keep">Manter conta</string>
+    <string name="edit_bill_missing_title">Conta não encontrada</string>
+    <string name="edit_bill_missing_body">Esta conta não existe mais. Ela pode ter sido desativada em outro aparelho.</string>
+    <string name="edit_bill_back_to_list">Voltar para as contas</string>
+
+    <!-- Home -->
+    <string name="home_bills_title">Contas do mês</string>
+    <string name="home_bills_all_paid">Tudo pago neste mês ✓</string>
+    <string name="home_bills_see_all">Ver todas</string>
+    <string name="home_bills_cta_body">Cadastre aluguel, luz, internet e outras contas para saber que dia cada uma vence.</string>
+    <string name="home_bills_cta_action">Cadastrar contas</string>
+
+    <!-- Notificação de vencimento -->
+    <string name="bill_notification_channel_name">Vencimento de contas</string>
+    <string name="bill_notification_channel_description">Aviso um dia antes e no dia em que uma conta vence.</string>
+    <string name="bill_notification_today_title">%1$s vence hoje</string>
+    <string name="bill_notification_tomorrow_title">%1$s vence amanhã</string>
+    <string name="bill_notification_single_text">Valor: %1$s. Toque para ver as contas do mês.</string>
+    <string name="bill_notification_many_title">%1$d contas para ficar de olho</string>
+    <string name="bill_notification_line_today">%1$s: hoje, %2$s</string>
+    <string name="bill_notification_line_tomorrow">%1$s: amanhã, %2$s</string>
+</resources>

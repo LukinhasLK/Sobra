@@ -16,7 +16,8 @@ import java.util.Locale
 private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
 private val SYMBOLS = DecimalFormatSymbols(PT_BR) // ponto no milhar, vírgula no decimal
 
-private const val CURRENCY_PREFIX = "R$ "
+// Espaço NÃO separável (U+00A0): "R$" nunca fica numa linha e o número na outra.
+private const val CURRENCY_PREFIX = "R$\u00A0"
 private const val CENTS_SCALE = 2
 
 // TODO: limites monetários não definidos no design. Qual o valor máximo aceito nos campos?
@@ -85,3 +86,6 @@ fun YearMonth.toShortMonth(): String = month.getDisplayName(TextStyle.SHORT, PT_
 /** "Março 2028". */
 fun YearMonth.toMonthYear(): String =
     month.getDisplayName(TextStyle.FULL, PT_BR).capitalizeFirst() + " " + year
+
+/** "15,00%" — taxas em % (o valor já vem em %, ex.: 15.00). */
+fun BigDecimal.toPercent(): String = decimalFormat("#,##0.00").format(this) + "%"

@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unasp.sobra.data.ContributionType
 import com.unasp.sobra.data.Graph
+import com.unasp.sobra.domain.Bill
 import com.unasp.sobra.perdidinho.Achievement
 import com.unasp.sobra.perdidinho.Answer
 import com.unasp.sobra.perdidinho.Challenge
@@ -21,16 +22,22 @@ import com.unasp.sobra.perdidinho.PerdidinhoBrain
 import com.unasp.sobra.perdidinho.PerdidinhoChallenges
 import com.unasp.sobra.perdidinho.PerdidinhoLevels
 import com.unasp.sobra.perdidinho.PerdidinhoQuestions
+import com.unasp.sobra.perdidinho.PerdidinhoReactions
 import com.unasp.sobra.perdidinho.PerdidinhoRoundUp
 import com.unasp.sobra.perdidinho.PerdidinhoScreen
+import com.unasp.sobra.perdidinho.PerdidinhoVoice
+import com.unasp.sobra.perdidinho.Persona
 import com.unasp.sobra.perdidinho.Question
 import com.unasp.sobra.perdidinho.SaverLevel
 import com.unasp.sobra.perdidinho.Stage
 import com.unasp.sobra.perdidinho.Tip
 import com.unasp.sobra.perdidinho.TipLevel
 import com.unasp.sobra.perdidinho.newAchievements
+import com.unasp.sobra.ui.perdidinho.PerdidinhoLook
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.launch
 
@@ -64,9 +71,36 @@ data class PerdidinhoHub(
  * - a mesma fala aparece no máximo uma vez por dia; apresentações grandes, uma vez por mês;
  * - cada conquista ganha festa uma vez só (quem acabou de chegar não recebe todas de uma vez);
  * - desligado no Perfil, ele não aparece.
+ *
+ * A personalidade escolhida (Perfil → Aparência) entra aqui: tudo o que o PerdidinhoBrain monta
+ * passa por [PerdidinhoVoice] antes de aparecer, e quem não puxa conversa (Zen) só interrompe
+ * com alertas e avisos ([Persona.mayInterrupt]).
  */
 class PerdidinhoViewModel : ViewModel() {
     private val store = Graph.perdidinho
+
+    init {
+        // Liga a aparência (fantasia e personalidade) ao armazenamento para o app todo.
+        PerdidinhoLook.attach(store)
+    }
+
+    private val persona: Persona get() = PerdidinhoLook.persona
+
+    // ---- Voz da personalidade (o Brain fala "neutro"; aqui ganha o jeito escolhido) ----
+    private fun voice(tip: Tip): Tip = PerdidinhoVoice.tip(tip, persona, LocalDate.now().dayOfYear)
+
+    private fun voice(tips: List<Tip>): List<Tip> = PerdidinhoVoice.tips(tips, persona, LocalDate.now().dayOfYear)
+
+    private fun voice(stage: Stage, firstName: String = ""): Stage =
+        PerdidinhoVoice.stage(stage, persona, LocalTime.now().hour, firstName, LocalDate.now().dayOfYear)
+
+    /**
+     * Frase do Perdidinho para a tela "Resumo do mês", com a personalidade escolhida. Não mexe no
+     * balão nem na apresentação (a tela mostra a frase por conta própria), e vale mesmo com o
+     * Perdidinho desligado no Perfil: a tela é pedida pela pessoa. Lê a personalidade dentro da
+     * composição, então trocar de personalidade redesenha a frase.
+     */
+    fun summaryVoice(tip: Tip): Tip = voice(tip)
 
     var enabled by mutableStateOf(store.enabled)
         private set
@@ -128,24 +162,29 @@ class PerdidinhoViewModel : ViewModel() {
             TipLevel.Good -> Mood.Happy
             else -> Mood.Normal
         }
-        if (!enabled || stage != null || bubble != null) return
+        if (!enabled || stage != null) return
 
         if (!store.welcomeSeen) {
             store.welcomeSeen = true
             // Quem acabou de chegar (ou trocou de conta) não ganha uma chuva de conquistas: as que
             // já valem hoje ficam marcadas como comemoradas, em silêncio.
             store.celebratedAchievements = store.celebratedAchievements + unlocked
-            stage = PerdidinhoBrain.welcomeStage(firstName)
+            stage = voice(PerdidinhoBrain.welcomeStage(firstName), firstName)
             return
         }
         val fresh = newAchievements(unlocked, store.celebratedAchievements)
         PerdidinhoBrain.achievementStage(fresh)?.let { candidate ->
             store.celebratedAchievements = store.celebratedAchievements + fresh
-            stage = candidate
+            // A conquista passa na frente de um balão aberto (ex.: o "Anotado!" logo depois do primeiro
+            // gasto): antes ela esperava o balão sumir e só aparecia numa visita à Home bem mais tarde.
+            bubble = null
+            stage = voice(candidate)
             return
         }
+        // Daqui para baixo nada interrompe um balão que já está na tela.
+        if (bubble != null) return
         challengeEndStage()?.let { candidate ->
-            stage = candidate
+            stage = voice(candidate)
             return
         }
         val previousLevel = store.saverLevel ?: level.number
@@ -154,7 +193,7 @@ class PerdidinhoViewModel : ViewModel() {
             // O id é o número do nível: subir, cair e subir de novo não repete a festa.
             if (!store.stageShown(candidate.id)) {
                 store.markStageShown(candidate.id)
-                stage = candidate
+                stage = voice(candidate)
                 return
             }
         }
@@ -162,7 +201,7 @@ class PerdidinhoViewModel : ViewModel() {
             // O id já traz o mês (ex.: "resumo-mes:2026-11"): aparece uma vez só.
             if (!store.stageShown(candidate.id)) {
                 store.markStageShown(candidate.id)
-                stage = candidate
+                stage = voice(candidate)
                 return
             }
         }
@@ -171,13 +210,17 @@ class PerdidinhoViewModel : ViewModel() {
             val key = "${candidate.id}:${month.today.year}-${month.today.monthValue}"
             if (!store.stageShown(key)) {
                 store.markStageShown(key)
-                stage = candidate
+                stage = voice(candidate)
                 return
             }
         }
-        tips.firstOrNull { !store.shownToday(it.id, month.today) }?.let { tip ->
+        // Quem não puxa conversa (Zen) só interrompe com alerta/atenção; o resto fica na central.
+        // No máximo UMA fala sozinha por dia na Home: depois de fechada, não volta com outro texto.
+        if (store.shownToday(autoKey(PerdidinhoScreen.Home), month.today)) return
+        tips.firstOrNull { persona.mayInterrupt(it) && !store.shownToday(it.id, month.today) }?.let { tip ->
             store.markShown(tip.id, month.today)
-            bubble = tip
+            store.markShown(autoKey(PerdidinhoScreen.Home), month.today)
+            bubble = voice(tip)
         }
     }
 
@@ -210,9 +253,9 @@ class PerdidinhoViewModel : ViewModel() {
         val roundUp = if (warning) null else PerdidinhoRoundUp.roundUpTip(before, amount)
         bubble = if (roundUp != null && !store.stageShown(ROUND_UP_KEY + roundUp.id)) {
             store.markStageShown(ROUND_UP_KEY + roundUp.id) // a mesma oferta não volta
-            roundUp
+            voice(roundUp)
         } else {
-            tip
+            voice(tip)
         }
     }
 
@@ -224,7 +267,7 @@ class PerdidinhoViewModel : ViewModel() {
         logContribution(ContributionLog(goal.id, date, amount))
         if (!enabled) return
         val (tip, bigStage) = PerdidinhoBrain.afterContribution(goal, amount)
-        if (bigStage != null) stage = bigStage else bubble = tip
+        if (bigStage != null) stage = voice(bigStage) else bubble = tip?.let { voice(it) }
     }
 
     /**
@@ -253,8 +296,61 @@ class PerdidinhoViewModel : ViewModel() {
             dataVersion++ // a Home recarrega (e o onMonthLoaded recalcula nível e desafio)
             if (!enabled || goal == null) return@launch
             val (_, bigStage) = PerdidinhoBrain.afterContribution(goal, amount)
-            if (bigStage != null) stage = bigStage else bubble = PerdidinhoRoundUp.afterQuickSave(goal, amount)
+            if (bigStage != null) stage = voice(bigStage) else bubble = voice(PerdidinhoRoundUp.afterQuickSave(goal, amount))
         }
+    }
+
+    // ---- Reações a contas, objetivos e cartão ----
+    // Confirmações de uma ação da pessoa (criar, pagar, trocar) aparecem sempre, como as de despesa
+    // e aporte. O que ninguém pediu (contas atrasadas) respeita a personalidade e o "uma vez por dia".
+
+    /** Conta nova: confirma e diz quando vence. */
+    fun onBillCreated(description: String, dueDay: Int, today: LocalDate = LocalDate.now()) {
+        if (!enabled) return
+        stage = null
+        bubble = voice(PerdidinhoReactions.billCreated(description, dueDay, today))
+    }
+
+    /**
+     * Conta marcada como paga. [monthBills] é a lista de ANTES do toque: se esta era a última aberta,
+     * vem a comemoração grande (uma vez por mês); senão, um balão leve.
+     */
+    fun onBillPaid(paid: Bill, monthBills: List<Bill>, month: YearMonth) {
+        if (!enabled) return
+        stage = null
+        if (PerdidinhoReactions.completesMonth(paid, monthBills)) {
+            val candidate = PerdidinhoReactions.allBillsPaidStage(month, paid, monthBills)
+            if (!store.stageShown(candidate.id)) {
+                store.markStageShown(candidate.id)
+                bubble = null
+                stage = voice(candidate)
+                return
+            }
+        }
+        bubble = voice(PerdidinhoReactions.billPaid(paid, monthBills))
+    }
+
+    /** Lista de contas aberta: se há atrasadas, avisa (uma vez por dia; quem não puxa conversa só se for aviso). */
+    fun onBillsShown(bills: List<Bill>, today: LocalDate = LocalDate.now()) {
+        if (!enabled || stage != null || bubble != null || sheetTips != null) return
+        val tip = PerdidinhoReactions.overdueBillsTip(bills) ?: return
+        if (!persona.mayInterrupt(tip) || store.shownToday(tip.id, today)) return
+        store.markShown(tip.id, today)
+        bubble = voice(tip)
+    }
+
+    /** Objetivo novo: confirma e mostra quanto guardar por mês. */
+    fun onGoalCreated(name: String, target: BigDecimal, months: Int) {
+        if (!enabled) return
+        stage = null
+        bubble = voice(PerdidinhoReactions.goalCreated(name, target, months))
+    }
+
+    /** Trocou o cartão atual no Cartão ideal: elogia ou sugere o melhor para a renda. */
+    fun onCardChanged(cardId: String, income: BigDecimal) {
+        if (!enabled) return
+        val tip = PerdidinhoReactions.cardChanged(cardId, income) ?: return
+        bubble = voice(tip)
     }
 
     private fun logContribution(log: ContributionLog) {
@@ -315,7 +411,7 @@ class PerdidinhoViewModel : ViewModel() {
         // Cada vez que abre, começa sem resposta antiga e com o desafio em dia.
         hub = hub.copy(question = null, answer = null)
         refreshHub()
-        sheetTips = month + PerdidinhoBrain.screenTips(screen)
+        sheetTips = voice(month) + PerdidinhoBrain.screenTips(screen)
     }
 
     /**
@@ -326,12 +422,18 @@ class PerdidinhoViewModel : ViewModel() {
         if (screen !in SCREENS_WITH_BUBBLE) return
         val month = snapshot ?: return
         if (!enabled || stage != null || bubble != null || sheetTips != null) return
+        // Uma fala sozinha por tela e por dia: fechou, não volta (nem com outro texto) até amanhã.
+        if (store.shownToday(autoKey(screen), month.today)) return
         // Chave por tela: a mesma dica pode aparecer na Home e, uma vez, em Gastos no mesmo dia.
         val tip = PerdidinhoBrain.screenMonthTips(month, screen)
-            .firstOrNull { !store.shownToday(screenKey(screen, it), month.today) } ?: return
+            .firstOrNull { persona.mayInterrupt(it) && !store.shownToday(screenKey(screen, it), month.today) } ?: return
         store.markShown(screenKey(screen, tip), month.today)
-        bubble = tip
+        store.markShown(autoKey(screen), month.today)
+        bubble = voice(tip)
     }
+
+    /** Marca "já falei sozinho nesta tela hoje". */
+    private fun autoKey(screen: PerdidinhoScreen) = "auto:${screen.name.lowercase()}"
 
     private fun screenKey(screen: PerdidinhoScreen, tip: Tip) = "tela-${screen.name.lowercase()}:${tip.id}"
 

@@ -27,6 +27,22 @@ data class FinanceSnapshot(
      * conquistas de vários meses. Quando os dois existem, history[0] é o mesmo mês de [previousMonth].
      */
     val history: List<MonthSummary> = emptyList(),
+    /** Cartão melhor que o atual para a renda (tela Cartão ideal); null se não houver ou se a pessoa não disse o cartão. */
+    val cardHint: CardHint? = null,
+    /**
+     * Previsão de quanto sobra no fim do mês (back end, `previsao.sobra_prevista`); negativo = vai
+     * faltar. null quando não há previsão estável (começo do mês) ou a busca falhou.
+     */
+    val forecastLeft: BigDecimal? = null,
+)
+
+/** Resumo do melhor cartão que a pessoa poderia ter, comparado com o que ela usa hoje. */
+data class CardHint(
+    /** Nome do cartão atual; null quando a pessoa disse "outro" ou "nenhum". */
+    val currentName: String?,
+    val bestName: String,
+    /** Pontos por dólar a mais que o atual (ou o total, quando não há cartão atual conhecido). */
+    val extraPoints: Double,
 )
 
 /** Renda e total gasto de um mês fechado. */
@@ -92,12 +108,27 @@ sealed interface PerdidinhoAction {
     data class OpenGoal(val goalId: Long) : PerdidinhoAction
     data object OpenSimulate : PerdidinhoAction
     data object OpenIncome : PerdidinhoAction
+    data object OpenCardAdvisor : PerdidinhoAction
+
+    /** Abre a tela "Resumo do mês" do mês [month] (um mês já fechado). */
+    data class OpenMonthSummary(val month: YearMonth) : PerdidinhoAction
 
     /**
      * Guarda [amount] em [goalId] na hora, como aporte Extra, sem abrir outra tela (é o
      * "troquinho"). O toque no botão, que já mostra o valor, é a confirmação.
      */
     data class QuickSave(val goalId: Long, val amount: BigDecimal) : PerdidinhoAction
+}
+
+/** A tela que o botão abre, quando ela tem dicas próprias (null = abre algo que não é uma dessas telas). */
+fun PerdidinhoAction.opensScreen(): PerdidinhoScreen? = when (this) {
+    PerdidinhoAction.AddExpense -> PerdidinhoScreen.NewExpense
+    PerdidinhoAction.OpenExpenses -> PerdidinhoScreen.Expenses
+    PerdidinhoAction.OpenGoals -> PerdidinhoScreen.Goals
+    PerdidinhoAction.NewGoal -> PerdidinhoScreen.NewGoal
+    PerdidinhoAction.OpenSimulate -> PerdidinhoScreen.Simulate
+    PerdidinhoAction.OpenCardAdvisor -> PerdidinhoScreen.CardAdvisor
+    else -> null
 }
 
 /** Uma fala do Perdidinho num balão pequeno. */
@@ -112,6 +143,10 @@ data class Tip(
     val action: PerdidinhoAction? = null,
 )
 
+/** Esconde o botão da fala quando ele levaria para a tela em que a pessoa já está. */
+fun Tip.withoutActionOn(screen: PerdidinhoScreen?): Tip =
+    if (screen != null && action?.opensScreen() == screen) copy(actionLabel = null, action = null) else this
+
 /** Tom da apresentação grande: com confete (foi bem) ou calma (incentivo). */
 enum class StageTone { Great, Calm }
 
@@ -125,10 +160,31 @@ data class Stage(
     val lines: List<StageLine>,
     val mood: Mood = if (tone == StageTone.Great) Mood.Happy else Mood.Normal,
     val confirmLabel: String = "Valeu!",
+    /** Botão extra da última página (ex.: "Ver o resumo"); null = só o [confirmLabel], que fecha. */
+    val actionLabel: String? = null,
+    /** O que o botão [actionLabel] abre; a fala em si não muda, só ganha o caminho para a tela. */
+    val action: PerdidinhoAction? = null,
 )
 
 /** Telas onde o Perdidinho tem dicas fixas (ao tocar nele). */
-enum class PerdidinhoScreen { Home, Expenses, NewExpense, Goals, GoalDetail, Simulate, Profile }
+enum class PerdidinhoScreen {
+    Home, Expenses, NewExpense, Goals, GoalDetail, Simulate, Profile,
+
+    /** Formulário de novo objetivo. */
+    NewGoal,
+
+    /** Lista das contas do mês. */
+    Bills,
+
+    /** Formulário de nova conta. */
+    NewBill,
+
+    /** Formulário de editar conta. */
+    EditBill,
+
+    /** Tela "Cartão ideal". */
+    CardAdvisor,
+}
 
 /**
  * Conquistas que o Perdidinho comemora. O cérebro só diz quais estão valendo pela foto do mês

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Passo "cartão" do cadastro -->
+    <string name="setup_card_caption">Seu cartão de crédito</string>
+    <string name="setup_card_title">Qual cartão de crédito você usa hoje?</string>
+    <string name="setup_card_description">Assim indicamos cartões melhores que o seu para a sua renda. Não pedimos fatura nem limite, só o nome do cartão.</string>
+    <string name="setup_card_skip">Pular por agora</string>
+    <string name="card_choice_other">Outro cartão</string>
+    <string name="card_choice_other_hint">Não está na lista</string>
+    <string name="card_choice_none">Não tenho cartão de crédito</string>
+
+    <!-- Cartão ideal: seu cartão e os melhores que ele -->
+    <string name="cards_current_title">Seu cartão hoje</string>
+    <string name="cards_current_unknown">Você ainda não informou seu cartão.</string>
+    <string name="cards_current_change">Trocar cartão</string>
+    <string name="cards_current_close">Fechar lista</string>
+    <string name="cards_better_title">Cartões melhores que o seu para a sua renda</string>
+    <string name="cards_better_title_no_card">Cartões para a sua renda</string>
+    <string name="cards_better_none">Seu cartão já é um dos melhores que a sua renda alcança. Continue com ele!</string>
+    <string name="cards_reason_points_more">+%1$s pt por dólar</string>
+    <string name="cards_reason_points">%1$s pt por dólar</string>
+    <string name="cards_reason_vip">sala VIP</string>
+    <string name="cards_reason_free_fee">sem anuidade</string>
+    <string name="cards_reason_separator">", "</string>
+</resources>

@@ -25,6 +25,9 @@ fun buildSnapshot(
     simulations: List<SavedSimulation> = emptyList(),
     /** Meses fechados, do mais recente para o mais antigo (até 3); veja [FinanceSnapshot.history]. */
     history: List<MonthSummary> = emptyList(),
+    cardHint: CardHint? = null,
+    /** Previsão do mês (Home); só entra na foto quando já é estável. */
+    forecast: com.unasp.sobra.domain.MonthForecast? = null,
 ): FinanceSnapshot {
     val withEstimate = estimates?.values?.filterValues { it != null }?.keys.orEmpty()
     // Categorias com gasto no mês ou com estimativa (sem repetir).
@@ -46,6 +49,23 @@ fun buildSnapshot(
         expenses = expenses.map { ExpenseItem(it.title, categoryToCode(it.category), categoryName(it.category), it.date, it.amount) },
         savedSimulations = simulations.map { SimulationItem(it.id, it.initial, it.monthlyContribution, it.months, it.result) },
         history = history,
+        cardHint = cardHint,
+        forecastLeft = forecast?.takeIf { it.stable }?.projectedLeft,
+    )
+}
+
+/**
+ * Monta a [CardHint] a partir do cartão que a pessoa disse usar e da renda. Devolve null se ela
+ * pulou a pergunta (currentId null), se não há renda ou se nenhum cartão é melhor que o dela.
+ */
+fun buildCardHint(currentId: String?, income: BigDecimal): CardHint? {
+    if (currentId == null || income.signum() <= 0) return null
+    val best = com.unasp.sobra.data.CreditCardCatalog.betterCardsThan(currentId, income).firstOrNull() ?: return null
+    val current = com.unasp.sobra.data.CreditCardCatalog.byId(currentId)
+    return CardHint(
+        currentName = current?.name, // o nome já traz o banco (ex.: "Inter Gold")
+        bestName = best.name,
+        extraPoints = best.pointsPerUsd - (current?.pointsPerUsd ?: 0.0),
     )
 }
 

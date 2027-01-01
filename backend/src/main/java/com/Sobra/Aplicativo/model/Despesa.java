@@ -40,6 +40,13 @@ public class Despesa {
     @Column(name = "data", nullable = false)
     private LocalDate data;
 
+    /** Preenchidos só nas parcelas de uma compra parcelada (nulos = gasto avulso). */
+    @Column(name = "compra_id")
+    private Long compraId;
+
+    @Column(name = "parcela_numero")
+    private Short parcelaNumero;
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
@@ -61,6 +68,10 @@ public class Despesa {
     public void setValor(BigDecimal valor) { this.valor = valor; }
     public LocalDate getData() { return data; }
     public void setData(LocalDate data) { this.data = data; }
+    public Long getCompraId() { return compraId; }
+    public void setCompraId(Long compraId) { this.compraId = compraId; }
+    public Short getParcelaNumero() { return parcelaNumero; }
+    public void setParcelaNumero(Short parcelaNumero) { this.parcelaNumero = parcelaNumero; }
     public Instant getCriadoEm() { return criadoEm; }
     public void setCriadoEm(Instant criadoEm) { this.criadoEm = criadoEm; }
 }

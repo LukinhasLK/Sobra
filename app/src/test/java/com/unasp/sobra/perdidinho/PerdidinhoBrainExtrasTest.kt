@@ -44,7 +44,11 @@ class PerdidinhoBrainExtrasTest {
         expenses: List<ExpenseItem> = emptyList(),
         simulations: List<SimulationItem> = emptyList(),
         history: List<MonthSummary> = emptyList(),
-    ) = FinanceSnapshot(today, bd(income), categories, goals, previousMonth, expenses, simulations, history)
+        forecastLeft: String? = null,
+    ) = FinanceSnapshot(
+        today, bd(income), categories, goals, previousMonth, expenses, simulations, history,
+        forecastLeft = forecastLeft?.let(::bd),
+    )
 
     /** Foto "vazia": nenhuma conquista. */
     private fun empty() = snap(income = "0", categories = emptyList(), goals = emptyList())
@@ -200,6 +204,8 @@ class PerdidinhoBrainExtrasTest {
             snap(previousMonth = month(oct, "3000", "2000")), // mes-anterior (gastando menos)
             snap(simulations = listOf(sim(1, "100", 12, "2000"))), // simulacao-objetivo
             snap(today = monday), // simular
+            snap().copy(cardHint = CardHint("Inter Gold", "Azul Itaú Platinum", 2.1)), // cartao-melhor
+            snap(forecastLeft = "-200"), // previsao-negativa
         )
     }
 
@@ -240,7 +246,7 @@ class PerdidinhoBrainExtrasTest {
     @Test fun telas_cadaTelaComAsFalasCertas() {
         fun kinds(s: FinanceSnapshot, screen: PerdidinhoScreen) =
             PerdidinhoBrain.screenMonthTips(s, screen).map { PerdidinhoBrain.tipKind(it.id) }
-        val expensesScreen = setOf("passou-renda", "ritmo", "categoria-acima", "categoria-perto", "mes-anterior", "maior-gasto", "gasto-repetido", "sem-gastos")
+        val expensesScreen = setOf("passou-renda", "ritmo", "previsao-negativa", "categoria-acima", "categoria-perto", "mes-anterior", "maior-gasto", "gasto-repetido", "sem-gastos")
         val goalsScreen = setOf("aporte", "falta-pouco", "previsao", "simulacao-objetivo")
         val simulateScreen = setOf("aporte", "simulacao-objetivo", "simular")
         allRuleSnapshots().forEach { s ->
@@ -260,6 +266,54 @@ class PerdidinhoBrainExtrasTest {
         // Sem objetivo: convite só na lista de objetivos.
         assertEquals(listOf("sem-objetivo"), kinds(snap(goals = emptyList()), PerdidinhoScreen.Goals))
         assertTrue(kinds(snap(goals = emptyList()), PerdidinhoScreen.GoalDetail).isEmpty())
+    }
+
+    @Test fun telas_cartaoIdealFalaDoCartaoMelhor() {
+        val s = snap().copy(cardHint = CardHint("Inter Gold", "Azul Itaú Platinum", 2.1))
+        assertEquals(listOf("cartao-melhor"), PerdidinhoBrain.screenMonthTips(s, PerdidinhoScreen.CardAdvisor).map { it.id })
+        // Telas de formulário novas e a lista de contas não puxam fala do mês (só as dicas fixas).
+        listOf(PerdidinhoScreen.NewGoal, PerdidinhoScreen.Bills, PerdidinhoScreen.NewBill, PerdidinhoScreen.EditBill).forEach { screen ->
+            allRuleSnapshots().forEach { assertTrue("$screen", PerdidinhoBrain.screenMonthTips(it, screen).isEmpty()) }
+        }
+    }
+
+    // ---------- Previsão do mês negativa ----------
+
+    @Test fun previsao_negativaViraAvisoNaHome() {
+        val tips = PerdidinhoBrain.monthTips(snap(forecastLeft = "-250"))
+        val t = tips.first { it.id == "previsao-negativa" }
+        assertEquals(TipLevel.Warning, t.level)
+        assertEquals(Mood.Worried, t.mood)
+        assertTrue(t.text, t.text.contains("R$\u00A0250,00"))
+        // Há um aviso, então não aparece o "tudo em ordem" nem a sugestão de guardar.
+        assertTrue(tips.none { it.id == "tudo-certo" || it.id.startsWith("aporte:") })
+        // Também vale na tela de Gastos.
+        assertTrue(PerdidinhoBrain.screenMonthTips(snap(forecastLeft = "-250"), PerdidinhoScreen.Expenses).any { it.id == "previsao-negativa" })
+    }
+
+    @Test fun previsao_positivaOuAusenteNaoFala() {
+        assertTrue(PerdidinhoBrain.monthTips(snap(forecastLeft = "300")).none { it.id.startsWith("previsao-neg") })
+        assertTrue(PerdidinhoBrain.monthTips(snap(forecastLeft = null)).none { it.id.startsWith("previsao-neg") })
+        assertTrue(PerdidinhoBrain.monthTips(snap(forecastLeft = "0")).none { it.id.startsWith("previsao-neg") })
+    }
+
+    @Test fun previsao_comRitmoAceleradoUsaUmaFalaSo() {
+        // 70% da renda no dia 15: ritmo acelerado. A previsão entra no texto do "ritmo", sem fala duplicada.
+        val s = snap(income = "1000", categories = listOf(cat("OUTROS", "700", null)), forecastLeft = "-400")
+        val tips = PerdidinhoBrain.monthTips(s)
+        assertEquals(1, tips.count { it.id == "ritmo" })
+        assertTrue(tips.none { it.id == "previsao-negativa" })
+        assertTrue(tips.first { it.id == "ritmo" }.text.contains("R$\u00A0400,00"))
+    }
+
+    @Test fun previsao_mesJaEstouradoSoTemOAlertaDaRenda() {
+        val tips = PerdidinhoBrain.monthTips(snap(income = "1000", categories = listOf(cat("OUTROS", "1200", null)), forecastLeft = "-900"))
+        assertTrue(tips.none { it.id == "previsao-negativa" })
+        assertTrue(tips.any { it.id == "passou-renda" })
+    }
+
+    @Test fun previsao_semRendaNaoFala() {
+        assertTrue(PerdidinhoBrain.monthTips(snap(income = "0", forecastLeft = "-100")).none { it.id == "previsao-negativa" })
     }
 
     @Test fun telas_maximoDeTresForaDaHome() {
@@ -289,7 +343,7 @@ class PerdidinhoBrainExtrasTest {
             val st = PerdidinhoBrain.monthSummaryStage(closing(day))!!
             assertEquals("resumo-mes:2026-11", st.id)
             assertEquals(StageTone.Great, st.tone)
-            assertTrue(st.lines[0].text, st.lines[0].text.contains("R$ 1.000,00 sobrando"))
+            assertTrue(st.lines[0].text, st.lines[0].text.contains("R$\u00A01.000,00 sobrando"))
             assertTrue(st.lines[0].title, st.lines[0].title.contains("Novembro"))
             assertEquals(2, st.lines.size) // sem mês passado, sem comparação
         }
@@ -302,13 +356,13 @@ class PerdidinhoBrainExtrasTest {
         )
         val line = PerdidinhoBrain.monthSummaryStage(s)!!.lines[1]
         assertTrue(line.title, line.title.contains("campeã"))
-        assertTrue(line.text, line.text.contains("Alimentação") && line.text.contains("R$ 900,00") && line.text.contains("45%"))
+        assertTrue(line.text, line.text.contains("Alimentação") && line.text.contains("R$\u00A0900,00") && line.text.contains("45%"))
     }
 
     @Test fun resumo_mesNegativoCalmo() {
         val st = PerdidinhoBrain.monthSummaryStage(closing(30, spent = "3250"))!!
         assertEquals(StageTone.Calm, st.tone)
-        assertTrue(st.lines[0].text, st.lines[0].text.contains("R$ 250,00 acima"))
+        assertTrue(st.lines[0].text, st.lines[0].text.contains("R$\u00A0250,00 acima"))
     }
 
     @Test fun resumo_gastouExatamenteARendaContinuaGreat() {
@@ -348,8 +402,16 @@ class PerdidinhoBrainExtrasTest {
         assertEquals("resumo-fechado:2026-10", st.id)
         assertEquals(StageTone.Great, st.tone)
         assertTrue(st.lines[0].title, st.lines[0].title.contains("Outubro"))
-        assertTrue(st.lines[0].text, st.lines[0].text.contains("R$ 800,00"))
+        assertTrue(st.lines[0].text, st.lines[0].text.contains("R$\u00A0800,00"))
         assertTrue(st.lines.any { it.text.contains("objetivo") })
+    }
+
+    @Test fun resumoFechado_botaoLevaParaATelaDoResumoDoMesPassado() {
+        val st = PerdidinhoBrain.monthSummaryStage(opening(2, month(oct, "3000", "2200")))!!
+        assertEquals(PerdidinhoAction.OpenMonthSummary(oct), st.action)
+        assertNotNull(st.actionLabel)
+        // O resumo dos últimos dias do mês ainda não é de um mês fechado: sem atalho.
+        assertNull(PerdidinhoBrain.monthSummaryStage(closing(30))!!.action)
     }
 
     @Test fun resumoFechado_dia5SimDia6Nao() {
@@ -360,7 +422,7 @@ class PerdidinhoBrainExtrasTest {
     @Test fun resumoFechado_negativoCalmoSemSugerirAporte() {
         val st = PerdidinhoBrain.monthSummaryStage(opening(2, month(oct, "3000", "3400")))!!
         assertEquals(StageTone.Calm, st.tone)
-        assertTrue(st.lines[0].text, st.lines[0].text.contains("R$ 400,00"))
+        assertTrue(st.lines[0].text, st.lines[0].text.contains("R$\u00A0400,00"))
         assertTrue(st.lines.none { it.text.contains("objetivo") })
     }
 
@@ -404,7 +466,7 @@ class PerdidinhoBrainExtrasTest {
         assertEquals("notif:estourou:ALIMENTACAO:2026-11", t.id)
         assertEquals(TipLevel.Alert, t.level)
         assertEquals(PerdidinhoAction.OpenExpenses, t.action)
-        assertTrue(t.text, t.text.contains("R$ 900,00") && t.text.contains("R$ 600,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A0900,00") && t.text.contains("R$\u00A0600,00"))
     }
 
     @Test fun notificacao_ultimoDiaDoMes() {
@@ -413,12 +475,12 @@ class PerdidinhoBrainExtrasTest {
         assertEquals("notif:ultimo-dia:2026-11", t.id)
         assertEquals(TipLevel.Info, t.level)
         assertEquals("Último dia do mês", t.title)
-        assertTrue(t.text, t.text.contains("R$ 2.500,00"))
+        assertTrue(t.text, t.text.contains("R$\u00A02.500,00"))
         // Gastos acima da renda: avisa sem sugerir guardar.
         val over = snap(income = "400", today = LocalDate.of(2026, 11, 30))
         val t2 = PerdidinhoBrain.dailyNotification(over, at(30, 9))!!
         assertEquals("notif:ultimo-dia:2026-11", t2.id)
-        assertTrue(t2.text, t2.text.contains("R$ 100,00 acima"))
+        assertTrue(t2.text, t2.text.contains("R$\u00A0100,00 acima"))
         assertNull(t2.action)
     }
 
@@ -438,7 +500,7 @@ class PerdidinhoBrainExtrasTest {
         assertEquals(TipLevel.Good, t.level)
         assertEquals("Falta pouco", t.title)
         assertEquals(PerdidinhoAction.OpenGoal(2), t.action)
-        assertTrue(t.text, t.text.contains("R$ 100,00") && t.text.contains("Viagem"))
+        assertTrue(t.text, t.text.contains("R$\u00A0100,00") && t.text.contains("Viagem"))
     }
 
     @Test fun notificacao_lembreteAPartirDas19() {

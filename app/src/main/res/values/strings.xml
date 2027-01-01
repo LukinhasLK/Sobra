@@ -203,6 +203,67 @@
     <string name="profile_about">Sobre</string>
     <string name="profile_terms">Termos</string>
     <string name="profile_logout">Sair da conta</string>
+    <string name="profile_card_advisor">Qual cartão é ideal pra mim?</string>
+    <string name="profile_invest_advisor">Onde investir meu dinheiro?</string>
+
+    <!-- Onde investir (fora do Figma) -->
+    <string name="invest_title">Onde investir seu dinheiro?</string>
+    <string name="invest_description">Veja quanto seu dinheiro renderia em 1 ano em cada investimento, com as taxas de hoje do Banco Central.</string>
+    <string name="invest_amount_label">Quanto você quer investir</string>
+    <string name="invest_rates_title">Taxas de hoje</string>
+    <string name="invest_rate_selic">Selic</string>
+    <string name="invest_rate_cdi">CDI</string>
+    <string name="invest_rate_ipca">Inflação (12 meses)</string>
+    <string name="invest_rates_source">Atualizado em %1$s · Fonte: Banco Central</string>
+    <string name="invest_loading">Buscando as taxas no Banco Central…</string>
+    <string name="invest_error">Não foi possível buscar as taxas. Confira sua internet.</string>
+    <string name="invest_results_title">Em 1 ano você teria</string>
+    <string name="invest_best_badge">Rende mais</string>
+    <string name="invest_gain">+ %1$s (%2$s ao ano, já sem IR)</string>
+    <string name="invest_beats_inflation">Ganha da inflação</string>
+    <string name="invest_loses_inflation">Perde para a inflação</string>
+    <string name="invest_risk">Risco: %1$s</string>
+    <string name="invest_risk_low">baixo</string>
+    <string name="invest_risk_very_low">muito baixo</string>
+    <string name="invest_risk_high">alto</string>
+    <string name="invest_withdraw">Resgate: %1$s</string>
+    <string name="invest_savings">Poupança</string>
+    <string name="invest_savings_desc">A mais conhecida e isenta de IR, mas costuma render menos que as outras opções seguras.</string>
+    <string name="invest_savings_withdraw">a qualquer momento (rende só no aniversário mensal)</string>
+    <string name="invest_tesouro_selic">Tesouro Selic</string>
+    <string name="invest_tesouro_selic_desc">Título do governo federal, o investimento mais seguro do país. Ótimo para a reserva de emergência.</string>
+    <string name="invest_tesouro_selic_withdraw">no dia útil seguinte</string>
+    <string name="invest_cdb">CDB 100% do CDI</string>
+    <string name="invest_cdb_desc">Empréstimo para um banco, protegido pelo FGC até R$ 250 mil. Muitos bancos digitais oferecem.</string>
+    <string name="invest_cdb_withdraw">diário na maioria dos bancos digitais</string>
+    <string name="invest_lci_lca">LCI / LCA (90% do CDI)</string>
+    <string name="invest_lci_lca_desc">Isentas de IR e protegidas pelo FGC. Bom para dinheiro que pode ficar parado alguns meses.</string>
+    <string name="invest_lci_lca_withdraw">só depois da carência (alguns meses)</string>
+    <string name="invest_stocks_title">E ações ou fundos imobiliários?</string>
+    <string name="invest_stocks_desc">Podem render mais no longo prazo, mas o valor sobe e desce todo dia. Só invista nelas depois de montar a reserva de emergência, e com dinheiro que você não vai precisar por anos.</string>
+    <string name="invest_disclaimer">Estimativa para 1 ano, já descontado o imposto de renda (17,5%), sem TR e sem taxas. As taxas mudam ao longo do tempo. Isto é conteúdo educativo, não uma recomendação de investimento.</string>
+
+    <!-- Cartão ideal (fora do Figma) -->
+    <string name="cards_title">Qual cartão combina com você?</string>
+    <string name="cards_description">Informe quanto você ganha por mês e indicamos um cartão que devolve parte dos seus gastos em pontos ou cashback.</string>
+    <string name="cards_income_label">Renda mensal</string>
+    <string name="cards_action">Ver cartão ideal</string>
+    <string name="cards_why_title">Por que um cartão que soma pontos?</string>
+    <string name="cards_why_body">Você já paga as contas no cartão. Um cartão com pontos ou cashback transforma esse gasto em passagens, produtos ou dinheiro de volta, enquanto um cartão comum não devolve nada. Muitos ainda têm anuidade grátis.</string>
+    <string name="cards_best_badge">Indicado para renda de %1$s</string>
+    <string name="cards_rewards">Pontos</string>
+    <string name="cards_annual_fee">Anuidade</string>
+    <string name="cards_min_income">Indicado a partir de</string>
+    <string name="cards_no_min_income">Qualquer renda</string>
+    <string name="cards_alternatives">Também combinam com você</string>
+    <string name="cards_tab_for_you">Para você</string>
+    <string name="cards_tab_all">Todos os cartões</string>
+    <string name="cards_empty_hint">Toque em \"Ver cartão ideal\" para receber a indicação, ou veja todos os cartões na outra aba.</string>
+    <string name="cards_badge_recommended">Indicado para você</string>
+    <string name="cards_badge_fits">Combina com sua renda</string>
+    <string name="cards_not_yet">AINDA NÃO COMBINA COM SUA RENDA</string>
+    <string name="cards_alt_fee">Anuidade: %1$s</string>
+    <string name="cards_disclaimer">Condições pesquisadas em novembro de 2026 e sujeitas a mudança pelos bancos. A renda indicada é a exigida pelo banco ou, quando ele não divulga, uma faixa sugerida pelo Sobra. A aprovação depende da análise de crédito do emissor. Confira no site do banco antes de pedir.</string>
 
     <!-- 22 Estado de erro -->
     <string name="error_header">Erro</string>

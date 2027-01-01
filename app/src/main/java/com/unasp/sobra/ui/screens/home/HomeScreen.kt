@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,10 +37,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
+import com.unasp.sobra.perdidinho.monthName
 import com.unasp.sobra.data.DemoData
+import com.unasp.sobra.domain.Bill
+import com.unasp.sobra.domain.BudgetAlert
+import com.unasp.sobra.domain.BudgetLevel
+import com.unasp.sobra.domain.BudgetUsage
+import com.unasp.sobra.domain.FORECAST_MIN_DAYS
+import com.unasp.sobra.domain.MonthForecast
 import com.unasp.sobra.domain.availableAmount
 import com.unasp.sobra.domain.progressFraction
 import com.unasp.sobra.domain.total
+import com.unasp.sobra.ui.components.BillRow
 import com.unasp.sobra.ui.components.BottomTab
 import com.unasp.sobra.ui.components.CategoryRow
 import com.unasp.sobra.ui.components.CircleIconButton
@@ -59,6 +68,8 @@ import com.unasp.sobra.ui.theme.SobraTheme
 import com.unasp.sobra.ui.theme.manrope
 import java.math.BigDecimal
 import java.math.MathContext
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.math.roundToInt
 
 // Layout refinado com referência no app Stoic (Mobbin): cards grandes e arredondados, o número
@@ -84,10 +95,16 @@ private val SectionTitle = manrope(16, FontWeight.W700)
 private val GoalMiniName = manrope(14, FontWeight.W700)
 private val GoalMiniPercent = manrope(13, FontWeight.W700)
 private val MutedText = manrope(14, FontWeight.W500)
+private val ForecastValue = manrope(18, FontWeight.W800)
+private val ForecastNote = manrope(13, FontWeight.W500)
+private val BudgetText = manrope(14, FontWeight.W700)
+private val BudgetDotSize = 10.dp
+private val SummaryCardTitle = manrope(15, FontWeight.W800)
 
 // Trilha clara dentro do card Teal: o branco do texto com transparência (não é cor nova).
 private const val ON_TEAL_TRACK_ALPHA = 0.25f
 private const val PERCENT = 100
+private const val MAX_HOME_BILLS = 3
 
 // Decisão de fidelidade: no mockup a barra da maior categoria ocupa 82% da trilha
 // (230 de 282) e as outras são proporcionais a ela: valor ÷ maior valor × 0,82.
@@ -122,6 +139,19 @@ fun HomeScreen(
     onNotificationsClick: () -> Unit,
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier,
+    // Card "Próximas contas": as atrasadas e as dos próximos 7 dias; vazio + hasBills = false vira convite.
+    upcomingBills: List<Bill> = emptyList(),
+    hasBills: Boolean = true,
+    allBillsPaid: Boolean = false,
+    onBillsClick: () -> Unit = {},
+    // Previsão do mês (null = esconde o card) e categorias acima de 80% do limite.
+    forecast: MonthForecast? = null,
+    budgetAlerts: List<BudgetAlert> = emptyList(),
+    budgetUsages: List<BudgetUsage> = emptyList(),
+    // Dia 1 a 5: card "Resumo de <mês passado> pronto" (null = sem card). Dispensar não volta.
+    summaryMonth: YearMonth? = null,
+    onSummaryClick: () -> Unit = {},
+    onSummaryDismiss: () -> Unit = {},
 ) {
     // Gastos e disponível são calculados, nunca digitados: gastos = soma das categorias.
     val expenses = spending.map { it.amount }.total()
@@ -132,6 +162,8 @@ fun HomeScreen(
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Home, onTabSelected = onTabSelected) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             HomeHeader(userName, avatar, onNotificationsClick)
+
+            if (summaryMonth != null) SummaryCard(summaryMonth, onSummaryClick, onSummaryDismiss)
 
             // Renda e Gastos lado a lado; weight(1f) divide a largura igualmente.
             Row(
@@ -165,6 +197,12 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space12),
             )
 
+            if (forecast != null) ForecastCard(forecast)
+
+            BudgetAlertsCard(budgetUsages)
+
+            UpcomingBillsCard(upcomingBills, hasBills, allBillsPaid, onBillsClick)
+
             GoalsCarousel(goals, onGoalClick, onSeeAllGoals, onAddGoal)
 
             Text(
@@ -187,6 +225,49 @@ fun HomeScreen(
                     CategoryRow(item, barFraction = categoryBarFraction(item.amount, largest))
                 }
             }
+        }
+    }
+}
+
+/**
+ * Card "Resumo de novembro pronto": o corpo abre o resumo; o "x" dispensa de vez. Dois alvos de
+ * toque separados (cada um com 48 de área mínima) para não dispensar sem querer.
+ */
+@Composable
+private fun SummaryCard(month: YearMonth, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val monthLabel = monthName(month)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space8)
+            .sobraCard(Dimens.Radius24, background = SobraColors.TealLight, borderColor = null),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(role = Role.Button, onClick = onOpen)
+                .padding(start = Dimens.Space20, top = Dimens.Space16, bottom = Dimens.Space16),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                Text(stringResource(R.string.summary_card_title, monthLabel), style = SummaryCardTitle, color = SobraColors.TealDark)
+                Text(stringResource(R.string.summary_card_text), style = ForecastNote, color = SobraColors.TextPrimary)
+            }
+            SobraIcon(R.drawable.ic_chevron_right_16, tint = SobraColors.TealDark)
+        }
+        Box(
+            modifier = Modifier
+                .size(Dimens.MinTouchTarget)
+                .clickable(role = Role.Button, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            SobraIcon(
+                R.drawable.ic_close_14,
+                tint = SobraColors.TealDark,
+                contentDescription = stringResource(R.string.summary_card_dismiss, monthLabel),
+            )
         }
     }
 }
@@ -299,6 +380,170 @@ private fun AvailableCard(income: BigDecimal, expenses: BigDecimal, available: B
                 style = AvailableCaption,
                 color = SobraColors.TealLight,
             )
+        }
+    }
+}
+
+/**
+ * "Previsão do mês": quanto sobra no fim do mês se o ritmo de gastos continuar. Nos primeiros dias
+ * (média instável) mostra só uma mensagem neutra; negativa, fica vermelha com aviso de cuidado.
+ */
+@Composable
+private fun ForecastCard(forecast: MonthForecast) {
+    val negative = forecast.isNegative
+    val left = forecast.projectedLeft
+    Column(
+        modifier = Modifier
+            .padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space12)
+            .fillMaxWidth()
+            .sobraCard(
+                Dimens.Radius24,
+                background = if (negative) SobraColors.ErrorBg else SobraColors.Surface,
+                borderColor = if (negative) null else SobraColors.Border,
+            )
+            .padding(Dimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        Text(stringResource(R.string.home_forecast_title), style = TileLabel, color = SobraColors.TextSecondary)
+        if (!forecast.stable || left == null) {
+            Text(
+                stringResource(R.string.home_forecast_early, FORECAST_MIN_DAYS + 1),
+                style = MutedText, color = SobraColors.TextSecondary,
+            )
+        } else {
+            // abs(): o texto "vão faltar R$ X" já diz que é negativo; evita "faltar -R$ X".
+            Text(
+                text = if (negative) {
+                    stringResource(R.string.home_forecast_negative, left.abs().toBrl())
+                } else {
+                    stringResource(R.string.home_forecast_positive, left.toBrl())
+                },
+                style = ForecastValue,
+                color = if (negative) SobraColors.Red else SobraColors.TealDark,
+            )
+            if (negative) {
+                Text(stringResource(R.string.home_forecast_warning), style = ForecastNote, color = SobraColors.Red)
+            }
+            // De onde vem o número, em uma linha curta.
+            Text(
+                text = if (forecast.daysRemaining > 0 && forecast.dailyAverage != null) {
+                    stringResource(
+                        R.string.home_forecast_basis,
+                        forecast.dailyAverage.toBrl(), forecast.daysRemaining, forecast.billsToPay.toBrl(),
+                    )
+                } else {
+                    stringResource(R.string.home_forecast_basis_no_days, forecast.billsToPay.toBrl())
+                },
+                style = ForecastNote,
+                color = SobraColors.TextSecondary,
+            )
+        }
+    }
+}
+
+/**
+ * Uma linha por categoria com limite (0% antes do primeiro gasto); acima de 80% ganha a bolinha
+ * âmbar e, estourada, o vermelho. Sem nenhum limite definido, não ocupa espaço.
+ */
+@Composable
+private fun BudgetAlertsCard(usages: List<BudgetUsage>) {
+    if (usages.isEmpty()) return
+    Column(
+        modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        Text(stringResource(R.string.home_budget_title), style = SectionTitle, color = SobraColors.TextPrimary)
+        usages.forEach { usage ->
+            val exceeded = usage.level == BudgetLevel.ESTOUROU
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sobraCard(
+                        Dimens.Radius16,
+                        background = if (exceeded) SobraColors.ErrorBg else SobraColors.Surface,
+                        borderColor = if (exceeded) null else SobraColors.Border,
+                    )
+                    .padding(Dimens.Space16),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Bolinha de cor (verde = dentro, âmbar = atenção, vermelho = estourou): o texto não depende só da cor.
+                Box(
+                    modifier = Modifier
+                        .size(BudgetDotSize)
+                        .clip(CircleShape)
+                        .background(
+                            when (usage.level) {
+                                BudgetLevel.ESTOUROU -> SobraColors.Red
+                                BudgetLevel.ATENCAO -> SobraColors.Amber
+                                null -> SobraColors.Teal
+                            },
+                        ),
+                )
+                Text(
+                    text = if (exceeded) {
+                        stringResource(R.string.home_budget_exceeded, usage.name, usage.percent)
+                    } else {
+                        stringResource(R.string.home_budget_attention, usage.name, usage.percent)
+                    },
+                    style = BudgetText,
+                    color = if (exceeded) SobraColors.Red else SobraColors.TextPrimary,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "Próximas contas": até 3 contas atrasadas ou que vencem em 7 dias. Sem nenhuma conta cadastrada,
+ * mostra um convite; com contas mas nada por perto, não ocupa espaço.
+ */
+@Composable
+private fun UpcomingBillsCard(bills: List<Bill>, hasBills: Boolean, allPaid: Boolean, onBillsClick: () -> Unit) {
+    // Contas cadastradas e nada por perto: some, a não ser que TODAS estejam pagas (aí celebra).
+    if (bills.isEmpty() && hasBills && !allPaid) return
+    val today = remember { LocalDate.now() }
+    Column(
+        modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.home_bills_title), // um título só, com ou sem contas
+                style = SectionTitle, color = SobraColors.TextPrimary,
+            )
+            if (bills.isNotEmpty()) TextLink(stringResource(R.string.home_bills_see_all), onBillsClick)
+        }
+        if (bills.isEmpty() && allPaid) {
+            Text(
+                stringResource(R.string.home_bills_all_paid),
+                style = MutedText, color = SobraColors.TealDark,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sobraCard(Dimens.Radius24, background = SobraColors.Soft, borderColor = null)
+                    .clickable(role = Role.Button, onClick = onBillsClick)
+                    .padding(Dimens.Space16),
+            )
+        } else if (bills.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sobraCard(Dimens.Radius24, background = SobraColors.Soft, borderColor = null)
+                    .clickable(role = Role.Button, onClick = onBillsClick)
+                    .padding(Dimens.Space16),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+            ) {
+                Text(stringResource(R.string.home_bills_cta_body), style = MutedText, color = SobraColors.TextSecondary)
+                TextLink(stringResource(R.string.home_bills_cta_action), onBillsClick)
+            }
+        } else {
+            bills.take(MAX_HOME_BILLS).forEach { bill ->
+                BillRow(bill = bill, today = today, onClick = onBillsClick)
+            }
         }
     }
 }

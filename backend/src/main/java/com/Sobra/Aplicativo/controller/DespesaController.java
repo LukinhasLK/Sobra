@@ -2,6 +2,7 @@ package com.Sobra.Aplicativo.controller;
 
 import com.Sobra.Aplicativo.comum.Parametros;
 import com.Sobra.Aplicativo.config.Relogio;
+import com.Sobra.Aplicativo.dto.DespesaDtos.AReceberResposta;
 import com.Sobra.Aplicativo.dto.DespesaDtos.DespesaRequest;
 import com.Sobra.Aplicativo.dto.DespesaDtos.DespesaResposta;
 import com.Sobra.Aplicativo.dto.DespesaDtos.DespesasMesResposta;
@@ -65,5 +66,25 @@ public class DespesaController {
                                        @PathVariable("id") String id) {
         despesas.apagar(usuarioId, Parametros.id(id));
         return ResponseEntity.noContent().build();   // 204 No Content
+    }
+
+    /** Uma despesa pelo id (com parcela e divisão, se houver). */
+    @GetMapping("/{id}")
+    public DespesaResposta buscar(@RequestAttribute(UsuarioLogado.ATRIBUTO) Long usuarioId,
+                                  @PathVariable("id") String id) {
+        return despesas.buscar(usuarioId, Parametros.id(id));
+    }
+
+    /** Divisões ainda não recebidas: quem deve quanto, de todos os meses. */
+    @GetMapping("/a-receber")
+    public AReceberResposta aReceber(@RequestAttribute(UsuarioLogado.ATRIBUTO) Long usuarioId) {
+        return despesas.aReceber(usuarioId);
+    }
+
+    /** "Recebi": marca a divisão da despesa como recebida (200 com a despesa). Sem divisão: 404. */
+    @PostMapping("/{id}/recebido")
+    public DespesaResposta receber(@RequestAttribute(UsuarioLogado.ATRIBUTO) Long usuarioId,
+                                   @PathVariable("id") String id) {
+        return despesas.receber(usuarioId, Parametros.id(id));
     }
 }
