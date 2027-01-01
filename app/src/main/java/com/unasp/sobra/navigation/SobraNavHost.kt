@@ -78,6 +78,7 @@ import org.json.JSONException
 import com.unasp.sobra.ui.viewmodel.OnEvent
 import com.unasp.sobra.data.remote.ApiException
 import com.unasp.sobra.ui.components.BottomTab
+import com.unasp.sobra.ui.components.FloatingBarClearance
 import com.unasp.sobra.ui.components.AddContributionDialog
 import com.unasp.sobra.ui.components.CategoryAmountDialog
 import com.unasp.sobra.ui.components.LoadingScreen
@@ -1148,8 +1149,9 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
                 Modifier
                     .align(Alignment.BottomStart)
                     .navigationBarsPadding()
-                    // Acima da barra de navegação (67 de altura) com folga.
-                    .padding(start = Dimens.Space16, end = Dimens.ScreenMargin, bottom = PERDIDINHO_BOTTOM_OFFSET)
+                    // Acima da barra flutuante (64 + margem 12) com folga de 16: nunca cobre a barra
+                    // nem o FAB (que fica à direita, na mesma altura).
+                    .padding(start = Dimens.Space16, end = Dimens.ScreenMargin, bottom = FloatingBarClearance)
             },
         )
     }
@@ -1180,9 +1182,6 @@ fun SobraNavHost(modifier: Modifier = Modifier) {
 
 /** Duração do fade entre telas (ms). */
 private const val NAV_FADE_MS = 120
-
-/** Distância do Perdidinho até a base: altura da navegação inferior (67) + folga. */
-private val PERDIDINHO_BOTTOM_OFFSET = 79.dp
 
 /** Formulário com botão de fechar: margem (24) + botão (48) + folga, para o mascote ficar ao lado dele. */
 private val PERDIDINHO_FORM_END_WITH_CLOSE = 76.dp

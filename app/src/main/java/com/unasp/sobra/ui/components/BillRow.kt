@@ -36,12 +36,11 @@ import com.unasp.sobra.ui.format.toBrl
 import com.unasp.sobra.ui.format.toDayMonth
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
+import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.theme.manrope
 import java.time.LocalDate
 
-private val BillTitle = manrope(14, FontWeight.W700)
-private val BillMeta = manrope(12, FontWeight.W500)
-private val BillValue = manrope(14, FontWeight.W700)
+private val BillBadgeIndent = 52.dp // ícone 40 + gap 12: a etiqueta alinha com o texto
 private val BadgeText = manrope(12, FontWeight.W700)
 private val ActionText = manrope(13, FontWeight.W700)
 private val StatusDotSize = 8.dp
@@ -93,9 +92,12 @@ fun billDueText(bill: Bill, today: LocalDate): String {
 }
 
 /**
- * Linha de conta: ícone da categoria, descrição, vencimento e valor; embaixo a etiqueta de situação
- * e, se [onToggle] vier, o botão "Marcar como paga" / "Desfazer". Tocar na linha abre a edição.
- * Na Home só mostra (sem botão): [onToggle] = null.
+ * Linha de conta: ícone da categoria em círculo 40, descrição, vencimento e valor; embaixo a
+ * etiqueta de situação e, se [onToggle] vier, o botão "Marcar como paga" / "Desfazer". Tocar na
+ * linha abre a edição. Na Home só mostra (sem botão): [onToggle] = null.
+ *
+ * Redesign v2: estilo [TransactionRow], sem borda própria. Coloque dentro de um [SectionCard]
+ * (com [SectionDivider] entre as linhas).
  */
 @Composable
 fun BillRow(
@@ -117,9 +119,8 @@ fun BillRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius16)
             .clickable(onClickLabel = editLabel, role = Role.Button, onClick = onClick)
-            .padding(Dimens.Space12),
+            .padding(horizontal = Dimens.Space16, vertical = Dimens.Space12),
         verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
         Row(
@@ -132,22 +133,20 @@ fun BillRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
         ) {
-            IconBox(
-                bill.category.icon16,
-                SobraColors.categoryIconBackground(bill.category.color),
-                bill.category.color,
-            )
+            CategoryIconCircle(bill.category.icon16, bill.category.color)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
                 Text(
-                    bill.description, style = BillTitle, color = SobraColors.TextPrimary,
+                    bill.description, style = SobraType.BodyL, color = SobraColors.TextPrimary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text(dueLabel, style = BillMeta, color = SobraColors.TextSecondary)
+                Text(dueLabel, style = SobraType.Caption, color = SobraColors.TextSecondary)
             }
-            Text(bill.amount.toBrl(), style = BillValue, color = SobraColors.TextPrimary)
+            Text(bill.amount.toBrl(), style = SobraType.AmountRow, color = SobraColors.TextPrimary)
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = BillBadgeIndent),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

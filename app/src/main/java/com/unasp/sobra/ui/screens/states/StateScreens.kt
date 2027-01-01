@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -33,29 +33,34 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.unasp.sobra.R
 import com.unasp.sobra.ui.components.BottomTab
 import com.unasp.sobra.ui.components.ChevronTitleHeader
-import com.unasp.sobra.ui.components.CompactButton
-import com.unasp.sobra.ui.components.SobraIcon
+import com.unasp.sobra.perdidinho.Mood
+import com.unasp.sobra.ui.components.LocalBottomBarReserve
+import com.unasp.sobra.ui.components.PrimaryButton
+import com.unasp.sobra.ui.components.SectionCard
+import com.unasp.sobra.ui.components.SectionDivider
 import com.unasp.sobra.ui.components.SobraScreen
-import com.unasp.sobra.ui.components.StateContent
 import com.unasp.sobra.ui.components.figmaShadow
 import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
+import com.unasp.sobra.ui.perdidinho.Confetti
+import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
+import com.unasp.sobra.ui.perdidinho.rememberReduceMotion
 import com.unasp.sobra.ui.theme.SobraType
-import com.unasp.sobra.ui.theme.manrope
 
 // ---------------------------------------------------------------------------------------
 // 21 Skeleton da Home
@@ -69,15 +74,15 @@ private val ShimmerBandWidth = 200.dp   // comprimento da faixa do gradiente
 private val ShimmerTravel = 402.dp      // largura de referência percorrida pela faixa
 
 private val SkeletonAvatar = 40.dp
-private val SkeletonNotification = 36.dp
-private val SkeletonIcon = 36.dp
-private val SkeletonLine = 16.dp        // altura dos placeholders de texto
-private val SkeletonTitle = 20.dp       // altura da saudação e do título da seção
+private val SkeletonHeaderButton = 40.dp
+private val SkeletonLine = 14.dp        // altura dos placeholders de texto
+private val SkeletonTitle = 18.dp       // altura da saudação e do título da seção
+private val SkeletonHeroHeight = 240.dp
+private val SkeletonTileHeight = 96.dp
+private val SkeletonCardHeight = 80.dp
+private val SkeletonRowHeight = 64.dp
+private val SkeletonIcon = 40.dp
 private val SkeletonTileIcon = 32.dp
-private val SkeletonAvailableHeight = 136.dp
-private val SkeletonBar = 8.dp
-private val SkeletonBarRadius = 4.dp
-private val SkeletonRowHeight = 60.dp
 private val W60 = 60.dp
 private val W80 = 80.dp
 private val W100 = 100.dp
@@ -88,6 +93,10 @@ private const val SKELETON_ROWS = 3
 /** Pincel animado compartilhado por todos os placeholders: Border → Soft (0,5) → Border, na diagonal. */
 @Composable
 private fun rememberShimmerBrush(): Brush {
+    // "Reduzir movimento": gradiente parado, sem animação.
+    if (rememberReduceMotion()) {
+        return Brush.linearGradient(listOf(SobraColors.Border, SobraColors.Soft, SobraColors.Border))
+    }
     // rememberInfiniteTransition cria uma animação que se repete enquanto a tela existir.
     val transition = rememberInfiniteTransition(label = "shimmer")
     val progress by transition.animateFloat(
@@ -117,83 +126,109 @@ private fun Placeholder(brush: Brush, width: Dp, height: Dp, shape: Shape = Roun
     )
 }
 
-/** 21 Skeleton da Home — mesma estrutura da Home, sem dados e sem spinner. */
+/**
+ * 21 Skeleton da Home — espelha a Home do redesign (header, herói 240 raio 32, 2 tiles, card do
+ * orçamento diário e 3 linhas de lista), sem dados e sem spinner. O shimmer para com "reduzir
+ * movimento" (o pincel fica parado).
+ */
 @Composable
 fun HomeSkeletonScreen(onTabSelected: (BottomTab) -> Unit, modifier: Modifier = Modifier) {
     val brush = rememberShimmerBrush()
-    SobraScreen(modifier = modifier, bottomTab = BottomTab.Home, onTabSelected = onTabSelected) {
-        // Header: padding 16/24/8/24.
-        Row(
+    val loading = stringResource(R.string.rd_a_loading)
+    SobraScreen(modifier = modifier, bottomTab = BottomTab.Home, onTabSelected = onTabSelected, drawBehindBar = true) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = Dimens.ScreenMargin, top = Dimens.Space16, end = Dimens.ScreenMargin, bottom = Dimens.Space8),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+                .semantics { contentDescription = loading }
+                .padding(horizontal = Dimens.ScreenMargin),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
-                Placeholder(brush, SkeletonAvatar, SkeletonAvatar, CircleShape)
-                Placeholder(brush, W120, SkeletonTitle)
+            // Header (64): avatar + duas linhas · sino.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(SkeletonHeaderHeight),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
+                    Placeholder(brush, SkeletonAvatar, SkeletonAvatar, CircleShape)
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space6)) {
+                        Placeholder(brush, W120, SkeletonTitle)
+                        Placeholder(brush, W100, SkeletonLine)
+                    }
+                }
+                Placeholder(brush, SkeletonHeaderButton, SkeletonHeaderButton, CircleShape)
             }
-            Placeholder(brush, SkeletonNotification, SkeletonNotification, CircleShape)
-        }
-        // Renda e Gastos lado a lado + Disponível em destaque (mesma estrutura da Home refinada).
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space16),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
-        ) {
-            repeat(2) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .sobraCard(Dimens.Radius24)
-                        .padding(Dimens.Space16),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
-                ) {
-                    Placeholder(brush, SkeletonTileIcon, SkeletonTileIcon, CircleShape)
-                    Placeholder(brush, W60, SkeletonLine)
-                    Placeholder(brush, W100, SkeletonLine)
+            // Herói Disponível.
+            Box(
+                Modifier
+                    .padding(top = Dimens.Space16)
+                    .fillMaxWidth()
+                    .height(SkeletonHeroHeight)
+                    .clip(RoundedCornerShape(Dimens.RadiusXl))
+                    .background(brush),
+            )
+            // Renda e Gastos.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Dimens.Space12),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+            ) {
+                repeat(2) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(SkeletonTileHeight)
+                            .sobraCard(Dimens.RadiusLg)
+                            .padding(Dimens.Space16),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                    ) {
+                        Placeholder(brush, SkeletonTileIcon, SkeletonTileIcon, CircleShape)
+                        Placeholder(brush, W60, SkeletonLine)
+                    }
                 }
             }
-        }
-        Box(
-            Modifier
-                .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space12)
-                .fillMaxWidth()
-                .height(SkeletonAvailableHeight)
-                .clip(RoundedCornerShape(Dimens.Radius24))
-                .background(brush),
-        )
-        Spacer(Modifier.height(Dimens.Space12))
-        // Seção: padding 0/24/24/24, gap 16 (título → lista) e 12 (entre linhas).
-        Column(
-            modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
-        ) {
-            Placeholder(brush, W160, SkeletonTitle)
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
-                repeat(SKELETON_ROWS) {
+            // Orçamento diário.
+            Box(
+                Modifier
+                    .padding(top = Dimens.Space12)
+                    .fillMaxWidth()
+                    .height(SkeletonCardHeight)
+                    .sobraCard(Dimens.RadiusLg),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Row(
+                    modifier = Modifier.padding(Dimens.Space16),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space16),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Placeholder(brush, SkeletonIcon, SkeletonIcon, RoundedCornerShape(Dimens.RadiusSm))
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+                        Placeholder(brush, W120, SkeletonTitle)
+                        Placeholder(brush, W160, SkeletonLine)
+                    }
+                }
+            }
+            // Seção com lista agrupada.
+            Box(Modifier.padding(top = Dimens.Space24, bottom = Dimens.Space8)) { Placeholder(brush, W160, SkeletonTitle) }
+            SectionCard {
+                repeat(SKELETON_ROWS) { index ->
+                    if (index > 0) SectionDivider()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(SkeletonRowHeight)
-                            .sobraCard(Dimens.Radius16)
-                            .padding(Dimens.Space12),
+                            .padding(horizontal = Dimens.Space16),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
                     ) {
-                        Placeholder(brush, SkeletonIcon, SkeletonIcon, RoundedCornerShape(Dimens.Radius12))
-                        Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
-                            SkeletonLinePair(brush, W80, W60)
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(SkeletonBar)
-                                    .clip(RoundedCornerShape(SkeletonBarRadius))
-                                    .background(brush),
-                            )
+                        Placeholder(brush, SkeletonIcon, SkeletonIcon, CircleShape)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space6)) {
+                            Placeholder(brush, W100, SkeletonLine)
+                            Placeholder(brush, W60, SkeletonLine)
                         }
+                        Placeholder(brush, W80, SkeletonLine)
                     }
                 }
             }
@@ -201,19 +236,38 @@ fun HomeSkeletonScreen(onTabSelected: (BottomTab) -> Unit, modifier: Modifier = 
     }
 }
 
-@Composable
-private fun SkeletonLinePair(brush: Brush, leftWidth: Dp, rightWidth: Dp) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Placeholder(brush, leftWidth, SkeletonLine)
-        Placeholder(brush, rightWidth, SkeletonLine)
-    }
-}
+private val SkeletonHeaderHeight = 64.dp
 
 // ---------------------------------------------------------------------------------------
 // 22 Estado de erro
 // ---------------------------------------------------------------------------------------
 
-/** 22 Estado de erro. Sem card e sem snackbar: só o que existe no Figma. */
+private val StateMascotSize = 120.dp
+
+/**
+ * Bloco central das telas de estado do redesign: Perdidinho 120 com o humor do momento, título
+ * TitleL e descrição Body, centralizados. O botão fica no rodapé (quem chama decide).
+ */
+@Composable
+private fun MascotState(mood: Mood, title: String, description: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.Space40),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PerdidinhoFigure(mood = mood, size = StateMascotSize, contentDescription = null)
+        Spacer(Modifier.height(Dimens.Space12))
+        Text(
+            text = title, style = SobraType.TitleL, color = SobraColors.TextPrimary, textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(text = description, style = SobraType.Body, color = SobraColors.TextSecondary, textAlign = TextAlign.Center)
+    }
+}
+
+/** 22 Estado de erro: Perdidinho preocupado, texto e "Tentar novamente" no rodapé, acima da barra. */
 @Composable
 fun ErrorScreen(
     onBack: () -> Unit,
@@ -222,21 +276,27 @@ fun ErrorScreen(
     modifier: Modifier = Modifier,
 ) {
     // TODO: política de retry não definida (quantas tentativas? o botão muda durante a nova tentativa?).
-    SobraScreen(modifier = modifier, bottomTab = BottomTab.Home, onTabSelected = onTabSelected) {
+    SobraScreen(modifier = modifier, bottomTab = BottomTab.Home, onTabSelected = onTabSelected, drawBehindBar = true) {
         ChevronTitleHeader(
             title = stringResource(R.string.error_header),
             onBack = onBack,
             backDescription = stringResource(R.string.action_back),
-            chevronTint = SobraColors.Teal,
+            chevronTint = SobraColors.TextPrimary,
         )
-        StateContent(
-            icon = R.drawable.ic_alert_64,
-            circleColor = SobraColors.ErrorBg,
-            iconTint = SobraColors.Red,
-            title = stringResource(R.string.error_title),
-            description = stringResource(R.string.error_description),
-            buttonText = stringResource(R.string.action_retry),
-            onButtonClick = onRetry,
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            MascotState(
+                mood = Mood.Worried,
+                title = stringResource(R.string.error_title),
+                description = stringResource(R.string.error_description),
+            )
+        }
+        PrimaryButton(
+            text = stringResource(R.string.action_retry),
+            onClick = onRetry,
+            modifier = Modifier.padding(
+                start = Dimens.ScreenMargin, end = Dimens.ScreenMargin,
+                bottom = LocalBottomBarReserve.current,
+            ),
         )
     }
 }
@@ -245,13 +305,10 @@ fun ErrorScreen(
 // 23 Confirmação (modal)
 // ---------------------------------------------------------------------------------------
 
-private val ModalWidth = 320.dp
-private val ModalIconCircle = 72.dp
-private val ModalShadowBlur = 24.dp
-private val ModalShadowOffsetY = 10.dp
-private val ModalButtonHeight = 48.dp
-private val ModalTitle = manrope(20, FontWeight.W800)
-private val ModalDescription = manrope(14, FontWeight.W400, lineHeight = 21.sp) // linha 150%
+private val SheetHandleWidth = 36.dp
+private val SheetHandleHeight = 4.dp
+private val SheetMascotSize = 96.dp
+private val SheetConfettiHeight = 160.dp
 
 /** Propriedades da janela do modal: largura livre e scrim cobrindo as barras do sistema. */
 val ConfirmationDialogProperties = DialogProperties(
@@ -272,9 +329,9 @@ fun ConfirmationDialog(onDismiss: () -> Unit) {
 }
 
 /**
- * Conteúdo do modal de confirmação: scrim #1C1917 (alpha 179/255) + cartão central.
- * Aparece por cima da tela que já está aberta (a Home real continua atrás, sem ser
- * redesenhada).
+ * Conteúdo da confirmação. Redesign v2: bottom sheet (raio 32 em cima, alça 36×4) sobre o scrim
+ * #1C1917 (alpha 179/255), com o Perdidinho feliz de 96, confete (some com "reduzir movimento"),
+ * título TitleL, descrição e "OK". Aparece por cima da tela que já está aberta.
  */
 @Composable
 fun ConfirmationModal(onDismiss: () -> Unit) {
@@ -289,68 +346,88 @@ fun ConfirmationModal(onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(SobraColors.Scrim),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Column(
+        val sheetShape = RoundedCornerShape(topStart = Dimens.RadiusXl, topEnd = Dimens.RadiusXl)
+        Box(
             modifier = Modifier
-                .width(ModalWidth)
-                .figmaShadow(SobraColors.ModalShadow, ModalShadowBlur, ModalShadowOffsetY, Dimens.Radius32)
-                .sobraCard(Dimens.Radius32, borderColor = null)
-                .padding(Dimens.Space32),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space24),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .fillMaxWidth()
+                .figmaShadow(SobraColors.ModalShadow, ModalShadowBlur, ModalShadowOffsetY, Dimens.RadiusXl)
+                .clip(sheetShape)
+                .background(SobraColors.Surface),
         ) {
-            Box(
+            Confetti(
                 modifier = Modifier
-                    .size(ModalIconCircle)
-                    .clip(CircleShape)
-                    .background(SobraColors.TealLight),
-                contentAlignment = Alignment.Center,
-            ) {
-                // O ícone do Figma lembra brilhos, não um check: a geometria é preservada.
-                SobraIcon(R.drawable.ic_sparkles_32, tint = SobraColors.Teal)
-            }
+                    .fillMaxWidth()
+                    .height(SheetConfettiHeight),
+            )
             Column(
-                verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space12, bottom = Dimens.Space24),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(R.string.confirmation_title), style = ModalTitle, color = SobraColors.TextPrimary)
-                Text(
-                    stringResource(R.string.confirmation_description),
-                    style = ModalDescription, color = SobraColors.TextSecondary, textAlign = TextAlign.Center,
+                Box(
+                    Modifier
+                        .size(SheetHandleWidth, SheetHandleHeight)
+                        .clip(RoundedCornerShape(Dimens.RadiusFull))
+                        .background(SobraColors.Border),
+                )
+                PerdidinhoFigure(
+                    mood = Mood.Happy,
+                    size = SheetMascotSize,
+                    contentDescription = null,
+                    modifier = Modifier.padding(top = Dimens.Space12),
+                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        stringResource(R.string.rd_a_confirmation_title),
+                        style = SobraType.TitleL, color = SobraColors.TextPrimary,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        stringResource(R.string.confirmation_description),
+                        style = SobraType.Body, color = SobraColors.TextSecondary, textAlign = TextAlign.Center,
+                    )
+                }
+                PrimaryButton(
+                    text = stringResource(R.string.action_ok),
+                    onClick = onDismiss,
+                    modifier = Modifier.padding(top = Dimens.Space8),
                 )
             }
-            CompactButton(
-                text = stringResource(R.string.action_ok),
-                onClick = onDismiss,
-                height = ModalButtonHeight,
-                radius = Dimens.Radius24,
-            )
         }
     }
 }
+
+private val ModalShadowBlur = 24.dp
+private val ModalShadowOffsetY = 10.dp
 
 // ---------------------------------------------------------------------------------------
 // 24 Sessão expirada
 // ---------------------------------------------------------------------------------------
 
-/** 24 Sessão expirada — sem header e sem navegação; bloco centralizado na tela. */
+/** 24 Sessão expirada — sem header e sem navegação: Perdidinho, texto e "Fazer login" no rodapé. */
 @Composable
 fun SessionExpiredScreen(onLogin: () -> Unit, modifier: Modifier = Modifier) {
     SobraScreen(modifier = modifier) {
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            StateContent(
-                icon = R.drawable.ic_user_64, // usuário, não cadeado: é o ícone que está no Figma
-                circleColor = SobraColors.Soft,
-                iconTint = SobraColors.Teal,
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            MascotState(
+                mood = Mood.Normal,
                 title = stringResource(R.string.session_title),
-                titleStyle = SobraType.ScreenTitle,
                 description = stringResource(R.string.session_description),
-                buttonText = stringResource(R.string.session_button),
-                buttonTextStyle = SobraType.Button,
-                onButtonClick = onLogin,
             )
         }
+        PrimaryButton(
+            text = stringResource(R.string.session_button),
+            onClick = onLogin,
+            modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.Space24),
+        )
     }
 }
 
