@@ -1,5 +1,14 @@
 package com.unasp.sobra.ui.perdidinho
 
+import com.unasp.sobra.ui.theme.Spacing
+import com.unasp.sobra.ui.theme.SobraType
+import com.unasp.sobra.ui.theme.Elevation
+import com.unasp.sobra.ui.components.sobraElevation
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -53,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -63,12 +71,10 @@ import com.unasp.sobra.perdidinho.Stage
 import com.unasp.sobra.perdidinho.StageLine
 import com.unasp.sobra.perdidinho.StageTone
 import com.unasp.sobra.ui.components.CompactButton
-import com.unasp.sobra.ui.components.figmaShadow
 import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
-import com.unasp.sobra.ui.theme.manrope
 import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------------------
@@ -93,6 +99,66 @@ internal fun ZeroDialogDim() {
 }
 
 // ---------------------------------------------------------------------------------------
+// Folha de baixo (redesign v2): central de dicas e aparência do Perdidinho
+// ---------------------------------------------------------------------------------------
+
+private val SheetMaxWidth = 480.dp     // em tablet/paisagem a folha não estica demais
+private val SheetHandleWidth = 36.dp
+private val SheetHandleHeight = 4.dp
+
+/**
+ * Folha presa embaixo da tela (raio 32 só em cima, alça 36×4), por cima do scrim do app — o
+ * mesmo desenho das folhas do app (PickerDialog). Tocar fora fecha; toques dentro da folha não
+ * atravessam. Respeita barras do sistema e teclado. O conteúdo pode usar `weight(1f, fill = false)`
+ * para rolar quando não couber.
+ */
+@Composable
+internal fun PerdidinhoSheetFrame(
+    paneName: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        // Scrim: tocar fora fecha. pointerInput (em vez de clickable) não cria um "botão" extra
+        // para o TalkBack; quem usa leitor de tela fecha pelo botão "Fechar".
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(SobraColors.Scrim)
+                .pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) },
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(top = Spacing.xl) // a folha nunca encosta no topo da tela
+                // widthIn ANTES de fillMaxWidth: primeiro limita a 480, depois ocupa esse espaço.
+                .widthIn(max = SheetMaxWidth)
+                .fillMaxWidth()
+                .sobraElevation(Elevation.floating, Dimens.RadiusXl)
+                .clip(RoundedCornerShape(topStart = Dimens.RadiusXl, topEnd = Dimens.RadiusXl))
+                .background(SobraColors.Surface)
+                // "Engole" toques nas partes sem botão da folha (senão chegariam ao scrim e fechariam).
+                .pointerInput(Unit) { detectTapGestures { } }
+                .semantics { paneTitle = paneName }
+                // Barra de gestos e teclado: o conteúdo sobe, o fundo branco continua até a borda.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(start = Spacing.lg, top = Spacing.sm, end = Spacing.lg, bottom = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(SheetHandleWidth, SheetHandleHeight)
+                    .clip(RoundedCornerShape(Dimens.RadiusFull))
+                    .background(SobraColors.Border),
+            )
+            content()
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
 // Apresentação grande
 // ---------------------------------------------------------------------------------------
 
@@ -104,12 +170,12 @@ private val DotActiveWidth = 18.dp // o pontinho atual vira uma pílula (como na
 private val StageEnterOffset = 40.dp // de quanto mais abaixo o conjunto sobe ao entrar (tom Great)
 private val StageCalmOffset = 16.dp  // subida menor e sem exagero (tom Calm)
 private val LineRiseOffset = 4.dp    // cada frase nova sobe de leve
-private val StageShadowBlur = 24.dp   // mesma sombra do modal de confirmação
-private val StageShadowOffsetY = 10.dp
 
-private val StageTitleStyle = manrope(20, FontWeight.W800, lineHeight = 26.sp)
-private val StageTextStyle = manrope(15, FontWeight.W400, lineHeight = 22.5.sp)
-private val StageCloseStyle = manrope(15, FontWeight.W600)
+// Redesign v2 (pacote C, proposta 3.14): cartão raio 32 com sombra flutuante, título TitleL,
+// texto Body e botões em pílula.
+private val StageTitleStyle = SobraType.TitleL
+private val StageTextStyle = SobraType.Body
+private val StageCloseStyle = SobraType.Body.copy(fontWeight = FontWeight.W700)
 
 private const val BACKDROP_FADE_MS = 300
 private const val ENTER_GREAT_MS = 500
@@ -295,8 +361,8 @@ private fun StageContent(stage: Stage, onDismiss: () -> Unit, onAction: (Perdidi
                         }
                         .widthIn(max = StageCardMaxWidth)
                         .fillMaxWidth()
-                        .figmaShadow(SobraColors.ModalShadow, StageShadowBlur, StageShadowOffsetY, Dimens.Radius24)
-                        .sobraCard(Dimens.Radius24, borderColor = null)
+                        .sobraElevation(Elevation.floating, Dimens.RadiusXl)
+                        .sobraCard(Dimens.RadiusXl, borderColor = null)
                         .padding(Dimens.Space24),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
@@ -319,7 +385,7 @@ private fun StageContent(stage: Stage, onDismiss: () -> Unit, onAction: (Perdidi
                         Box(
                             modifier = Modifier
                                 .heightIn(min = StageButtonHeight)
-                                .clip(RoundedCornerShape(Dimens.Radius24))
+                                .clip(RoundedCornerShape(Dimens.RadiusFull))
                                 .clickable(role = Role.Button, onClick = onDismiss)
                                 .padding(horizontal = Dimens.Space16),
                             contentAlignment = Alignment.Center,
@@ -339,7 +405,7 @@ private fun StageContent(stage: Stage, onDismiss: () -> Unit, onAction: (Perdidi
                             onClick = if (action != null) ({ onAction(action) }) else advance,
                             modifier = Modifier.weight(1f),
                             height = StageButtonHeight,
-                            radius = Dimens.Radius24,
+                            radius = Dimens.RadiusFull,
                         )
                     }
                 }

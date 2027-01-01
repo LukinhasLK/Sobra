@@ -1,20 +1,13 @@
 package com.unasp.sobra.ui.perdidinho
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,11 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,28 +36,24 @@ import com.unasp.sobra.perdidinho.PerdidinhoAction
 import com.unasp.sobra.perdidinho.Question
 import com.unasp.sobra.perdidinho.Tip
 import com.unasp.sobra.ui.components.CompactButton
-import com.unasp.sobra.ui.components.figmaShadow
-import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
+import com.unasp.sobra.ui.theme.SobraType
 import com.unasp.sobra.ui.theme.SobraTheme
-import com.unasp.sobra.ui.theme.manrope
 import com.unasp.sobra.ui.viewmodel.PerdidinhoHub
 import java.math.BigDecimal
 
-private val SheetMaxWidth = 480.dp       // em tablet/paisagem o card não estica demais
-private val SheetFigureSize = 40.dp
-private val SheetShadowBlur = 24.dp
-private val SheetShadowOffsetY = 10.dp
-private val SheetTitleStyle = manrope(18, FontWeight.W800)
-private val SheetSubtitleStyle = manrope(13, FontWeight.W500)
-private val SheetEmptyStyle = manrope(14, FontWeight.W400)
-private val TurnOffStyle = manrope(14, FontWeight.W600)
+// Redesign v2 (pacote C, proposta 3.14): folha de baixo (raio 32, alça), título TitleL.
+private val SheetFigureSize = 48.dp
+private val SheetTitleStyle = SobraType.TitleL
+private val SheetSubtitleStyle = SobraType.Caption
+private val SheetEmptyStyle = SobraType.Body
+private val TurnOffStyle = SobraType.Body.copy(fontWeight = FontWeight.W700)
 
 /**
  * Central do Perdidinho (abre quando a pessoa toca nele).
  *
- * Card branco preso embaixo da tela, por cima do scrim do app. Tem cabeçalho (figura pequena +
+ * Folha branca presa embaixo da tela ([PerdidinhoSheetFrame]), por cima do scrim do app. Tem cabeçalho (figura pequena +
  * "Perdidinho" + nível de poupador), três abas — Dicas, Perguntar e Desafio —, o botão
  * "Fechar" e o link "Desligar o Perdidinho". O conteúdo da aba rola se não couber.
  *
@@ -109,106 +96,79 @@ private fun TipsSheetContent(
     val paneName = stringResource(R.string.perdidinho_name)
     // Aba escolhida: estado só da tela; rememberSaveable mantém ao girar o aparelho.
     var tab by rememberSaveable { mutableStateOf(initialTab) }
-    Box(Modifier.fillMaxSize()) {
-        // Scrim: tocar fora do card fecha. pointerInput (em vez de clickable) não cria um
-        // "botão" extra para o TalkBack; quem usa leitor de tela fecha pelo botão "Fechar".
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(SobraColors.Scrim)
-                .pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) },
-        )
+    PerdidinhoSheetFrame(paneName = paneName, onDismiss = onDismiss) {
+        // Cabeçalho: figura pequena + título + nível de poupador (ou o subtítulo, sem dados).
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        ) {
+            PerdidinhoFigure(
+                mood = tips.firstOrNull()?.mood ?: Mood.Normal,
+                size = SheetFigureSize,
+                contentDescription = null, // o título ao lado já diz quem é
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                Text(
+                    paneName,
+                    style = SheetTitleStyle,
+                    color = SobraColors.TextPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                val level = hub.level
+                if (level != null) {
+                    SaverLevelSummary(level)
+                } else {
+                    Text(stringResource(R.string.perdidinho_tips_subtitle), style = SheetSubtitleStyle, color = SobraColors.TextSecondary)
+                }
+            }
+        }
 
+        HubTabRow(selected = tab, onSelect = { tab = it })
+
+        // Conteúdo da aba. weight(1f, fill = false): ocupa só o que precisa, mas, se não
+        // couber, fica com o espaço que sobra e rola (cabeçalho e botões continuam visíveis).
         Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(Dimens.Space12)
-                // widthIn ANTES de fillMaxWidth: primeiro limita a 480, depois ocupa esse espaço.
-                .widthIn(max = SheetMaxWidth)
-                .fillMaxWidth()
-                .figmaShadow(SobraColors.ModalShadow, SheetShadowBlur, SheetShadowOffsetY, Dimens.Radius32)
-                .sobraCard(Dimens.Radius32, borderColor = null)
-                // "Engole" toques nas partes sem botão do card. Sem isto, o toque atravessaria
-                // o card e chegaria ao scrim de baixo, fechando a lista sem querer.
-                .pointerInput(Unit) { detectTapGestures { } }
-                .semantics { paneTitle = paneName }
-                .padding(Dimens.Space20),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
         ) {
-            // Cabeçalho: figura pequena + título + nível de poupador (ou o subtítulo, sem dados).
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
-            ) {
-                PerdidinhoFigure(
-                    mood = tips.firstOrNull()?.mood ?: Mood.Normal,
-                    size = SheetFigureSize,
-                    contentDescription = null, // o título ao lado já diz quem é
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
-                    Text(
-                        paneName,
-                        style = SheetTitleStyle,
-                        color = SobraColors.TextPrimary,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    val level = hub.level
-                    if (level != null) {
-                        SaverLevelSummary(level)
-                    } else {
-                        Text(stringResource(R.string.perdidinho_tips_subtitle), style = SheetSubtitleStyle, color = SobraColors.TextSecondary)
+            when (tab) {
+                HubTab.Tips -> if (tips.isEmpty()) {
+                    Text(stringResource(R.string.perdidinho_tips_empty), style = SheetEmptyStyle, color = SobraColors.TextSecondary)
+                } else {
+                    tips.forEach { tip ->
+                        TipCard(tip = tip, onAction = onAction, onDismiss = null, announce = false, elevated = false)
                     }
                 }
+                HubTab.Ask -> HubAskTab(hub, onAsk, onAction)
+                HubTab.Challenge -> HubChallengeTab(hub, onAcceptChallenge, onGiveUpChallenge)
             }
+        }
 
-            HubTabRow(selected = tab, onSelect = { tab = it })
-
-            // Conteúdo da aba. weight(1f, fill = false): ocupa só o que precisa, mas, se não
-            // couber, fica com o espaço que sobra e rola (cabeçalho e botões continuam visíveis).
-            Column(
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            CompactButton(
+                text = stringResource(R.string.perdidinho_close),
+                onClick = onDismiss,
+                height = Dimens.MinTouchTarget,
+                radius = Dimens.RadiusFull,
+            )
+            // Link "Desligar o Perdidinho": texto com área de toque de 48 de altura.
+            Box(
                 modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                    .padding(top = Dimens.Space4)
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .clip(RoundedCornerShape(Dimens.RadiusFull))
+                    .clickable(role = Role.Button, onClick = onTurnOff)
+                    .padding(horizontal = Dimens.Space12),
+                contentAlignment = Alignment.Center,
             ) {
-                when (tab) {
-                    HubTab.Tips -> if (tips.isEmpty()) {
-                        Text(stringResource(R.string.perdidinho_tips_empty), style = SheetEmptyStyle, color = SobraColors.TextSecondary)
-                    } else {
-                        tips.forEach { tip ->
-                            TipCard(tip = tip, onAction = onAction, onDismiss = null, announce = false, elevated = false)
-                        }
-                    }
-                    HubTab.Ask -> HubAskTab(hub, onAsk, onAction)
-                    HubTab.Challenge -> HubChallengeTab(hub, onAcceptChallenge, onGiveUpChallenge)
-                }
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CompactButton(
-                    text = stringResource(R.string.perdidinho_close),
-                    onClick = onDismiss,
-                    height = Dimens.MinTouchTarget,
-                    radius = Dimens.Radius24,
+                Text(
+                    stringResource(R.string.perdidinho_turn_off),
+                    style = TurnOffStyle,
+                    color = SobraColors.TealDark,
+                    textAlign = TextAlign.Center,
                 )
-                // Link "Desligar o Perdidinho": texto com área de toque de 48 de altura.
-                Box(
-                    modifier = Modifier
-                        .padding(top = Dimens.Space4)
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .clip(RoundedCornerShape(Dimens.Radius8))
-                        .clickable(role = Role.Button, onClick = onTurnOff)
-                        .padding(horizontal = Dimens.Space12),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.perdidinho_turn_off),
-                        style = TurnOffStyle,
-                        color = SobraColors.TealDark,
-                        textAlign = TextAlign.Center,
-                    )
-                }
             }
         }
     }

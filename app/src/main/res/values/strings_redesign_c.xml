@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign v2 — pacote C (entrada, perfil e extras). Textos novos com prefixo rd_c_. -->
+<resources>
+    <!-- Autenticação -->
+    <string name="rd_c_login_no_account">Não tem conta?</string>
+
+    <!-- Splash e onboarding -->
+    <string name="rd_c_splash_tagline">Dinheiro que sobra, vida que rende</string>
+    <string name="rd_c_onboarding_page">Página %1$d de %2$d</string>
+
+    <!-- Configuração inicial -->
+    <string name="rd_c_setup_skip">Pular</string>
+    <string name="rd_c_categories_no_value">Sem valor</string>
+    <string name="rd_c_categories_tile_description">%1$s, %2$s</string>
+    <string name="rd_c_categories_edit">informar valor</string>
+
+    <!-- Perfil -->
+    <string name="rd_c_profile_on">Ligado</string>
+    <string name="rd_c_profile_off">Desligado</string>
+    <string name="rd_c_profile_section_finances">Finanças</string>
+    <string name="rd_c_profile_section_perdidinho">Perdidinho</string>
+    <string name="rd_c_profile_section_account">Conta</string>
+
+    <!-- Valor editável (Onde investir e Cartão ideal) -->
+    <string name="rd_c_amount_tap_to_edit">Toque no valor para editar</string>
+    <string name="rd_c_amount_close_keypad">Toque no valor para fechar o teclado</string>
+
+    <!-- Onde investir -->
+    <string name="rd_c_invest_topbar">Onde investir</string>
+    <string name="rd_c_invest_hero_label">Se você investir</string>
+    <string name="rd_c_invest_chart_caption">Em 12 meses, no que mais rende</string>
+    <string name="rd_c_invest_chart_description">Em 12 meses: %1$s em %2$s, contra %3$s na %4$s</string>
+    <string name="rd_c_invest_chart_description_single">Em 12 meses: %1$s em %2$s</string>
+
+    <!-- Cartão ideal -->
+    <string name="rd_c_cards_topbar">Cartão ideal</string>
+</resources>

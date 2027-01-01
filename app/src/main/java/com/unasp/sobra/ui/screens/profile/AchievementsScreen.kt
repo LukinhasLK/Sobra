@@ -1,27 +1,36 @@
 package com.unasp.sobra.ui.screens.profile
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
@@ -29,31 +38,39 @@ import com.unasp.sobra.perdidinho.Achievement
 import com.unasp.sobra.perdidinho.Mood
 import com.unasp.sobra.perdidinho.SaverLevel
 import com.unasp.sobra.ui.components.BottomTab
-import com.unasp.sobra.ui.components.ChevronTitleHeader
+import com.unasp.sobra.ui.components.LocalBottomBarReserve
+import com.unasp.sobra.ui.components.SectionCard
+import com.unasp.sobra.ui.components.SectionDivider
 import com.unasp.sobra.ui.components.SobraIcon
 import com.unasp.sobra.ui.components.SobraScreen
+import com.unasp.sobra.ui.components.TopBar
 import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
-import com.unasp.sobra.ui.perdidinho.SaverLevelCard
+import com.unasp.sobra.ui.perdidinho.SaverLevelSummary
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
+import com.unasp.sobra.ui.theme.SobraType
+import com.unasp.sobra.ui.theme.Spacing
 import com.unasp.sobra.ui.theme.manrope
 import java.math.BigDecimal
 
-private val BadgeSize = 44.dp
-private val FigureSize = 64.dp
+// Redesign v2 (pacote C, proposta 3.11).
+private val FigureSize = 80.dp
+private val CardMinHeight = 140.dp
+private const val LOCKED_ALPHA = 0.4f
+private const val GRID_COLUMNS = 2
 
-private val CountStyle = manrope(18, FontWeight.W800)
-private val IntroStyle = manrope(13, FontWeight.W400)
-private val CardTitle = manrope(15, FontWeight.W700)
-private val CardText = manrope(13, FontWeight.W400)
-private val BadgeEmoji = manrope(20, FontWeight.W400)
+private val BadgeEmoji = manrope(36, FontWeight.W400)
+private val CardTitle = SobraType.BodyL.copy(fontWeight = FontWeight.W700)
+
+/** Filtro preto e branco para o emoji das conquistas bloqueadas. */
+private val GrayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
- * Conquistas do Perdidinho (aberta pelo Perfil). Mostra as 8 conquistas: as ganhas em destaque
- * e as bloqueadas apagadinhas, com a dica de como ganhar. No topo, o nível de poupador
- * (null = a Home ainda não carregou; aí o card não aparece).
+ * Conquistas do Perdidinho (aberta pelo Perfil). Cabeçalho com o Perdidinho e o nível de poupador
+ * (null = a Home ainda não carregou; aí a barra de nível não aparece) e as 8 conquistas numa
+ * grade de 2 colunas: as ganhas em destaque e as bloqueadas em preto e branco, com a dica.
  */
 @Composable
 fun AchievementsScreen(
@@ -65,20 +82,31 @@ fun AchievementsScreen(
 ) {
     // entries = todos os valores do enum, na ordem declarada (como values() no Java).
     val all = Achievement.entries
-    SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
-        ChevronTitleHeader(
-            title = stringResource(R.string.achievements_title),
-            onBack = onBack,
-            backDescription = stringResource(R.string.action_back),
-            chevronTint = SobraColors.TextPrimary,
-        )
-        LazyColumn(
+    SobraScreen(
+        modifier = modifier,
+        bottomTab = BottomTab.Profile,
+        onTabSelected = onTabSelected,
+        drawBehindBar = true,
+    ) {
+        TopBar(title = stringResource(R.string.achievements_title), onBack = onBack)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(GRID_COLUMNS),
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, bottom = Dimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+            contentPadding = PaddingValues(
+                start = Dimens.ScreenMargin, top = Spacing.xs, end = Dimens.ScreenMargin,
+                bottom = Spacing.lg + LocalBottomBarReserve.current,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            level?.let { item(key = "nivel") { SaverLevelCard(it) } }
-            item { AchievementsHeader(unlockedCount = all.count { it in unlocked }, total = all.size) }
+            item(key = "cabecalho", span = { GridItemSpan(maxLineSpan) }) {
+                AchievementsHeader(
+                    unlockedCount = all.count { it in unlocked },
+                    total = all.size,
+                    level = level,
+                    modifier = Modifier.padding(bottom = Spacing.sm),
+                )
+            }
             items(all, key = { it.name }) { achievement ->
                 AchievementCard(achievement, isUnlocked = achievement in unlocked)
             }
@@ -86,36 +114,39 @@ fun AchievementsScreen(
     }
 }
 
-/** Perdidinho pequeno + "X de 8 conquistas". Feliz quando já há alguma conquista. */
+/** Perdidinho 80 + "X de 8 conquistas" e, quando já existe, a barra do nível de poupador. */
 @Composable
-private fun AchievementsHeader(unlockedCount: Int, total: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = Dimens.Space8),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space16),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PerdidinhoFigure(
-            mood = if (unlockedCount > 0) Mood.Happy else Mood.Normal,
-            size = FigureSize,
-            contentDescription = null, // decorativo: o texto ao lado já diz tudo
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
-            Text(
-                stringResource(R.string.achievements_count, unlockedCount, total),
-                style = CountStyle,
-                color = SobraColors.TextPrimary,
+private fun AchievementsHeader(unlockedCount: Int, total: Int, level: SaverLevel?, modifier: Modifier = Modifier) {
+    SectionCard(modifier = modifier, contentPadding = PaddingValues(Spacing.md)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PerdidinhoFigure(
+                mood = if (unlockedCount > 0) Mood.Happy else Mood.Normal,
+                size = FigureSize,
+                contentDescription = null, // decorativo: o texto ao lado já diz tudo
             )
-            Text(stringResource(R.string.achievements_intro), style = IntroStyle, color = SobraColors.TextSecondary)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(
+                    stringResource(R.string.achievements_count, unlockedCount, total),
+                    style = SobraType.TitleM,
+                    color = SobraColors.TextPrimary,
+                )
+                Text(stringResource(R.string.achievements_intro), style = SobraType.Body, color = SobraColors.TextSecondary)
+            }
+        }
+        if (level != null) {
+            SectionDivider(Modifier.padding(vertical = Spacing.md), inset = 0.dp)
+            SaverLevelSummary(level)
         }
     }
 }
 
 /**
- * Card de uma conquista. Ganha: fundo branco, selo TealLight com o emoji. Bloqueada: fundo Soft,
- * cadeado e textos em TextSecondary, com a dica de como ganhar no lugar da descrição.
- * O leitor de tela lê o card inteiro de uma vez (clearAndSetSemantics), dizendo se está bloqueada.
+ * Card de uma conquista (altura mínima 140, raio 24). Ganha: fundo branco com borda e emoji
+ * colorido. Bloqueada: fundo Soft, emoji em preto e branco apagado, cadeado e a dica de como
+ * ganhar. O leitor de tela lê o card inteiro de uma vez, dizendo se está bloqueada.
  */
 @Composable
 private fun AchievementCard(achievement: Achievement, isUnlocked: Boolean) {
@@ -125,40 +156,56 @@ private fun AchievementCard(achievement: Achievement, isUnlocked: Boolean) {
     } else {
         stringResource(R.string.achievements_card_locked, achievement.title, hint)
     }
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20, background = if (isUnlocked) SobraColors.Surface else SobraColors.Soft)
+            .heightIn(min = CardMinHeight)
+            .sobraCard(
+                Dimens.RadiusLg,
+                background = if (isUnlocked) SobraColors.Surface else SobraColors.Soft,
+                borderColor = if (isUnlocked) SobraColors.Border else null,
+            )
             .clearAndSetSemantics { contentDescription = description }
-            .padding(Dimens.Space16),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(Spacing.md),
     ) {
-        Box(
-            modifier = Modifier
-                .size(BadgeSize)
-                .clip(CircleShape)
-                .background(if (isUnlocked) SobraColors.TealLight else SobraColors.Border),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isUnlocked) {
-                Text(emoji(achievement), style = BadgeEmoji)
-            } else {
-                SobraIcon(R.drawable.ic_lock_16, tint = SobraColors.TextSecondary)
-            }
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(
+                emoji(achievement),
+                style = BadgeEmoji,
+                modifier = if (isUnlocked) Modifier else Modifier.grayscale().alpha(LOCKED_ALPHA),
+            )
             Text(
                 achievement.title,
                 style = CardTitle,
                 color = if (isUnlocked) SobraColors.TextPrimary else SobraColors.TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 if (isUnlocked) achievement.description else stringResource(R.string.achievements_how_to, hint),
-                style = CardText,
+                style = SobraType.Caption,
                 color = SobraColors.TextSecondary,
             )
         }
+        if (!isUnlocked) {
+            SobraIcon(
+                R.drawable.ic_lock_16,
+                tint = SobraColors.TextSecondary,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(16.dp),
+            )
+        }
+    }
+}
+
+/** Desenha o conteúdo numa camada sem saturação (preto e branco). */
+private fun Modifier.grayscale(): Modifier = drawWithCache {
+    val paint = Paint().apply { colorFilter = GrayscaleFilter }
+    onDrawWithContent {
+        drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), paint) }
+        drawContent()
+        drawIntoCanvas { it.restore() }
     }
 }
 

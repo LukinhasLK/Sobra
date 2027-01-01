@@ -50,7 +50,12 @@ import kotlinx.coroutines.launch
 private val FloatingFigureSize = 52.dp
 /** Tamanho no modo [compact] (formulários): pequeno, para não tomar espaço. */
 private val CompactFigureSize = 34.dp
-private val BubbleMaxWidth = 264.dp
+/** Balão com no máximo 240 de largura (redesign v2, proposta 3.14). */
+private val BubbleMaxWidth = 240.dp
+/** Folga de toque em volta do desenho (o botão do mascote tem o desenho + 4 de cada lado). */
+private val FigureTouchPadding = 4.dp
+/** Metade da largura da cauda do balão: a cauda fica centrada no mascote. */
+private val TailHalfWidth = 10.dp
 private val GroundShadowHeight = 6.dp
 private val GroundShadowInset = 2.dp // distância da sombra até a borda de baixo
 private const val GROUND_SHADOW_WIDTH_FRACTION = 0.6f
@@ -198,13 +203,20 @@ fun PerdidinhoFloating(
                 modifier = Modifier.widthIn(max = BubbleMaxWidth),
                 // Cresce a partir do canto do lado do mascote (de baixo; no modo compact, de cima).
                 popOrigin = TransformOrigin(if (alignEnd) 1f else 0f, if (compact) 0f else 1f),
+                // Cauda apontando para o meio do mascote (abaixo do balão; no modo compact, acima).
+                tail = BubbleTail(
+                    pointsDown = !compact,
+                    alignEnd = alignEnd,
+                    inset = figureSize / 2 + FigureTouchPadding - TailHalfWidth,
+                ),
             )
         }
     }
     Column(
         modifier = modifier,
         horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start, // balão junto do mascote, alinhado a ele
-        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        // A cauda do balão já faz a ponte até o mascote: só um respiro pequeno.
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space2),
     ) {
         if (!compact) bubbleSlot() // normal: balão acima do mascote
         // Fonte do "estado de toque": o clique (Box de fora) e a onda (Box de dentro) usam a mesma.
@@ -269,7 +281,7 @@ fun PerdidinhoFloating(
             )
             PerdidinhoFigure(
                 mood = mood,
-                modifier = Modifier.padding(Dimens.Space4),
+                modifier = Modifier.padding(FigureTouchPadding),
                 size = figureSize,
                 contentDescription = null,
                 motion = motion,
