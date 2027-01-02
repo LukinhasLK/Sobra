@@ -72,7 +72,7 @@ private val HeroLabel = manrope(14, FontWeight.W600)
 private val HeroGaugeStroke = 12.dp
 private const val HERO_GAUGE_ASPECT = 1f / 0.78f // largura ÷ altura: cabe o arco de 240° inteiro
 private const val ON_TEAL_TRACK_ALPHA = 0.20f
-private val HeroAmountMaxWidth = 240.dp
+private val HeroAmountMaxWidth = 196.dp // cabe entre as pontas do arco sem encostar
 private val HeroCaptionMaxWidth = 200.dp
 
 /**

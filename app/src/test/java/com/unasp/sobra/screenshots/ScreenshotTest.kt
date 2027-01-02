@@ -444,6 +444,7 @@ class ScreenshotTest {
             upcomingBills = Data.bills.filter { it.status == BillStatus.Upcoming || it.status == BillStatus.DueToday },
             forecast = Data.forecast,
             budgetUsages = emptyList(), // sem avisos de limite na tela inicial
+            today = java.time.LocalDate.of(2026, 12, 18), // mesmo dia da previsão do mês
         )
     }
 

@@ -185,13 +185,14 @@ fun HomeScreen(
     summaryMonth: YearMonth? = null,
     onSummaryClick: () -> Unit = {},
     onSummaryDismiss: () -> Unit = {},
+    // Dia usado no cabeçalho e no "por dia". Padrão: hoje. As capturas de tela passam um dia fixo.
+    today: LocalDate = LocalDate.now(),
 ) {
     // Gastos e disponível são calculados, nunca digitados: gastos = soma das categorias.
     val expenses = spending.map { it.amount }.total()
     val available = availableAmount(income, expenses)
     // maxOfOrNull devolve null se a lista estiver vazia; `?:` troca o null por zero.
     val largest = spending.maxOfOrNull { it.amount } ?: BigDecimal.ZERO
-    val today = remember { LocalDate.now() }
     val hasOverdue = upcomingBills.any { it.status == BillStatus.Overdue }
 
     SobraScreen(modifier = modifier, bottomTab = BottomTab.Home, onTabSelected = onTabSelected, drawBehindBar = true) {
