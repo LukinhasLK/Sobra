@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign v2, pacote B (gastos, objetivos, simular, contas e resumo). Prefixo rd_b_ para não colidir com A e C. -->
+<resources>
+    <!-- Gastos -->
+    <string name="rd_b_expense_negative">−%1$s</string>
+    <string name="rd_b_meta_join">%1$s · %2$s</string>
+    <string name="rd_b_amount_edit">Editar valor</string>
+
+    <!-- Objetivos -->
+    <string name="rd_b_goals_saved">%1$s guardados</string>
+    <string name="rd_b_goals_in_progress">Em andamento</string>
+    <string name="rd_b_goals_done">Concluídos</string>
+    <string name="rd_b_goal_until">até %1$s</string>
+    <string name="rd_b_goal_row_description">%1$s, %2$s de %3$s, %4$s</string>
+    <string name="rd_b_goal_of">de %1$s</string>
+    <string name="rd_b_goal_remaining_forecast">%1$s · previsão %2$s</string>
+    <string name="rd_b_goal_save_action">Guardar</string>
+    <string name="rd_b_goal_edit_action">Editar</string>
+    <string name="rd_b_goal_progress_description">%1$s do objetivo</string>
+
+    <!-- Simular -->
+    <string name="rd_b_simulate_monthly_question">Quanto por mês?</string>
+    <string name="rd_b_rate_annual">≈ %1$s ao ano</string>
+    <string name="rd_b_rate_gauge">%1$s%%</string>
+    <string name="rd_b_result_title">Resultado</string>
+    <string name="rd_b_result_save">Salvar simulação</string>
+    <string name="rd_b_saved_row_title">%1$s/mês · %2$s</string>
+    <string name="rd_b_saved_row_subtitle">Inicial %1$s · %2$s</string>
+    <string name="rd_b_saved_row_description">Simulação de %1$s, %2$s por mês por %3$s, inicial %4$s, resultado estimado %5$s</string>
+    <string name="rd_b_saved_row_action">refazer a simulação</string>
+
+    <!-- Contas -->
+    <string name="rd_b_bills_overdue_total">Atrasadas</string>
+    <string name="rd_b_bills_tab_pending">Pendentes</string>
+    <string name="rd_b_bills_tab_paid">Pagas</string>
+    <string name="rd_b_bills_group_overdue">Atrasadas</string>
+    <string name="rd_b_bills_group_week">Esta semana</string>
+    <string name="rd_b_bills_group_later">Depois</string>
+    <string name="rd_b_bills_group_paid">Pagas</string>
+    <string name="rd_b_bills_none_pending">Nenhuma conta pendente neste mês.</string>
+    <string name="rd_b_bills_none_paid">Nenhuma conta paga neste mês ainda.</string>
+
+    <!-- Resumo -->
+    <string name="rd_b_summary_spent_share">%1$d%%</string>
+    <string name="rd_b_summary_spent_share_caption">da renda gasta</string>
+    <string name="rd_b_summary_compare_less">▼ %1$d%%</string>
+    <string name="rd_b_summary_compare_more">▲ %1$d%%</string>
+</resources>

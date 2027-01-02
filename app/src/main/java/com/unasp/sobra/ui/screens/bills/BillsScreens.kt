@@ -3,87 +3,110 @@ package com.unasp.sobra.ui.screens.bills
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
-import com.unasp.sobra.data.CATEGORY_ORDER
 import com.unasp.sobra.domain.Bill
 import com.unasp.sobra.domain.BillStatus
+import com.unasp.sobra.domain.sortedByDueDate
+import com.unasp.sobra.domain.total
 import com.unasp.sobra.domain.totalPaid
 import com.unasp.sobra.domain.totalToPay
-import com.unasp.sobra.ui.components.AmountCard
+import com.unasp.sobra.perdidinho.Mood
 import com.unasp.sobra.ui.components.BillRow
 import com.unasp.sobra.ui.components.BottomTab
-import com.unasp.sobra.ui.components.ChevronTitleHeader
-import com.unasp.sobra.ui.components.ChipGroup
 import com.unasp.sobra.ui.components.CircleIconButton
+import com.unasp.sobra.ui.components.CompactButton
+import com.unasp.sobra.ui.components.DaySectionHeader
 import com.unasp.sobra.ui.components.ErrorText
-import com.unasp.sobra.ui.components.Fab
 import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.FormScreen
+import com.unasp.sobra.ui.components.LocalBottomBarReserve
 import com.unasp.sobra.ui.components.PrimaryButton
-import com.unasp.sobra.ui.components.SecondaryButton
-import com.unasp.sobra.ui.components.SelectChip
-import com.unasp.sobra.ui.components.SobraIcon
+import com.unasp.sobra.ui.components.SectionCard
+import com.unasp.sobra.ui.components.SectionCardItems
+import com.unasp.sobra.ui.components.SegmentedTabs
 import com.unasp.sobra.ui.components.SobraScreen
-import com.unasp.sobra.ui.components.TextLink
+import com.unasp.sobra.ui.components.StatTile
+import com.unasp.sobra.ui.components.TopBar
 import com.unasp.sobra.ui.components.WhiteTextField
-import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.format.toBrl
 import com.unasp.sobra.ui.format.toMonthYear
 import com.unasp.sobra.ui.model.Category
-import com.unasp.sobra.ui.screens.expenses.MonthStrip
+import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
+import com.unasp.sobra.ui.screens.expenses.AmountKeypadFor
+import com.unasp.sobra.ui.screens.expenses.CategoryChipsRow
+import com.unasp.sobra.ui.screens.expenses.MonthNavigator
+import com.unasp.sobra.ui.screens.expenses.TappableAmount
+import com.unasp.sobra.ui.screens.expenses.TopBarIconAction
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
-import com.unasp.sobra.ui.theme.manrope
+import com.unasp.sobra.ui.theme.SobraType
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val SummaryLabel = manrope(13, FontWeight.W600)
-private val SummaryValue = manrope(24, FontWeight.W800)
-private val EmptyTitle = manrope(15, FontWeight.W700)
-private val EmptyText = manrope(14, FontWeight.W400)
-private val FormTitle = manrope(20, FontWeight.W800)
-private val HintText = manrope(12, FontWeight.W500)
-private val DeleteText = manrope(15, FontWeight.W600)
-private val CloseButtonSize = 26.dp
-private val DeleteButtonHeight = 52.dp
 private val LoadingTopPadding = 48.dp
+private val EmptyFigureSize = 96.dp
+private val AddButtonSize = 48.dp
+
+/** Dias à frente que ainda contam como "esta semana" (hoje + 6). */
+private const val WEEK_DAYS = 6L
 
 // ---------------------------------------------------------------------------------------
 // Contas do mês
 // ---------------------------------------------------------------------------------------
 
+/** Aba da lista: o que falta pagar ou o que já foi pago (filtro feito na tela, sobre a mesma lista). */
+private enum class BillsTab { Pending, Paid }
+
+/** Grupo da lista de pendentes (R3: Pending / Today / This week). */
+internal enum class BillGroup { Overdue, ThisWeek, Later, Paid }
+
 /**
- * Contas do mês: fileira de meses, total a pagar e total pago, e as contas por ordem de
- * vencimento. `loading` mostra o indicador no lugar da lista; [busyId] é a conta cujo pagamento
- * está sendo gravado.
+ * Agrupa as contas para a lista: pagas num grupo só; as pendentes em "atrasadas", "esta semana"
+ * (vence de hoje até daqui a 6 dias) e "depois". Dentro de cada grupo, por vencimento.
+ */
+internal fun groupBills(bills: List<Bill>, today: LocalDate): List<Pair<BillGroup, List<Bill>>> =
+    bills.sortedByDueDate().groupBy { bill ->
+        when {
+            bill.isPaid -> BillGroup.Paid
+            bill.status == BillStatus.Overdue || bill.dueDate.isBefore(today) -> BillGroup.Overdue
+            !bill.dueDate.isAfter(today.plusDays(WEEK_DAYS)) -> BillGroup.ThisWeek
+            else -> BillGroup.Later
+        }
+    }.toList().sortedBy { it.first.ordinal }
+
+/**
+ * Contas do mês: seletor de mês, três números (pagas, a pagar, atrasadas), abas "Pendentes | Pagas"
+ * e as contas agrupadas por vencimento. `loading` mostra o indicador no lugar da lista; [busyId] é a
+ * conta cujo pagamento está sendo gravado.
  */
 @Composable
 fun BillsScreen(
@@ -101,19 +124,31 @@ fun BillsScreen(
     errorMessage: String? = null,
 ) {
     val today = remember { LocalDate.now() }
+    var tab by rememberSaveable { mutableStateOf(BillsTab.Pending) }
     SobraScreen(
         modifier = modifier,
         bottomTab = BottomTab.Expenses, // as contas fazem parte de Gastos
         onTabSelected = onTabSelected,
-        floatingAction = { Fab(onAddBill, stringResource(R.string.bills_add)) },
+        drawBehindBar = true,
     ) {
-        ChevronTitleHeader(
+        TopBar(
             title = stringResource(R.string.bills_title),
             onBack = onBack,
-            backDescription = stringResource(R.string.action_back),
-            chevronTint = SobraColors.TextPrimary,
+            trailing = {
+                CircleIconButton(
+                    icon = R.drawable.ic_plus_18,
+                    contentDescription = stringResource(R.string.bills_add),
+                    onClick = onAddBill,
+                    size = AddButtonSize,
+                )
+            },
         )
-        MonthStrip(selected = month, onSelect = onMonthSelected, monthsAhead = BILL_MONTHS_AHEAD)
+        MonthNavigator(
+            selected = month,
+            onSelect = onMonthSelected,
+            monthsAhead = BILL_MONTHS_AHEAD,
+            modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space8),
+        )
         BillsSummary(bills, loading)
         if (errorMessage != null) {
             Box(Modifier.padding(horizontal = Dimens.ScreenMargin)) { ErrorText(errorMessage) }
@@ -130,67 +165,124 @@ fun BillsScreen(
 
             bills.isEmpty() -> EmptyBills(month, onAddBill, Modifier.weight(1f))
 
-            else -> LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(
-                    start = Dimens.ScreenMargin, end = Dimens.ScreenMargin,
-                    top = Dimens.Space8, bottom = Dimens.ListBottomReserve,
-                ),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
-            ) {
-                items(bills, key = { it.id }) { bill ->
-                    BillRow(
-                        bill = bill,
-                        today = today,
-                        onClick = { onBillClick(bill) },
-                        onToggle = { onToggle(bill) },
-                        busy = busyId == bill.id,
-                    )
+            else -> {
+                SegmentedTabs(
+                    options = BillsTab.entries,
+                    selected = tab,
+                    label = {
+                        stringResource(if (it == BillsTab.Pending) R.string.rd_b_bills_tab_pending else R.string.rd_b_bills_tab_paid)
+                    },
+                    onSelect = { tab = it },
+                    modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space16),
+                )
+                val visible = bills.filter { if (tab == BillsTab.Paid) it.isPaid else !it.isPaid }
+                val groups = remember(visible, today) { groupBills(visible, today) }
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(
+                        start = Dimens.ScreenMargin, end = Dimens.ScreenMargin,
+                        bottom = LocalBottomBarReserve.current,
+                    ),
+                ) {
+                    if (groups.isEmpty()) {
+                        item(key = "vazio") {
+                            Text(
+                                stringResource(
+                                    if (tab == BillsTab.Paid) R.string.rd_b_bills_none_paid else R.string.rd_b_bills_none_pending,
+                                ),
+                                style = SobraType.Body, color = SobraColors.TextSecondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = Dimens.Space32),
+                            )
+                        }
+                    }
+                    groups.forEach { (group, items) ->
+                        item(key = "grupo-$group") { DaySectionHeader(stringResource(group.labelRes())) }
+                        item(key = "card-$group") {
+                            SectionCard {
+                                SectionCardItems(items) { bill ->
+                                    BillRow(
+                                        bill = bill,
+                                        today = today,
+                                        onClick = { onBillClick(bill) },
+                                        onToggle = { onToggle(bill) },
+                                        busy = busyId == bill.id,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+private fun BillGroup.labelRes(): Int = when (this) {
+    BillGroup.Overdue -> R.string.rd_b_bills_group_overdue
+    BillGroup.ThisWeek -> R.string.rd_b_bills_group_week
+    BillGroup.Later -> R.string.rd_b_bills_group_later
+    BillGroup.Paid -> R.string.rd_b_bills_group_paid
+}
+
 /** Quantos meses depois do atual dá para abrir (o back end aceita pagamento até o mês corrente + 1). */
 private const val BILL_MONTHS_AHEAD = 1
 
-/** Card Teal com "A pagar" e "Pago" lado a lado. */
+/** Três números lado a lado (R12): pagas, a pagar e atrasadas (Green / Amber / Red só nos ícones). */
 @Composable
 private fun BillsSummary(bills: List<Bill>, loading: Boolean) {
+    val overdue = bills.filter { it.status == BillStatus.Overdue }.map { it.amount }.total()
     Row(
         modifier = Modifier
-            .padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space16, bottom = Dimens.Space8)
+            .padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space16)
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20, background = SobraColors.TealDark, borderColor = null)
-            .padding(Dimens.Space20),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space16),
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
-        SummaryColumn(stringResource(R.string.bills_to_pay), if (loading) "—" else bills.totalToPay().toBrl(), Modifier.weight(1f))
-        SummaryColumn(stringResource(R.string.bills_paid_total), if (loading) "—" else bills.totalPaid().toBrl(), Modifier.weight(1f))
+        val tileModifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+        StatTile(
+            label = stringResource(R.string.bills_paid_total),
+            value = if (loading) "—" else bills.totalPaid().toBrl(),
+            icon = R.drawable.ic_arrow_up_right_16, tint = SobraColors.Green, modifier = tileModifier,
+        )
+        StatTile(
+            label = stringResource(R.string.bills_to_pay),
+            value = if (loading) "—" else bills.totalToPay().toBrl(),
+            icon = R.drawable.ic_calendar_16, tint = SobraColors.Amber, modifier = tileModifier,
+        )
+        StatTile(
+            label = stringResource(R.string.rd_b_bills_overdue_total),
+            value = if (loading) "—" else overdue.toBrl(),
+            icon = R.drawable.ic_bell_20, tint = SobraColors.Red, modifier = tileModifier,
+        )
     }
 }
 
-@Composable
-private fun SummaryColumn(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
-        Text(label, style = SummaryLabel, color = SobraColors.TealLight)
-        Text(value, style = SummaryValue, color = SobraColors.OnTeal, maxLines = 1)
-    }
-}
-
+/** Mês sem contas: Perdidinho, explicação e a ação. */
 @Composable
 private fun EmptyBills(month: YearMonth, onAddBill: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space32),
+            .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
-        Text(stringResource(R.string.bills_empty_title, month.toMonthYear()), style = EmptyTitle, color = SobraColors.TextPrimary)
-        Text(stringResource(R.string.bills_empty_description), style = EmptyText, color = SobraColors.TextSecondary)
-        TextLink(stringResource(R.string.bills_add), onAddBill, modifier = Modifier.padding(top = Dimens.Space8))
+        PerdidinhoFigure(mood = Mood.Normal, size = EmptyFigureSize, contentDescription = null)
+        Text(
+            stringResource(R.string.bills_empty_title, month.toMonthYear()),
+            style = SobraType.TitleM, color = SobraColors.TextPrimary, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = Dimens.Space8),
+        )
+        Text(
+            stringResource(R.string.bills_empty_description),
+            style = SobraType.Body, color = SobraColors.TextSecondary, textAlign = TextAlign.Center,
+        )
+        CompactButton(stringResource(R.string.bills_add), onAddBill, modifier = Modifier.padding(top = Dimens.Space8))
     }
 }
 
@@ -198,7 +290,13 @@ private fun EmptyBills(month: YearMonth, onAddBill: () -> Unit, modifier: Modifi
 // Nova conta / Editar conta
 // ---------------------------------------------------------------------------------------
 
-/** Formulário de conta fixa (tela cheia). Com `editing = true` muda o texto e aparece "Desativar conta". */
+/**
+ * Formulário de conta fixa (tela cheia), com a mesma estrutura da Nova despesa: valor gigante com
+ * teclado próprio, descrição, categoria em chips e o dia do vencimento. Com `editing = true` muda o
+ * texto e aparece a lixeira ("Desativar conta") no topo. O "×" fecha; [onCancel] fica na assinatura
+ * por compatibilidade com o NavHost.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun BillFormScreen(
     amount: BigDecimal,
@@ -224,108 +322,67 @@ fun BillFormScreen(
         editing -> R.string.edit_bill_save
         else -> R.string.action_save
     }
+    var keypadVisible by rememberSaveable { mutableStateOf(!editing) }
+    val hideKeypadOnFocus = Modifier.onFocusChanged { if (it.hasFocus) keypadVisible = false }
     FormScreen(
         modifier = modifier,
         footer = {
             FooterActions(gap = Dimens.Space12) {
+                if (keypadVisible) AmountKeypadFor(amount, onAmountChange)
                 PrimaryButton(stringResource(saveText), onSave)
-                SecondaryButton(stringResource(R.string.action_cancel), onCancel)
             }
         },
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dimens.ScreenMargin, vertical = Dimens.Space12),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(if (editing) R.string.edit_bill_title else R.string.new_bill_title),
-                style = FormTitle,
-                color = SobraColors.TextPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
-            Box(modifier = Modifier.size(Dimens.MinTouchTarget), contentAlignment = Alignment.Center) {
-                CircleIconButton(
-                    icon = R.drawable.ic_close_14,
-                    contentDescription = stringResource(R.string.action_close),
-                    onClick = onClose,
-                    size = CloseButtonSize,
-                    background = SobraColors.Soft,
-                    borderColor = null,
-                    tint = SobraColors.TextSecondary,
-                )
-            }
-        }
+        TopBar(
+            title = stringResource(if (editing) R.string.edit_bill_title else R.string.new_bill_title),
+            onBack = onClose,
+            closeIcon = true,
+            trailing = if (editing) {
+                {
+                    TopBarIconAction(
+                        stringResource(if (deactivating) R.string.edit_bill_deactivating else R.string.edit_bill_deactivate),
+                        onDeactivate,
+                    )
+                }
+            } else {
+                null
+            },
+        )
+        TappableAmount(
+            amount = amount,
+            caption = stringResource(R.string.new_bill_amount_label),
+            onTap = { keypadVisible = true },
+            modifier = Modifier.padding(start = Dimens.ScreenMargin, end = Dimens.ScreenMargin, top = Dimens.Space24),
+        )
         Column(
             modifier = Modifier.padding(Dimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space20),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
         ) {
-            AmountCard(
-                label = stringResource(R.string.new_bill_amount_label),
-                amount = amount,
-                onAmountChange = onAmountChange,
-                prefixStyle = manrope(24, FontWeight.W700),
-                valueStyle = manrope(36, FontWeight.W800),
-                padding = Dimens.Space20,
-                labelGap = Dimens.Space8,
-                prefixGap = Dimens.Space8,
-                radius = Dimens.Radius20,
-            )
             WhiteTextField(
                 label = stringResource(R.string.field_description),
                 value = description,
                 onValueChange = onDescriptionChange,
+                modifier = hideKeypadOnFocus,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Next,
                 ),
             )
+            SectionCard(contentPadding = PaddingValues(vertical = Dimens.Space16)) {
+                CategoryChipsRow(category, onCategorySelected)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space6)) {
                 WhiteTextField(
                     label = stringResource(R.string.field_bill_due_day),
                     value = dueDay,
                     onValueChange = onDueDayChange,
+                    modifier = hideKeypadOnFocus,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 )
-                Text(stringResource(R.string.field_bill_due_day_hint), style = HintText, color = SobraColors.TextSecondary)
-            }
-            ChipGroup(label = stringResource(R.string.field_category)) {
-                CATEGORY_ORDER.forEach { option ->
-                    SelectChip(
-                        text = stringResource(option.label),
-                        selected = option == category,
-                        onClick = { onCategorySelected(option) },
-                        icon = option.icon16,
-                    )
-                }
+                Text(stringResource(R.string.field_bill_due_day_hint), style = SobraType.Caption, color = SobraColors.TextSecondary)
             }
             ErrorText(errorMessage)
-            if (editing) DeactivateBillButton(deactivating, onDeactivate)
         }
-    }
-}
-
-/** "Desativar conta": card branco no fim do formulário, longe do "Salvar" para não ser tocado por engano. */
-@Composable
-private fun DeactivateBillButton(deactivating: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(DeleteButtonHeight)
-            .sobraCard(Dimens.Radius16)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Dimens.Space16),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8, Alignment.CenterHorizontally),
-    ) {
-        SobraIcon(R.drawable.ic_close_14, tint = SobraColors.Red) // decorativo: o texto já diz tudo
-        Text(
-            stringResource(if (deactivating) R.string.edit_bill_deactivating else R.string.edit_bill_deactivate),
-            style = DeleteText,
-            color = SobraColors.TextPrimary,
-        )
     }
 }
 
