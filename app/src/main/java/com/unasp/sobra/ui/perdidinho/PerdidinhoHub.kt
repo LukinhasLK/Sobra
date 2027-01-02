@@ -1,5 +1,6 @@
 package com.unasp.sobra.ui.perdidinho
 
+import com.unasp.sobra.ui.components.SegmentedTabs
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +35,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,7 +70,6 @@ import java.time.LocalDate
 
 private val LevelTitleStyle = manrope(14, FontWeight.W700)
 private val LevelNextStyle = manrope(12, FontWeight.W500)
-private val TabStyle = manrope(14, FontWeight.W700)
 private val HintStyle = manrope(13, FontWeight.W500, lineHeight = 18.sp)
 private val QuestionStyle = manrope(14, FontWeight.W600, lineHeight = 20.sp)
 private val CardTitleStyle = manrope(15, FontWeight.W700, lineHeight = 21.sp)
@@ -80,7 +77,6 @@ private val CardTextStyle = manrope(14, FontWeight.W400, lineHeight = 20.sp)
 private val CardLabelStyle = manrope(12, FontWeight.W600)
 private val LinkStyle = manrope(14, FontWeight.W600)
 
-private val TabIndicatorHeight = 3.dp
 private val AnswerFigureSize = 40.dp
 
 /** As abas da folha. [label] é o texto da aba (strings.xml). */
@@ -122,7 +118,7 @@ fun SaverLevelCard(level: SaverLevel, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20)
+            .sobraCard(Dimens.RadiusLg)
             .padding(Dimens.Space16),
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,44 +133,19 @@ fun SaverLevelCard(level: SaverLevel, modifier: Modifier = Modifier) {
 // ---------------------------------------------------------------------------------------
 
 /**
- * Linha de abas: texto + traço embaixo (Teal na aba escolhida). Cada aba tem 48 de altura e
- * Role.Tab, e o leitor de tela anuncia qual está selecionada.
+ * Abas da central (redesign v2): o controle segmentado do app (trilha Soft, aba ativa branca).
+ * Cada aba tem Role.Tab e o leitor de tela anuncia qual está selecionada.
  */
 @Composable
 internal fun HubTabRow(selected: HubTab, onSelect: (HubTab) -> Unit, modifier: Modifier = Modifier) {
     val groupName = stringResource(R.string.perdidinho_tabs_description)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = groupName }
-            .selectableGroup(),
-    ) {
-        HubTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = Dimens.MinTouchTarget)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) }),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Text(
-                    stringResource(tab.label),
-                    style = TabStyle,
-                    color = if (isSelected) SobraColors.TealDark else SobraColors.TextSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = Dimens.Space12),
-                )
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(TabIndicatorHeight)
-                        .background(if (isSelected) SobraColors.Teal else SobraColors.Border),
-                )
-            }
-        }
-    }
+    SegmentedTabs(
+        options = HubTab.entries,
+        selected = selected,
+        label = { stringResource(it.label) },
+        onSelect = onSelect,
+        modifier = modifier.semantics { contentDescription = groupName },
+    )
 }
 
 // ---------------------------------------------------------------------------------------
@@ -221,7 +192,7 @@ internal fun HubAskTab(
                         text = stringResource(R.string.perdidinho_ask_button),
                         onClick = { onAsk(Question.CanISpend, amount) },
                         height = Dimens.MinTouchTarget,
-                        radius = Dimens.Radius24,
+                        radius = Dimens.RadiusFull,
                     )
                 }
             }
@@ -240,7 +211,7 @@ private fun QuestionButton(text: String, isSelected: Boolean, onClick: () -> Uni
             .fillMaxWidth()
             .heightIn(min = Dimens.MinTouchTarget)
             .sobraCard(
-                Dimens.Radius16,
+                Dimens.RadiusMd,
                 background = if (isSelected) SobraColors.TealLight else SobraColors.Surface,
                 borderColor = if (isSelected) null else SobraColors.Border,
             )
@@ -264,7 +235,7 @@ internal fun AnswerCard(answer: Answer, onAction: (PerdidinhoAction) -> Unit, mo
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20, background = SobraColors.Background)
+            .sobraCard(Dimens.RadiusLg, background = SobraColors.Background)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(Dimens.Space16),
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
@@ -340,7 +311,7 @@ private fun ActiveChallengeCard(challenge: Challenge, progress: ChallengeProgres
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20, background = SobraColors.Background)
+            .sobraCard(Dimens.RadiusLg, background = SobraColors.Background)
             .padding(Dimens.Space16),
         verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
@@ -372,7 +343,7 @@ private fun ActiveChallengeCard(challenge: Challenge, progress: ChallengeProgres
                     text = stringResource(R.string.perdidinho_challenge_keep),
                     onClick = { confirming = false },
                     height = Dimens.MinTouchTarget,
-                    radius = Dimens.Radius24,
+                    radius = Dimens.RadiusFull,
                 )
                 SecondaryButton(stringResource(R.string.perdidinho_challenge_give_up_confirm), onClick = {
                     confirming = false
@@ -390,7 +361,7 @@ private fun OfferCard(offer: Challenge, onAccept: (Challenge) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20, borderColor = SobraColors.Border)
+            .sobraCard(Dimens.RadiusLg, borderColor = SobraColors.Border)
             .padding(Dimens.Space16),
         verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
     ) {
@@ -405,7 +376,7 @@ private fun OfferCard(offer: Challenge, onAccept: (Challenge) -> Unit) {
             text = stringResource(R.string.perdidinho_challenge_accept),
             onClick = { onAccept(offer) },
             height = Dimens.MinTouchTarget,
-            radius = Dimens.Radius24,
+            radius = Dimens.RadiusFull,
             // "Aceitar" sozinho não diz qual: o leitor de tela ouve o nome do desafio.
             modifier = Modifier.semantics { contentDescription = acceptDescription },
         )

@@ -3,8 +3,13 @@ package com.unasp.sobra.ui.screens.auth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
@@ -12,9 +17,13 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -24,20 +33,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
-import com.unasp.sobra.ui.components.AuthHeader
+import com.unasp.sobra.perdidinho.Mood
 import com.unasp.sobra.ui.components.ErrorText
 import com.unasp.sobra.ui.components.InfoText
 import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.FormScreen
 import com.unasp.sobra.ui.components.PrimaryButton
-import com.unasp.sobra.ui.components.SecondaryButton
 import com.unasp.sobra.ui.components.SoftField
 import com.unasp.sobra.ui.components.TextLink
+import com.unasp.sobra.ui.components.TopBar
+import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
-import com.unasp.sobra.ui.theme.manrope
+import com.unasp.sobra.ui.theme.SobraType
+import com.unasp.sobra.ui.theme.Spacing
 
 // TODO: regras de validação (e-mail válido, tamanho mínimo da senha, senhas iguais) e a
 //  aparência das mensagens de erro não foram definidas no design.
@@ -53,11 +65,73 @@ private val PasswordNextKeyboard = KeyboardOptions(
 )
 private val PasswordDoneKeyboard = PasswordNextKeyboard.copy(imeAction = ImeAction.Done)
 private val NameKeyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
-private val LoginHint = manrope(13, FontWeight.W400)
+
+// Redesign v2 (pacote C, proposta 3.2): mini-Perdidinho à esquerda, título TitleL, corpo Body.
+private val AuthFigureSize = 56.dp
+
+/**
+ * Cabeçalho das telas de entrada (redesign v2): TopBar com voltar → 8 → mini-Perdidinho 56 →
+ * 16 → título TitleL + subtítulo Body → 32. O humor do mascote acompanha a tela: preocupado
+ * quando há erro, feliz quando há aviso bom (ex.: link enviado), normal no resto.
+ */
+@Composable
+private fun AuthIntro(
+    title: String,
+    description: String,
+    onBack: () -> Unit,
+    mood: Mood,
+) {
+    TopBar(title = null, onBack = onBack)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Dimens.ScreenMargin, top = Spacing.xs, end = Dimens.ScreenMargin, bottom = Spacing.xl),
+    ) {
+        // Decorativo: o título já diz onde a pessoa está.
+        PerdidinhoFigure(mood = mood, size = AuthFigureSize, contentDescription = null)
+        Spacer(Modifier.height(Spacing.md))
+        Text(
+            title, style = SobraType.TitleL, color = SobraColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(Spacing.xs))
+        Text(description, style = SobraType.Body, color = SobraColors.TextSecondary)
+    }
+}
+
+private fun authMood(errorMessage: String?, infoMessage: String? = null): Mood = when {
+    errorMessage != null -> Mood.Worried
+    infoMessage != null -> Mood.Happy
+    else -> Mood.Normal
+}
+
+/**
+ * Linha "Pergunta? **Ação**" do rodapé (ex.: "Já tenho conta. Fazer login"). A linha inteira é um
+ * botão com 48 de altura mínima; o texto da ação fica em TealDark (contraste AA sobre o fundo).
+ */
+@Composable
+private fun ColumnScope.FooterPrompt(question: String, action: String, onClick: () -> Unit) {
+    val text = buildAnnotatedString {
+        withStyle(SpanStyle(color = SobraColors.TextSecondary)) { append(question) }
+        append(" ")
+        withStyle(SpanStyle(color = SobraColors.TealDark, fontWeight = FontWeight.W700)) { append(action) }
+    }
+    Text(
+        text = text,
+        style = SobraType.Body,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .heightIn(min = Dimens.MinTouchTarget)
+            .clip(RoundedCornerShape(Dimens.RadiusFull))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+    )
+}
 
 /** Coluna dos campos: padding horizontal 24, gap 16. */
 @Composable
-private fun AuthForm(content: @Composable () -> Unit) {
+private fun AuthForm(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -88,18 +162,22 @@ fun LoginScreen(
     FormScreen(
         modifier = modifier,
         footer = {
-            FooterActions(gap = Dimens.Space20) {
+            FooterActions(gap = Spacing.xs) {
                 // Enquanto a API responde, o texto mostra que o toque foi recebido.
                 PrimaryButton(stringResource(if (loading) R.string.action_logging_in else R.string.action_login), onLogin)
-                SecondaryButton(stringResource(R.string.action_create_account), onCreateAccount)
+                FooterPrompt(
+                    question = stringResource(R.string.rd_c_login_no_account),
+                    action = stringResource(R.string.action_create_account),
+                    onClick = onCreateAccount,
+                )
             }
         },
     ) {
-        AuthHeader(
-            backText = stringResource(R.string.action_back),
-            onBack = onBack,
+        AuthIntro(
             title = stringResource(R.string.login_title),
             description = stringResource(R.string.login_description),
+            onBack = onBack,
+            mood = authMood(errorMessage, infoMessage),
         )
         AuthForm {
             SoftField(
@@ -130,7 +208,10 @@ fun LoginScreen(
             TextLink(
                 text = stringResource(R.string.login_forgot_password),
                 onClick = onForgotPassword,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .clip(RoundedCornerShape(Dimens.RadiusFull))
+                    .padding(vertical = Spacing.xxs),
                 textAlign = TextAlign.End,
             )
             ErrorText(errorMessage)
@@ -163,38 +244,24 @@ fun RegisterScreen(
     FormScreen(
         modifier = modifier,
         footer = {
-            FooterActions(gap = Dimens.Space20) {
+            FooterActions(gap = Spacing.xs) {
                 PrimaryButton(
                     stringResource(if (loading) R.string.action_creating_account else R.string.action_create_account),
                     onCreateAccount,
                 )
-                // Texto com dois estilos na mesma linha: AnnotatedString aplica um estilo
-                // diferente a cada trecho.
-                val text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = SobraColors.TextSecondary, fontWeight = FontWeight.W400)) {
-                        append(stringResource(R.string.register_have_account))
-                    }
-                    append(" ")
-                    withStyle(SpanStyle(color = SobraColors.TealDark, fontWeight = FontWeight.W600)) {
-                        append(stringResource(R.string.register_login_link))
-                    }
-                }
-                Text(
-                    text = text,
-                    style = LoginHint,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onGoToLogin),
+                FooterPrompt(
+                    question = stringResource(R.string.register_have_account),
+                    action = stringResource(R.string.register_login_link),
+                    onClick = onGoToLogin,
                 )
             }
         },
     ) {
-        AuthHeader(
-            backText = stringResource(R.string.action_back),
-            onBack = onBack,
+        AuthIntro(
             title = stringResource(R.string.register_title),
             description = stringResource(R.string.register_description),
+            onBack = onBack,
+            mood = authMood(errorMessage),
         )
         AuthForm {
             SoftField(
@@ -262,22 +329,26 @@ fun RecoverPasswordScreen(
     FormScreen(
         modifier = modifier,
         footer = {
-            FooterActions(gap = Dimens.Space20) {
+            FooterActions(gap = Spacing.xs) {
                 PrimaryButton(stringResource(if (loading) R.string.action_sending else R.string.recover_send), onSend)
-                TextLink(
+                Text(
                     text = stringResource(R.string.recover_back_to_login),
-                    onClick = onBackToLogin,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
+                    style = SobraType.Body.copy(fontWeight = FontWeight.W700),
+                    color = SobraColors.TealDark,
+                    modifier = Modifier
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clip(RoundedCornerShape(Dimens.RadiusFull))
+                        .clickable(role = Role.Button, onClick = onBackToLogin)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                 )
             }
         },
     ) {
-        AuthHeader(
-            backText = stringResource(R.string.action_back),
-            onBack = onBack,
+        AuthIntro(
             title = stringResource(R.string.recover_title),
             description = stringResource(R.string.recover_description),
+            onBack = onBack,
+            mood = authMood(errorMessage, infoMessage),
         )
         AuthForm {
             SoftField(

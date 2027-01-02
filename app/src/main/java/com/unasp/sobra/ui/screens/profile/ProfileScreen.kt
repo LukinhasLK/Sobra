@@ -1,18 +1,23 @@
 package com.unasp.sobra.ui.screens.profile
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,43 +28,51 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
 import com.unasp.sobra.data.DemoData
 import com.unasp.sobra.ui.components.BottomTab
+import com.unasp.sobra.ui.components.DaySectionHeader
+import com.unasp.sobra.ui.components.LocalBottomBarReserve
+import com.unasp.sobra.ui.components.SectionCard
+import com.unasp.sobra.ui.components.SectionDivider
 import com.unasp.sobra.ui.components.SobraIcon
 import com.unasp.sobra.ui.components.SobraScreen
 import com.unasp.sobra.ui.components.SobraSwitch
+import com.unasp.sobra.ui.components.StatTile
 import com.unasp.sobra.ui.components.TitleHeader
-import com.unasp.sobra.ui.components.figmaShadow
-import com.unasp.sobra.ui.components.sobraCard
+import com.unasp.sobra.ui.components.sobraElevation
 import com.unasp.sobra.ui.perdidinho.PerdidinhoStyleSheet
 import com.unasp.sobra.ui.theme.Dimens
+import com.unasp.sobra.ui.theme.Elevation
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
+import com.unasp.sobra.ui.theme.SobraType
+import com.unasp.sobra.ui.theme.Spacing
 import com.unasp.sobra.ui.theme.manrope
 
-private val AvatarSize = 72.dp
-private val AvatarShadowBlur = 12.dp
-private val AvatarShadowOffsetY = 4.dp
-private val RowHeight = 52.dp
-private val SwitchRowHeight = 64.dp // 56 no Figma; +8 para caber a legenda
+private val AvatarSize = 88.dp
+private val AvatarRing = 3.dp
+private val AvatarGap = 3.dp // respiro branco entre o anel e o círculo das iniciais
+private val RowHeight = 56.dp
+private val RowIconBox = 36.dp
+private val RowIconSize = 20.dp
 
-private val Initials = manrope(24, FontWeight.W800)
-private val UserName = manrope(18, FontWeight.W700)
-private val UserEmail = manrope(13, FontWeight.W400)
-private val RowText = manrope(15, FontWeight.W500)
-private val RowSubtitle = manrope(12, FontWeight.W400)
+private val Initials = manrope(28, FontWeight.W800)
 
-/** 19 Perfil (+ atalhos "Cartão ideal" e "Onde investir", que não estão no Figma). Rolável: os 897 do frame do Figma são o conteúdo crescendo. */
+/**
+ * 19 Perfil — redesign v2 (pacote C, proposta 3.11). Topo centrado (avatar com anel Teal, nome e
+ * e-mail), dois tiles (Conquistas e Perdidinho) e as opções agrupadas em FINANÇAS, PERDIDINHO e
+ * CONTA. A lista passa por baixo da barra flutuante e termina com o espaço reservado para ela.
+ */
 @Composable
 fun ProfileScreen(
     initials: String,
@@ -93,182 +106,269 @@ fun ProfileScreen(
     var showStyleSheet by rememberSaveable { mutableStateOf(false) }
     if (showStyleSheet) PerdidinhoStyleSheet(onDismiss = { showStyleSheet = false })
 
-    SobraScreen(modifier = modifier, bottomTab = BottomTab.Profile, onTabSelected = onTabSelected) {
+    SobraScreen(
+        modifier = modifier,
+        bottomTab = BottomTab.Profile,
+        onTabSelected = onTabSelected,
+        drawBehindBar = true,
+    ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             TitleHeader(stringResource(R.string.profile_title))
+            ProfileHeader(initials = initials, name = name, email = email)
 
-            // Usuário: padding 24, gap 16, centralizado.
-            Column(
+            // Tiles: o que o Perdidinho já comemorou e como ele está (ligado/desligado).
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(Dimens.Space24),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = Dimens.ScreenMargin),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(AvatarSize)
-                        .figmaShadow(SobraColors.TealShadow, AvatarShadowBlur, AvatarShadowOffsetY, AvatarSize / 2)
-                        .clip(CircleShape)
-                        .background(SobraColors.TealDark), // fundo das iniciais (texto branco)
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(initials, style = Initials, color = SobraColors.OnTeal)
-                }
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(name, style = UserName, color = SobraColors.TextPrimary)
-                    Text(email, style = UserEmail, color = SobraColors.TextSecondary)
-                }
+                StatTile(
+                    label = stringResource(R.string.profile_achievements),
+                    value = stringResource(R.string.achievements_count_short, achievementsUnlocked, achievementsTotal),
+                    icon = R.drawable.ic_rd_c_trophy_20,
+                    tint = SobraColors.Amber,
+                    modifier = Modifier.weight(1f),
+                    onClick = onAchievementsClick,
+                )
+                StatTile(
+                    label = stringResource(R.string.perdidinho_name),
+                    value = stringResource(if (perdidinhoEnabled) R.string.rd_c_profile_on else R.string.rd_c_profile_off),
+                    icon = R.drawable.ic_rd_c_palette_20,
+                    tint = SobraColors.Teal,
+                    modifier = Modifier.weight(1f),
+                    onClick = { showStyleSheet = true },
+                )
             }
 
-            // Cards com gap 16.
-            Column(
-                modifier = Modifier.padding(
-                    start = Dimens.ScreenMargin, end = Dimens.ScreenMargin,
-                    bottom = Dimens.ListBottomReserve, // espaço para rolar "Sair da conta" acima do Perdidinho
-                ),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
-            ) {
-                // Fora do Figma: atalhos para "Cartão ideal" e "Onde investir".
-                SettingsCard {
+            Column(modifier = Modifier.padding(horizontal = Dimens.ScreenMargin)) {
+                DaySectionHeader(stringResource(R.string.rd_c_profile_section_finances))
+                SectionCard {
                     SettingsRow(
+                        icon = R.drawable.ic_wallet_24,
+                        text = stringResource(R.string.profile_budget),
+                        onClick = onBudgetClick,
+                    )
+                    SectionDivider()
+                    SettingsRow(
+                        icon = R.drawable.ic_rd_c_credit_card_20,
                         text = stringResource(R.string.profile_card_advisor),
                         onClick = onCardAdvisorClick,
-                        textColor = SobraColors.Teal,
                     )
+                    SectionDivider()
                     SettingsRow(
+                        icon = R.drawable.ic_chart_line_24,
                         text = stringResource(R.string.profile_invest_advisor),
                         onClick = onInvestClick,
-                        textColor = SobraColors.Teal,
                     )
+                    SectionDivider()
                     SettingsRow(
+                        icon = R.drawable.ic_trending_up_20,
                         text = stringResource(R.string.profile_summaries),
                         subtitle = stringResource(R.string.profile_summaries_hint),
                         onClick = onSummariesClick,
-                        textColor = SobraColors.Teal,
-                        height = SwitchRowHeight,
-                        showDivider = false,
                     )
                 }
-                SettingsCard {
-                    SettingsRow(stringResource(R.string.profile_personal_data), onPersonalDataClick)
-                    SettingsRow(stringResource(R.string.profile_security), onSecurityClick)
-                    SettingsRow(stringResource(R.string.profile_budget), onBudgetClick)
-                    SettingsRow(
-                        text = stringResource(R.string.profile_notifications),
-                        subtitle = stringResource(R.string.profile_notifications_hint),
-                        onClick = { onNotificationsChange(!notificationsEnabled) },
-                        height = SwitchRowHeight,
-                        trailing = { SobraSwitch(notificationsEnabled, onNotificationsChange) },
-                    )
+
+                DaySectionHeader(stringResource(R.string.rd_c_profile_section_perdidinho))
+                SectionCard {
                     // Liga/desliga o Perdidinho (o mascote guia avisa que dá para desligar aqui).
-                    SettingsRow(
+                    SwitchSettingsRow(
+                        icon = R.drawable.ic_sparkles_32,
                         text = stringResource(R.string.perdidinho_name),
                         subtitle = stringResource(R.string.profile_perdidinho_hint),
-                        onClick = { onPerdidinhoChange(!perdidinhoEnabled) },
-                        height = SwitchRowHeight,
-                        trailing = { SobraSwitch(perdidinhoEnabled, onPerdidinhoChange) },
+                        checked = perdidinhoEnabled,
+                        onCheckedChange = onPerdidinhoChange,
                     )
+                    SectionDivider()
                     // Fantasia e jeito de falar do Perdidinho (abre uma folha, sem rota nova).
                     SettingsRow(
+                        icon = R.drawable.ic_rd_c_palette_20,
                         text = stringResource(R.string.profile_perdidinho_style),
                         subtitle = stringResource(R.string.profile_perdidinho_style_hint),
                         onClick = { showStyleSheet = true },
-                        height = SwitchRowHeight,
                     )
-                    // Abre a tela de Conquistas (o que o Perdidinho já comemorou com a pessoa).
+                    SectionDivider()
                     SettingsRow(
+                        icon = R.drawable.ic_rd_c_trophy_20,
                         text = stringResource(R.string.profile_achievements),
                         subtitle = stringResource(R.string.achievements_count_short, achievementsUnlocked, achievementsTotal),
                         onClick = onAchievementsClick,
-                        height = SwitchRowHeight,
-                        showDivider = false,
                     )
                 }
-                SettingsCard {
-                    SettingsRow(stringResource(R.string.profile_about), onAboutClick)
-                    SettingsRow(stringResource(R.string.profile_terms), onTermsClick, showDivider = false)
-                }
-                SettingsCard {
-                    // A linha tem 52 de altura. O espaço vazio de 100×100 que existe no Figma
-                    // nesta linha é uma anomalia do arquivo e NÃO é reproduzido.
+
+                DaySectionHeader(stringResource(R.string.rd_c_profile_section_account))
+                SectionCard {
                     SettingsRow(
+                        icon = R.drawable.ic_user_24,
+                        text = stringResource(R.string.profile_personal_data),
+                        onClick = onPersonalDataClick,
+                    )
+                    SectionDivider()
+                    SettingsRow(
+                        icon = R.drawable.ic_rd_c_shield_20,
+                        text = stringResource(R.string.profile_security),
+                        onClick = onSecurityClick,
+                    )
+                    SectionDivider()
+                    SwitchSettingsRow(
+                        icon = R.drawable.ic_bell_20,
+                        text = stringResource(R.string.profile_notifications),
+                        subtitle = stringResource(R.string.profile_notifications_hint),
+                        checked = notificationsEnabled,
+                        onCheckedChange = onNotificationsChange,
+                    )
+                    SectionDivider()
+                    SettingsRow(
+                        icon = R.drawable.ic_rd_c_info_20,
+                        text = stringResource(R.string.profile_about),
+                        onClick = onAboutClick,
+                    )
+                    SectionDivider()
+                    SettingsRow(
+                        icon = R.drawable.ic_rd_c_file_20,
+                        text = stringResource(R.string.profile_terms),
+                        onClick = onTermsClick,
+                    )
+                }
+                Spacer(Modifier.height(Spacing.sm))
+                // Ações de saída num card à parte, longe dos toques do dia a dia.
+                SectionCard {
+                    SettingsRow(
+                        icon = R.drawable.ic_rd_c_logout_20,
                         text = stringResource(R.string.profile_logout),
                         onClick = onLogout,
-                        textColor = SobraColors.Red,
-                        trailing = {},
+                        destructive = true,
                     )
-                    // Última linha: ação mais grave do app, longe dos toques do dia a dia.
+                    SectionDivider()
+                    // Última linha: ação mais grave do app.
                     SettingsRow(
+                        icon = R.drawable.ic_rd_c_trash_20,
                         text = stringResource(R.string.profile_delete_account),
                         onClick = onDeleteAccountClick,
-                        textColor = SobraColors.Red,
-                        showDivider = false,
-                        trailing = {},
+                        destructive = true,
                     )
                 }
             }
+            // A lista passa por baixo da barra flutuante: reserva o espaço dela no fim.
+            Spacer(Modifier.height(Spacing.lg + LocalBottomBarReserve.current))
         }
     }
 }
 
-/** Card de configurações: padding 16, raio 20, borda 1. */
+/** Avatar 88 com anel Teal de 3, nome (TitleL) e e-mail (Caption), centralizados. */
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+private fun ProfileHeader(initials: String, name: String, email: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .sobraCard(Dimens.Radius20)
-            .padding(Dimens.Space16),
-        content = content,
-    )
-}
-
-/**
- * Linha de configuração: 52 de altura, texto 15/500, chevron 16 à direita (por padrão) e
- * separador de 1 embaixo, exceto na última linha do card.
- */
-@Composable
-private fun SettingsRow(
-    text: String,
-    onClick: () -> Unit,
-    height: Dp = RowHeight,
-    subtitle: String? = null,
-    textColor: Color = SobraColors.TextPrimary,
-    showDivider: Boolean = true,
-    trailing: @Composable () -> Unit = { SobraIcon(R.drawable.ic_chevron_right_16, tint = SobraColors.TextSecondary) },
-) {
-    val dividerColor = SobraColors.Border
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height)
-            .clickable(role = Role.Button, onClick = onClick)
-            // O separador faz parte da linha (por isso 3 linhas somam exatamente 52+52+56):
-            // é desenhado por dentro, na borda inferior.
-            .drawBehind {
-                if (showDivider) {
-                    val stroke = Dimens.BorderWidth.toPx()
-                    val y = size.height - stroke / 2
-                    drawLine(dividerColor, Offset(0f, y), Offset(size.width, y), stroke)
-                }
-            },
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = Dimens.ScreenMargin, vertical = Spacing.md),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
-            Text(text, style = RowText, color = textColor)
-            // Explica o que a opção faz (ex.: o interruptor de notificações).
-            if (subtitle != null) Text(subtitle, style = RowSubtitle, color = SobraColors.TextSecondary)
+        Box(
+            modifier = Modifier
+                .size(AvatarSize)
+                .sobraElevation(Elevation.hero, AvatarSize / 2)
+                .clip(CircleShape)
+                .background(SobraColors.Surface)
+                .border(AvatarRing, SobraColors.Teal, CircleShape)
+                .padding(AvatarRing + AvatarGap)
+                .clip(CircleShape)
+                .background(SobraColors.TealDark), // fundo das iniciais (texto branco: contraste AA)
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(initials, style = Initials, color = SobraColors.OnTeal)
         }
-        trailing()
+        Spacer(Modifier.height(Spacing.md))
+        Text(
+            name, style = SobraType.TitleL, color = SobraColors.TextPrimary, textAlign = TextAlign.Center,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(Spacing.xxs))
+        Text(email, style = SobraType.Caption, color = SobraColors.TextSecondary, textAlign = TextAlign.Center)
     }
 }
 
-@Preview(widthDp = 402, heightDp = 897)
+/** Ícone 20 num quadrado 36 raio 12 (Soft; tom de erro nas ações de sair/excluir). */
+@Composable
+private fun RowIcon(@DrawableRes icon: Int, destructive: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(RowIconBox)
+            .clip(RoundedCornerShape(Dimens.RadiusSm))
+            .background(if (destructive) SobraColors.ErrorBg else SobraColors.Soft),
+        contentAlignment = Alignment.Center,
+    ) {
+        SobraIcon(
+            icon,
+            tint = if (destructive) SobraColors.Red else SobraColors.TextPrimary,
+            modifier = Modifier.size(RowIconSize),
+        )
+    }
+}
+
+/**
+ * Linha de configuração: 56 de altura mínima, ícone em quadrado 36, texto BodyL (+ legenda
+ * Caption) e chevron à direita. [destructive] pinta o texto de vermelho e tira o chevron.
+ */
+@Composable
+private fun SettingsRow(
+    @DrawableRes icon: Int,
+    text: String,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    destructive: Boolean = false,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = RowHeight)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowIcon(icon, destructive)
+        RowTexts(text, subtitle, if (destructive) SobraColors.Red else SobraColors.TextPrimary, Modifier.weight(1f))
+        if (!destructive) SobraIcon(R.drawable.ic_chevron_right_16, tint = SobraColors.TextSecondary)
+    }
+}
+
+/** Linha com interruptor: a linha inteira liga/desliga (role Switch para o TalkBack). */
+@Composable
+private fun SwitchSettingsRow(
+    @DrawableRes icon: Int,
+    text: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = RowHeight)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowIcon(icon, destructive = false)
+        RowTexts(text, subtitle, SobraColors.TextPrimary, Modifier.weight(1f))
+        // O interruptor é só visual aqui: o toque vai para a linha inteira (área maior).
+        Box(Modifier.clearAndSetSemantics {}) { SobraSwitch(checked, onCheckedChange) }
+    }
+}
+
+@Composable
+private fun RowTexts(text: String, subtitle: String?, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
+        Text(text, style = SobraType.BodyL, color = color)
+        // Explica o que a opção faz (ex.: o interruptor de notificações).
+        if (subtitle != null) Text(subtitle, style = SobraType.Caption, color = SobraColors.TextSecondary)
+    }
+}
+
+@Preview(widthDp = 402, heightDp = 1400)
 @Composable
 private fun ProfileScreenPreview() {
     SobraTheme {

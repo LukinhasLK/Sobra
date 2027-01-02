@@ -4,12 +4,16 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -23,26 +27,39 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.unasp.sobra.R
+import com.unasp.sobra.perdidinho.Mood
+import com.unasp.sobra.perdidinho.PerdidinhoSkins
 import com.unasp.sobra.ui.components.FooterActions
 import com.unasp.sobra.ui.components.PrimaryButton
 import com.unasp.sobra.ui.components.SobraScreen
-import com.unasp.sobra.ui.components.TextLink
+import com.unasp.sobra.ui.components.sobraElevation
+import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
 import com.unasp.sobra.ui.theme.Dimens
+import com.unasp.sobra.ui.theme.Elevation
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
 import com.unasp.sobra.ui.theme.SobraType
-import com.unasp.sobra.ui.theme.manrope
+import com.unasp.sobra.ui.theme.Spacing
 
-private val ImageHeight = 320.dp
+private val SkipStyle = SobraType.Body.copy(fontWeight = FontWeight.W700)
+
+// Redesign v2 (pacote C, proposta 3.1): ilustração num card Soft raio 32 (altura 360) com o
+// Perdidinho vestido a caráter para cada página, título TitleL e corpo Body.
+private val IllustrationHeight = 360.dp
+private val CostumeFigureSize = 88.dp
+private val CostumePadSize = 112.dp
 private val DotSize = 8.dp
 private val ActiveDotWidth = 24.dp
-private val DotRadius = 4.dp
-private val HeaderBrand = manrope(22, FontWeight.W800, tracking = (-1.5).sp)
+private val TopRowHeight = 56.dp
 
 /** Conteúdo de uma página de onboarding. */
 data class OnboardingContent(
@@ -50,21 +67,23 @@ data class OnboardingContent(
     @param:StringRes val title: Int,
     @param:StringRes val description: Int,
     @param:StringRes val button: Int,
+    /** Fantasia do Perdidinho na página (id de [PerdidinhoSkins]). */
+    val skinId: String = PerdidinhoSkins.DEFAULT,
 )
 
 /** As três páginas (telas 02, 03 e 04), na ordem. */
 val OnboardingPages = listOf(
     OnboardingContent(
         R.drawable.img_onboarding_1, R.string.onboarding_1_title,
-        R.string.onboarding_1_description, R.string.onboarding_next,
+        R.string.onboarding_1_description, R.string.onboarding_next, skinId = "analista",
     ),
     OnboardingContent(
         R.drawable.img_onboarding_2, R.string.onboarding_2_title,
-        R.string.onboarding_2_description, R.string.onboarding_next,
+        R.string.onboarding_2_description, R.string.onboarding_next, skinId = "cofrinho",
     ),
     OnboardingContent(
         R.drawable.img_onboarding_3, R.string.onboarding_3_title,
-        R.string.onboarding_3_description, R.string.onboarding_start,
+        R.string.onboarding_3_description, R.string.onboarding_start, skinId = "investidor",
     ),
 )
 
@@ -81,66 +100,108 @@ fun OnboardingPage(
     modifier: Modifier = Modifier,
 ) {
     SobraScreen(modifier = modifier) {
-        // Header: padding 12/24/0/24.
-        Row(
+        // Topo só com "Pular" (texto, alinhado à direita, área de toque 48).
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = Dimens.ScreenMargin, top = Dimens.Space12, end = Dimens.ScreenMargin),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+                .height(TopRowHeight)
+                .padding(horizontal = Dimens.Space16),
+            contentAlignment = Alignment.CenterEnd,
         ) {
-            Text(stringResource(R.string.brand_name), style = HeaderBrand, color = SobraColors.Teal)
-            TextLink(stringResource(R.string.onboarding_skip), onSkip, color = SobraColors.TextSecondary)
+            Box(
+                modifier = Modifier
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .clip(RoundedCornerShape(Dimens.RadiusFull))
+                    .clickable(role = Role.Button, onClick = onSkip)
+                    .padding(horizontal = Spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.onboarding_skip), style = SkipStyle, color = SobraColors.TextSecondary)
+            }
         }
 
-        // Corpo: padding 24, gap 32. weight(1f) faz o corpo ocupar o espaço flexível entre
-        // header e rodapé; a rolagem só entra em ação em telas baixas.
+        // weight(1f): o corpo ocupa o espaço entre o topo e o rodapé; rola só em telas baixas.
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(Dimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space32),
+                .padding(horizontal = Dimens.ScreenMargin),
         ) {
-            Image(
-                painter = painterResource(content.image),
-                contentDescription = null,
-                contentScale = ContentScale.Crop, // equivale ao FILL do Figma
-                modifier = Modifier
-                    .fillMaxWidth() // 354 no Figma = largura total − 24 de cada lado
-                    .height(ImageHeight)
-                    .clip(RoundedCornerShape(Dimens.Radius24)),
+            Illustration(content)
+            Spacer(Modifier.height(Spacing.xl))
+            Text(
+                stringResource(content.title),
+                style = SobraType.TitleL,
+                color = SobraColors.TextPrimary,
+                modifier = Modifier.semantics { heading() },
             )
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
-                Text(stringResource(content.title), style = SobraType.AuthTitle, color = SobraColors.TextPrimary)
-                Text(stringResource(content.description), style = SobraType.AuthBody, color = SobraColors.TextSecondary)
-            }
+            Spacer(Modifier.height(Spacing.sm))
+            Text(stringResource(content.description), style = SobraType.Body, color = SobraColors.TextSecondary)
         }
 
-        // Rodapé: padding 24, gap 24.
-        FooterActions(gap = Dimens.Space24) {
+        FooterActions(gap = Spacing.lg) {
             PageDots(activeIndex = pageIndex, count = pageCount)
             PrimaryButton(stringResource(content.button), onNext)
         }
     }
 }
 
-/** Paginação: marcador ativo 24×8 Teal, inativos 8×8 Soft, raio 4, gap 8. */
+/**
+ * Card Soft raio 32 com a ilustração da página e o Perdidinho fantasiado num "palco" branco no
+ * canto de baixo (decorativo: o título e o texto já contam a história da página).
+ */
+@Composable
+private fun Illustration(content: OnboardingContent) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IllustrationHeight)
+            .clip(RoundedCornerShape(Dimens.RadiusXl))
+            .background(SobraColors.Soft),
+    ) {
+        Image(
+            painter = painterResource(content.image),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(Spacing.md)
+                .size(CostumePadSize)
+                .sobraElevation(Elevation.card, Dimens.RadiusLg)
+                .clip(RoundedCornerShape(Dimens.RadiusLg))
+                .background(SobraColors.Surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            PerdidinhoFigure(
+                mood = Mood.Happy,
+                size = CostumeFigureSize,
+                contentDescription = null,
+                skin = PerdidinhoSkins.byId(content.skinId),
+            )
+        }
+    }
+}
+
+/** Paginação centralizada: atual = pílula 24×8 Teal, demais 8×8 Border. Lida como "Página 1 de 3". */
 @Composable
 private fun PageDots(activeIndex: Int, count: Int) {
-    // TODO: o Figma informa só a caixa da paginação (354×8), não o alinhamento dos
-    //  marcadores dentro dela. Estão à esquerda, alinhados com o texto. Confirmar.
+    val description = stringResource(R.string.rd_c_onboarding_page, activeIndex + 1, count)
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8, Alignment.Start),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterHorizontally),
     ) {
         repeat(count) { index ->
             val active = index == activeIndex
             Box(
                 modifier = Modifier
                     .size(width = if (active) ActiveDotWidth else DotSize, height = DotSize)
-                    .clip(RoundedCornerShape(DotRadius))
-                    .background(if (active) SobraColors.Teal else SobraColors.Soft),
+                    .clip(RoundedCornerShape(Dimens.RadiusFull))
+                    .background(if (active) SobraColors.Teal else SobraColors.Border),
             )
         }
     }

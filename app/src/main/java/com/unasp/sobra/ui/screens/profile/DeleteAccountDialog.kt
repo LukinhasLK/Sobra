@@ -1,7 +1,9 @@
 package com.unasp.sobra.ui.screens.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -10,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -17,23 +21,29 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.unasp.sobra.R
+import com.unasp.sobra.perdidinho.Mood
 import com.unasp.sobra.ui.components.DestructiveButton
 import com.unasp.sobra.ui.components.DialogBody
 import com.unasp.sobra.ui.components.ErrorText
 import com.unasp.sobra.ui.components.PickerDialog
-import com.unasp.sobra.ui.components.PrimaryButton
+import com.unasp.sobra.ui.components.SecondaryButton
 import com.unasp.sobra.ui.components.SoftField
 import com.unasp.sobra.ui.components.TextLink
+import com.unasp.sobra.ui.perdidinho.PerdidinhoFigure
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraTheme
+
+private val SadFigureSize = 72.dp
 
 private val PasswordKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
 
 /**
  * Confirmação de "Excluir conta": explica que é para sempre e pede a senha.
- * Mesmo padrão do "Sair da conta": o botão em destaque é o seguro (Cancelar); o de excluir fica
- * em vermelho, desligado enquanto a senha está vazia ou a API responde.
+ * Redesign v2 (pacote C, proposta 3.11): folha de baixo com o Perdidinho triste no topo. O botão
+ * vermelho de excluir fica desligado enquanto a senha está vazia ou a API responde; "Cancelar"
+ * (fundo suave) fica logo abaixo.
  */
 @Composable
 fun DeleteAccountDialog(
@@ -52,6 +62,10 @@ fun DeleteAccountDialog(
     val dismiss = { if (!deleting) onDismiss() }
 
     PickerDialog(stringResource(R.string.profile_delete_title), dismiss) {
+        // Decorativo: o título e o texto já dizem o que vai acontecer.
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            PerdidinhoFigure(mood = Mood.Worried, size = SadFigureSize, contentDescription = null)
+        }
         DialogBody(stringResource(R.string.profile_delete_body))
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
             SoftField(
@@ -78,12 +92,12 @@ fun DeleteAccountDialog(
         }
         ErrorText(errorMessage)
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
-            PrimaryButton(stringResource(R.string.action_cancel), dismiss)
             DestructiveButton(
                 text = stringResource(if (deleting) R.string.profile_deleting_account else R.string.profile_delete_account),
                 onClick = { onConfirm(password) },
                 enabled = canDelete,
             )
+            SecondaryButton(stringResource(R.string.action_cancel), dismiss)
         }
     }
 }

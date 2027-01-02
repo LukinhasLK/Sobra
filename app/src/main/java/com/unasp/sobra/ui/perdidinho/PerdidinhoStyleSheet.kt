@@ -1,23 +1,19 @@
 package com.unasp.sobra.ui.perdidinho
 
+import com.unasp.sobra.ui.theme.Spacing
+import com.unasp.sobra.ui.theme.SobraType
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,18 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.unasp.sobra.R
 import com.unasp.sobra.data.Graph
@@ -52,12 +45,10 @@ import com.unasp.sobra.perdidinho.Persona
 import com.unasp.sobra.perdidinho.Skin
 import com.unasp.sobra.perdidinho.SkinGroup
 import com.unasp.sobra.ui.components.CompactButton
-import com.unasp.sobra.ui.components.figmaShadow
 import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
-import com.unasp.sobra.ui.theme.manrope
 import java.time.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
@@ -69,22 +60,24 @@ import java.time.format.TextStyle
 // inteiro na hora.
 // ---------------------------------------------------------------------------------------
 
-private val SheetMaxWidth = 480.dp
-private val SheetShadowBlur = 24.dp
-private val SheetShadowOffsetY = 10.dp
+// Redesign v2 (pacote C, proposta 3.14): folha de baixo, título TitleL, prévia num palco Soft e
+// fantasias em grade de 3 colunas (tile 100, raio 24, escolhida com borda Teal 2).
 private val PreviewFigureSize = 96.dp
 private val ThumbFigureSize = 56.dp
+private val SkinTileMinHeight = 100.dp
+private val SelectedBorder = 2.dp
 private const val GRID_COLUMNS = 3
+private const val LOCKED_ALPHA = 0.45f
 
-private val TitleStyle = manrope(18, FontWeight.W800)
-private val SubtitleStyle = manrope(13, FontWeight.W500)
-private val SectionStyle = manrope(15, FontWeight.W700)
-private val GroupStyle = manrope(12, FontWeight.W600)
-private val OptionNameStyle = manrope(14, FontWeight.W700)
-private val OptionDescStyle = manrope(12, FontWeight.W400, lineHeight = 17.sp)
-private val SkinNameStyle = manrope(12, FontWeight.W600)
-private val SkinHintStyle = manrope(11, FontWeight.W400, lineHeight = 14.sp)
-private val SampleStyle = manrope(13, FontWeight.W500, lineHeight = 18.sp)
+private val TitleStyle = SobraType.TitleL
+private val SubtitleStyle = SobraType.Caption
+private val SectionStyle = SobraType.TitleM
+private val GroupStyle = SobraType.Overline
+private val OptionNameStyle = SobraType.Body.copy(fontWeight = FontWeight.W700)
+private val OptionDescStyle = SobraType.Caption.copy(fontWeight = FontWeight.W500)
+private val SkinNameStyle = SobraType.Caption
+private val SkinHintStyle = SobraType.Caption.copy(fontWeight = FontWeight.W500)
+private val SampleStyle = SobraType.Body
 
 @StringRes
 private fun SkinGroup.titleRes(): Int = when (this) {
@@ -121,54 +114,32 @@ internal fun StyleSheetContent(onDismiss: () -> Unit) {
     val current = PerdidinhoSkins.resolve(skinChoice, today)
     val paneName = stringResource(R.string.perdidinho_style_title)
 
-    Box(Modifier.fillMaxSize()) {
-        // Scrim: tocar fora fecha (mesmo padrão da central do Perdidinho).
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(SobraColors.Scrim)
-                .pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) },
+    PerdidinhoSheetFrame(paneName = paneName, onDismiss = onDismiss) {
+        Text(
+            paneName,
+            style = TitleStyle,
+            color = SobraColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
         )
+
         Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(Dimens.Space12)
-                .widthIn(max = SheetMaxWidth)
-                .fillMaxWidth()
-                .figmaShadow(SobraColors.ModalShadow, SheetShadowBlur, SheetShadowOffsetY, Dimens.Radius32)
-                .sobraCard(Dimens.Radius32, borderColor = null)
-                .pointerInput(Unit) { detectTapGestures { } } // engole toques no card
-                .semantics { paneTitle = paneName }
-                .padding(Dimens.Space20),
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
         ) {
-            Text(
-                paneName,
-                style = TitleStyle,
-                color = SobraColors.TextPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
-
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
-            ) {
-                PreviewRow(current, persona)
-                PersonaSection(persona, current, today, onPersona, onSkin)
-                SkinSection(skinChoice, today, onSkin)
-            }
-
-            CompactButton(
-                text = stringResource(R.string.perdidinho_close),
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                height = Dimens.MinTouchTarget,
-                radius = Dimens.Radius24,
-            )
+            PreviewRow(current, persona)
+            PersonaSection(persona, current, today, onPersona, onSkin)
+            SkinSection(skinChoice, today, onSkin)
         }
+
+        CompactButton(
+            text = stringResource(R.string.perdidinho_close),
+            onClick = onDismiss,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            height = Dimens.MinTouchTarget,
+            radius = Dimens.RadiusFull,
+        )
     }
 }
 
@@ -178,8 +149,12 @@ private fun PreviewRow(skin: Skin, persona: Persona) {
     val skinName = stringResource(SkinTexts.getValue(skin.id).first)
     val personaName = stringResource(PersonaTexts.getValue(persona).first)
     Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .sobraCard(Dimens.RadiusLg, background = SobraColors.Soft, borderColor = null)
+            .padding(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Space16),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         PerdidinhoFigure(
             mood = Mood.Happy,
@@ -264,7 +239,7 @@ private fun SkinSection(skinChoice: String, today: LocalDate, onSkin: (String) -
         SkinGroup.entries.forEach { group ->
             val skins = PerdidinhoSkins.all.filter { it.group == group }
             Text(
-                stringResource(group.titleRes()),
+                stringResource(group.titleRes()).uppercase(PT_BR),
                 style = GroupStyle,
                 color = SobraColors.TextSecondary,
                 modifier = Modifier
@@ -272,7 +247,7 @@ private fun SkinSection(skinChoice: String, today: LocalDate, onSkin: (String) -
                     .semantics { heading() },
             )
             skins.chunked(GRID_COLUMNS).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     row.forEach { skin ->
                         Box(Modifier.weight(1f)) {
                             SkinCard(skin, selected = skinChoice == skin.id, today = today, onClick = { onSkin(skin.id) })
@@ -304,14 +279,14 @@ private fun OptionCard(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(Dimens.Radius16)
+    val shape = RoundedCornerShape(Dimens.RadiusMd)
     val selectedLabel = stringResource(R.string.perdidinho_skin_selected)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = Dimens.MinTouchTarget)
             .clip(shape)
-            .border(if (selected) 2.dp else Dimens.BorderWidth, if (selected) SobraColors.Teal else SobraColors.Border, shape)
+            .border(if (selected) SelectedBorder else Dimens.BorderWidth, if (selected) SobraColors.Teal else SobraColors.Border, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 // trimEnd: a descrição já pode terminar em ponto; sem isso saía "..", duplicado.
@@ -333,13 +308,14 @@ private fun SkinCard(skin: Skin, selected: Boolean, today: LocalDate, onClick: (
     val reason = lockReason(skin, today)
     val locked = reason != null
     val selectedLabel = stringResource(R.string.perdidinho_skin_selected)
-    val shape = RoundedCornerShape(Dimens.Radius16)
+    val shape = RoundedCornerShape(Dimens.RadiusLg)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = Dimens.MinTouchTarget)
+            .heightIn(min = SkinTileMinHeight)
             .clip(shape)
-            .border(if (selected) 2.dp else Dimens.BorderWidth, if (selected) SobraColors.Teal else SobraColors.Border, shape)
+            .background(if (selected) SobraColors.TealLight else SobraColors.Surface)
+            .border(if (selected) SelectedBorder else Dimens.BorderWidth, if (selected) SobraColors.Teal else SobraColors.Border, shape)
             .selectable(selected = selected, enabled = !locked, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = buildString {
@@ -361,7 +337,7 @@ private fun SkinCard(skin: Skin, selected: Boolean, today: LocalDate, onClick: (
             animate = false,
             modifier = Modifier
                 .padding(top = Dimens.Space6)
-                .alpha(if (locked) 0.45f else 1f),
+                .alpha(if (locked) LOCKED_ALPHA else 1f),
         )
         Text(name, style = SkinNameStyle, color = SobraColors.TextPrimary, textAlign = TextAlign.Center)
         if (reason != null) {

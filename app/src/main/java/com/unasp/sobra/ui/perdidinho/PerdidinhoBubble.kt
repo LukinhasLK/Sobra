@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -36,34 +38,42 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import com.unasp.sobra.R
 import com.unasp.sobra.perdidinho.Mood
 import com.unasp.sobra.perdidinho.PerdidinhoAction
 import com.unasp.sobra.perdidinho.Tip
 import com.unasp.sobra.perdidinho.TipLevel
 import com.unasp.sobra.ui.components.SobraIcon
-import com.unasp.sobra.ui.components.figmaShadow
+import com.unasp.sobra.ui.components.sobraElevation
 import com.unasp.sobra.ui.components.sobraCard
 import com.unasp.sobra.ui.theme.Dimens
 import com.unasp.sobra.ui.theme.SobraColors
 import com.unasp.sobra.ui.theme.SobraTheme
-import com.unasp.sobra.ui.theme.manrope
+import com.unasp.sobra.ui.theme.Elevation
+import com.unasp.sobra.ui.theme.SobraType
 
-// ---- Estilos de texto do balão ----
-private val LevelLabelStyle = manrope(12, FontWeight.W600)
-private val TipTitleStyle = manrope(15, FontWeight.W700, lineHeight = 21.sp)
-private val TipTextStyle = manrope(14, FontWeight.W400, lineHeight = 20.sp)
-private val TipActionStyle = manrope(14, FontWeight.W700)
+// ---- Estilos de texto do balão (redesign v2: tipografia do app) ----
+private val LevelLabelStyle = SobraType.Caption
+private val TipTitleStyle = SobraType.BodyL.copy(fontWeight = FontWeight.W700)
+private val TipTextStyle = SobraType.Body
+private val TipActionStyle = SobraType.Body.copy(fontWeight = FontWeight.W700)
 
 // ---- Medidas do balão ----
 private val AccentBarWidth = 4.dp   // barrinha colorida na borda esquerda
 private val LevelDotSize = 8.dp     // bolinha colorida ao lado do rótulo do nível
-private val BubbleShadowBlur = 20.dp
-private val BubbleShadowOffsetY = 6.dp
+private val BubbleRadius = 20.dp
+private val TailWidth = 20.dp
+private val TailHeight = 10.dp
 
-/** Sombra suave do balão: o tom escuro do app com pouca opacidade. */
-internal val PerdidinhoSoftShadow = SobraColors.TextPrimary.copy(alpha = 0.12f)
+/**
+ * Cauda do balão (redesign v2): um triângulo de 10 que aponta para o Perdidinho.
+ *
+ * @param pointsDown `true` = o mascote está embaixo do balão; `false` = em cima (modo formulário).
+ * @param alignEnd `true` = cauda perto da borda direita do balão; `false` = da esquerda.
+ * @param inset distância da borda do balão até o começo da cauda (para ela ficar no meio do mascote).
+ */
+data class BubbleTail(val pointsDown: Boolean, val alignEnd: Boolean, val inset: Dp)
 
 // ---- Animação de entrada ("estoura" de leve, como .cubinho-bubble do original) ----
 private const val POP_DURATION_MS = 240
@@ -111,6 +121,7 @@ fun PerdidinhoBubble(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     popOrigin: TransformOrigin = TransformOrigin(1f, 1f),
+    tail: BubbleTail? = null,
 ) {
     val reduceMotion = rememberReduceMotion()
     // Animatable: um número animável. remember(tip.id): cada dica nova começa a animação do zero.
@@ -118,13 +129,7 @@ fun PerdidinhoBubble(
     LaunchedEffect(tip.id) {
         if (!reduceMotion) pop.animateTo(1f, tween(POP_DURATION_MS, easing = PopEasing))
     }
-    TipCard(
-        tip = tip,
-        onAction = onAction,
-        onDismiss = onDismiss,
-        announce = true,
-        elevated = true,
-        typing = true, // só o balão solto "digita"; a lista de dicas mostra tudo de uma vez
+    Column(
         modifier = modifier.graphicsLayer {
             val p = pop.value
             alpha = p.coerceIn(0f, 1f) // a curva passa de 1; a opacidade não pode
@@ -134,7 +139,44 @@ fun PerdidinhoBubble(
             // Cresce a partir do canto onde fica o Perdidinho.
             transformOrigin = popOrigin
         },
-    )
+        horizontalAlignment = if (tail?.alignEnd == true) Alignment.End else Alignment.Start,
+    ) {
+        if (tail != null && !tail.pointsDown) BubbleTailShape(tail)
+        TipCard(
+            tip = tip,
+            onAction = onAction,
+            onDismiss = onDismiss,
+            announce = true,
+            elevated = true,
+            typing = true, // só o balão solto "digita"; a lista de dicas mostra tudo de uma vez
+        )
+        if (tail != null && tail.pointsDown) BubbleTailShape(tail)
+    }
+}
+
+/** Triângulo branco da cauda, encostado no balão (decorativo). */
+@Composable
+private fun BubbleTailShape(tail: BubbleTail) {
+    val color = SobraColors.Surface
+    Canvas(
+        modifier = Modifier
+            .padding(start = if (tail.alignEnd) 0.dp else tail.inset, end = if (tail.alignEnd) tail.inset else 0.dp)
+            .size(TailWidth, TailHeight),
+    ) {
+        val path = Path().apply {
+            if (tail.pointsDown) {
+                moveTo(0f, 0f)
+                lineTo(size.width, 0f)
+                lineTo(size.width / 2f, size.height)
+            } else {
+                moveTo(0f, size.height)
+                lineTo(size.width, size.height)
+                lineTo(size.width / 2f, 0f)
+            }
+            close()
+        }
+        drawPath(path, color)
+    }
 }
 
 /**
@@ -158,8 +200,8 @@ internal fun TipCard(
 ) {
     val accent = tip.level.accentColor()
     val shadow = if (elevated) {
-        // figmaShadow precisa vir ANTES do sobraCard (que recorta), senão a sombra some.
-        Modifier.figmaShadow(PerdidinhoSoftShadow, BubbleShadowBlur, BubbleShadowOffsetY, Dimens.Radius20)
+        // A sombra precisa vir ANTES do sobraCard (que recorta), senão ela some.
+        Modifier.sobraElevation(Elevation.card, BubbleRadius)
     } else {
         Modifier
     }
@@ -170,7 +212,7 @@ internal fun TipCard(
     Row(
         modifier = modifier
             .then(shadow)
-            .sobraCard(Dimens.Radius20, borderColor = if (elevated) null else SobraColors.Border)
+            .sobraCard(BubbleRadius, borderColor = if (elevated) null else SobraColors.Border)
             // Barrinha colorida na borda esquerda. Fica dentro do recorte arredondado do card.
             .drawBehind {
                 drawRect(color = accent, size = Size(AccentBarWidth.toPx(), size.height))
@@ -282,7 +324,10 @@ private fun PerdidinhoBubblePreview() {
             verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
         ) {
             PreviewTips.forEach { tip ->
-                PerdidinhoBubble(tip, onAction = {}, onDismiss = {}, modifier = Modifier.widthIn(max = 300.dp))
+                PerdidinhoBubble(
+                    tip, onAction = {}, onDismiss = {}, modifier = Modifier.widthIn(max = 240.dp),
+                    tail = BubbleTail(pointsDown = true, alignEnd = false, inset = 20.dp),
+                )
             }
         }
     }
